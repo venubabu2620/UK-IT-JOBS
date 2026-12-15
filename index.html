@@ -1,36 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta property="og:site_name" content="UK IT Jobs">
-<meta property="og:type" content="website">
-<meta property="og:title" content="UK IT Jobs — Latest Technology Jobs in the UK">
-<meta property="og:description" content="Find the latest IT, software, developer, data, cloud and technology jobs across the UK.">
-<meta property="og:url" content="https://venubabu2620.github.io/UK-IT-JOBS/">
-
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="UK IT Jobs — Latest Technology Jobs in the UK">
-<meta name="twitter:description" content="Find the latest IT and technology jobs across the UK.">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <!-- Primary Meta Tags -->
-  <title>UK IT Jobs — Daily Tech Opportunities</title>
-  <meta name="title" content="UK IT Jobs — Daily Tech Opportunities" />
-  <meta name="description" content="Search hundreds of live UK IT & Tech vacancies updated hourly across Software, Cloud, DevOps, Cyber, and Support." />
+  <title>UK IT Jobs: Thousands of UK Tech Jobs, Updated Hourly</title>
+  <meta name="description" content="Find UK Software, Cloud, DevOps, Data, Cyber Security and IT Support jobs in one place. Thousands of live vacancies, updated every hour, with direct apply links." />
+  <link rel="canonical" href="https://venubabu2620.github.io/UK-IT-JOBS/" />
+  <link rel="icon" type="image/svg+xml" href="/UK-IT-JOBS/favicon.svg" />
+  <meta name="theme-color" content="#059669" />
 
-  <!-- Open Graph / Facebook / LinkedIn / WhatsApp -->
+  <!-- Link previews: Facebook, LinkedIn, WhatsApp -->
+  <meta property="og:site_name" content="UK IT Jobs" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://venubabu2620.github.io/UK-IT-JOBS/" />
-  <meta property="og:title" content="UK IT Jobs — Live Tech Opportunities 🇬🇧" />
-  <meta property="og:description" content="Direct application links for Software Engineers, DevOps, Cloud Architects, and IT specialists across the UK." />
-  <meta property="og:image" content="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=1200&auto=format&fit=crop" />
+  <meta property="og:title" content="UK IT Jobs: Thousands of UK Tech Jobs, Updated Hourly" />
+  <meta property="og:description" content="Find UK Software, Cloud, DevOps, Data, Cyber Security and IT Support jobs in one place. Thousands of live vacancies, updated every hour, with direct apply links." />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&amp;w=1200&amp;auto=format&amp;fit=crop" />
+  <meta property="og:locale" content="en_GB" />
 
-  <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:url" content="https://venubabu2620.github.io/UK-IT-JOBS/" />
-  <meta property="twitter:title" content="UK IT Jobs — Live Tech Opportunities 🇬🇧" />
-  <meta property="twitter:description" content="Direct application links for Software Engineers, DevOps, Cloud Architects, and IT specialists across the UK." />
-  <meta property="twitter:image" content="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=1200&auto=format&fit=crop" />
+  <!-- Link previews: X / Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="UK IT Jobs: Thousands of UK Tech Jobs, Updated Hourly" />
+  <meta name="twitter:description" content="Find UK Software, Cloud, DevOps, Data, Cyber Security and IT Support jobs in one place. Thousands of live vacancies, updated every hour, with direct apply links." />
+  <meta name="twitter:image" content="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&amp;w=1200&amp;auto=format&amp;fit=crop" />
 
   <!-- Tailwind & Supabase Scripts -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -193,7 +187,7 @@
     <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
       <!-- Logo always returns to the job homepage -->
       <a href="./index.html" aria-label="UK IT Jobs homepage" class="shrink-0 text-xl font-extrabold tracking-tight text-slate-900">
-        UK<span class="text-emerald-600">IT</span> Jobs
+        UK <span class="text-emerald-600">IT</span> Jobs
       </a>
 
       <!-- Desktop navigation -->
@@ -394,7 +388,7 @@
     </section>
 
     <!-- Job Cards -->
-    <div id="jobList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div id="jobList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
 
       <div class="p-5 bg-white border border-slate-200 rounded-xl animate-pulse h-48"></div>
       <div class="p-5 bg-white border border-slate-200 rounded-xl animate-pulse h-48"></div>
@@ -408,7 +402,7 @@
   <footer class="border-t border-slate-200 bg-white">
     <div class="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-8 sm:grid-cols-2 md:grid-cols-4">
       <div class="sm:col-span-2">
-        <a href="/UK-IT-JOBS/" class="text-lg font-extrabold tracking-tight text-slate-900">UK<span class="text-emerald-600">IT</span> Jobs</a>
+        <a href="/UK-IT-JOBS/" class="text-lg font-extrabold tracking-tight text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a>
         <p class="mt-2 max-w-md text-sm leading-6 text-slate-500">Discover technology opportunities across the UK. Always check the employer's official listing for the latest details.</p>
       </div>
       <div>
@@ -730,6 +724,16 @@ const whatsappUrl =
       if (!isLoadingJobs) fetchJobs(true);
     }
 
+    // "Just now", "5h ago", "3d ago" from the date the job was added.
+    function postedAgo(dateValue) {
+      const added = new Date(dateValue);
+      if (!dateValue || isNaN(added)) return '';
+      const hours = Math.floor((Date.now() - added) / 3600000);
+      if (hours < 1) return 'Just now';
+      if (hours < 24) return `${hours}h ago`;
+      return `${Math.floor(hours / 24)}d ago`;
+    }
+
     function renderJobs(jobs) {
       const container = document.getElementById('jobList');
       const countEl = document.getElementById('resultsCount');
@@ -769,10 +773,10 @@ const whatsappUrl =
 
         return `
           <article class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg">
-            <div class="h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500"></div>
-            <div class="flex flex-1 flex-col p-5">
-              <div class="mb-4 flex items-start gap-3">
-              <div class="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-slate-50 text-lg font-extrabold text-emerald-700">
+            <div class="hidden h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 sm:block"></div>
+            <div class="flex flex-1 flex-col p-4 sm:p-5">
+              <div class="mb-2 flex items-start gap-3 sm:mb-4">
+              <div class="relative hidden sm:flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-slate-50 text-lg font-extrabold text-emerald-700">
 
   <span class="company-logo-fallback">
     ${escapeHtml(company.slice(0, 1).toUpperCase())}
@@ -804,6 +808,7 @@ const whatsappUrl =
                   <h3 class="break-words whitespace-normal text-base font-bold leading-6 text-slate-900">${escapeHtml(title)}</h3>
                   <p class="mt-1 text-sm font-semibold text-emerald-700">${escapeHtml(company)}</p>
                 </div>
+                ${postedAgo(job.created_at) ? `<span class="shrink-0 pt-0.5 text-xs text-slate-400" title="Date added">${postedAgo(job.created_at)}</span>` : ''}
               </div>
 
               <div class="mb-3 flex flex-wrap gap-2 text-xs">
@@ -812,13 +817,14 @@ const whatsappUrl =
                 ${job.job_type ? `<span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1.5 text-indigo-700">💼 ${escapeHtml(job.job_type)}</span>` : ''}
               </div>
 
-              ${tags.length ? `<div class="mb-4 flex flex-wrap gap-1.5">${tags.map(tag => `<span class="rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">${escapeHtml(tag)}</span>`).join('')}</div>` : ''}
+              ${tags.length ? `<div class="mb-4 hidden flex-wrap gap-1.5 sm:flex">${tags.map(tag => `<span class="rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">${escapeHtml(tag)}</span>`).join('')}</div>` : ''}
 
-              <div class="mt-auto border-t border-slate-100 pt-4">
-                <a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full rounded-xl bg-emerald-600 px-4 py-3 text-center text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">Apply Now <span aria-hidden="true">→</span></a>
-                <div class="mt-2 flex items-center justify-between gap-2">
-                  <button type="button" onclick="toggleSaveJob(event, '${escapeJs(saveUrl)}')" class="rounded-lg px-3 py-2 text-xs font-semibold ${saved ? 'text-amber-700' : 'text-slate-500 hover:bg-amber-50 hover:text-amber-700'}">${saved ? '♥ Saved job' : '♡ Save job'}</button>
-                  <button type="button" onclick='shareJob(${JSON.stringify(job).replace(/'/g, "&#39;")})' class="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-blue-50 hover:text-blue-700">↗ Share</button>
+              <!-- Phones: Apply, Save and Share in one row. Larger screens: Apply on its own row. -->
+              <div class="mt-auto flex items-center gap-2 pt-1 sm:block sm:border-t sm:border-slate-100 sm:pt-4">
+                <a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="block flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 sm:w-full sm:py-3">Apply<span class="hidden sm:inline"> Now</span> <span aria-hidden="true">→</span></a>
+                <div class="flex items-center gap-2 sm:mt-2 sm:justify-between">
+                  <button type="button" onclick="toggleSaveJob(event, '${escapeJs(saveUrl)}')" aria-label="${saved ? 'Saved job' : 'Save job'}" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold sm:border-0 sm:text-xs ${saved ? 'text-amber-700' : 'text-slate-500 hover:bg-amber-50 hover:text-amber-700'}">${saved ? '♥' : '♡'}<span class="hidden sm:inline"> ${saved ? 'Saved job' : 'Save job'}</span></button>
+                  <button type="button" onclick='shareJob(${JSON.stringify(job).replace(/'/g, "&#39;")})' aria-label="Share job" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-blue-50 hover:text-blue-700 sm:border-0 sm:text-xs">↗<span class="hidden sm:inline"> Share</span></button>
                 </div>
               </div>
             </div>
