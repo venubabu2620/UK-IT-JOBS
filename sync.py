@@ -1,5 +1,6 @@
 import os
 import time
+from html import escape
 from datetime import datetime, timedelta, timezone
 import requests
 import resend
@@ -63,16 +64,48 @@ def send_job_alerts():
             print("No active job alerts found.")
             return
 
+        now = datetime.now(timezone.utc)
+        # Never look back further than this, so a new or long-idle alert
+        # does not receive a flood of old jobs in its first email.
+        max_lookback = now - timedelta(hours=24)
+
+        def alert_cutoff(alert):
+            """Only jobs added after this time are new for the alert."""
+            for field in ("last_notified_at", "created_at"):
+                value = alert.get(field)
+                if value:
+                    try:
+                        when = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                        if when.tzinfo is None:
+                            when = when.replace(tzinfo=timezone.utc)
+                        return max(when, max_lookback)
+                    except ValueError:
+                        pass
+            return max_lookback
+
+        cutoffs = {id(alert): alert_cutoff(alert) for alert in alerts}
+        earliest_cutoff = min(cutoffs.values())
+
         jobs_response = (
             supabase
             .table("jobs")
             .select("*")
+            .gt("created_at", earliest_cutoff.isoformat())
             .order("created_at", desc=True)
-            .limit(100)
+            .limit(1000)
             .execute()
         )
 
         jobs = jobs_response.data or []
+
+        def job_created_at(job):
+            try:
+                when = datetime.fromisoformat(
+                    (job.get("created_at") or "").replace("Z", "+00:00")
+                )
+                return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+            except ValueError:
+                return None
 
         for alert in alerts:
             email = alert.get("email")
@@ -90,8 +123,14 @@ def send_job_alerts():
             ]
 
             matching_jobs = []
+            cutoff = cutoffs[id(alert)]
 
             for job in jobs:
+                created = job_created_at(job)
+                # Skip jobs this subscriber has already been emailed about.
+                if created is None or created <= cutoff:
+                    continue
+
                 searchable_text = " ".join([
                     job.get("title") or "",
                     job.get("company") or "",
@@ -120,10 +159,10 @@ def send_job_alerts():
             job_rows = ""
 
             for job in matching_jobs:
-                title = job.get("title") or "IT Job"
-                company = job.get("company") or "Company"
-                job_location = job.get("location") or "United Kingdom"
-                apply_url = job.get("apply_url") or "#"
+                title = escape(job.get("title") or "IT Job")
+                company = escape(job.get("company") or "Company")
+                job_location = escape(job.get("location") or "United Kingdom")
+                apply_url = escape(job.get("apply_url") or "#", quote=True)
 
                 job_rows += f"""
                 <li style="margin-bottom: 18px;">
@@ -190,7 +229,7 @@ def send_job_alerts():
                 # Record when this alert was notified.
                 if alert.get("id"):
                     supabase.table("job_alerts").update({
-                        "last_notified_at": datetime.now(timezone.utc).isoformat()
+                        "last_notified_at": now.isoformat()
                     }).eq("id", alert["id"]).execute()
 
             except Exception as e:
