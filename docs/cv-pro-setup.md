@@ -1,0 +1,87 @@
+# AI CV Studio Pro – setup steps
+
+Plan 1: 3 free AI CV checks per account, then **£4.99 per month** for unlimited checks.
+Do these steps once. Start in Stripe **test mode** (no real money), and switch to live mode when it all works.
+
+## 1. Make a Stripe account (free)
+
+1. Sign up at https://dashboard.stripe.com/register.
+2. Keep the **Test mode** switch ON (top right) while testing.
+
+## 2. Create the £4.99 monthly product in Stripe
+
+1. Stripe → **Product catalogue** → **+ Add product**.
+2. Name: `AI CV Studio Pro`. Price: `4.99`, currency **GBP**, **Recurring**, **Monthly**. Save.
+3. Open the product and copy the **Price ID** (it starts with `price_`).
+
+## 3. Create the database table in Supabase
+
+1. Supabase → **SQL Editor** → **New query**.
+2. Paste everything from `supabase/migrations/20261215_cv_pro_plan.sql` and click **Run**.
+
+## 4. Add the three new back-end functions in Supabase
+
+Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor**. Make one function for each folder below. Use the folder name as the function name and paste its `index.ts`:
+
+| Function name     | Code file                                         | "Enforce JWT verification" |
+|-------------------|---------------------------------------------------|----------------------------|
+| `create-checkout` | `supabase/functions/create-checkout/index.ts`     | ON (leave as is)           |
+| `billing-portal`  | `supabase/functions/billing-portal/index.ts`      | ON (leave as is)           |
+| `stripe-webhook`  | `supabase/functions/stripe-webhook/index.ts`      | **OFF** (Stripe has no Supabase login) |
+
+(With the Supabase CLI instead: `supabase functions deploy create-checkout`, `supabase functions deploy billing-portal`, `supabase functions deploy stripe-webhook --no-verify-jwt`.)
+
+## 5. Tell Stripe where to send "paid" messages (webhook)
+
+1. Stripe → **Developers** → **Webhooks** → **Add endpoint**.
+2. Endpoint URL: `https://mjmbpjulosdywzperdhe.supabase.co/functions/v1/stripe-webhook`
+3. Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
+4. Save, then copy the **Signing secret** (starts with `whsec_`).
+
+## 6. Turn on Stripe's "Manage plan" page
+
+Stripe → **Settings** → **Billing** → **Customer portal** → click **Activate** (allow customers to cancel subscriptions and update payment methods).
+
+## 7. Add the secret keys in Supabase (never in GitHub)
+
+Supabase → **Edge Functions** → **Secrets** → add:
+
+| Name                   | Value                                                   |
+|------------------------|---------------------------------------------------------|
+| `STRIPE_SECRET_KEY`    | Stripe → Developers → API keys → **Secret key** (`sk_test_...`) |
+| `STRIPE_PRICE_CV_PRO`  | the Price ID from step 2 (`price_...`)                  |
+| `STRIPE_WEBHOOK_SECRET`| the Signing secret from step 5 (`whsec_...`)            |
+| `SITE_URL`             | `https://venubabu2620.github.io/UK-IT-JOBS`             |
+
+## 8. Count free checks in the AI checker (`cv-analyser`)
+
+The `cv-analyser` function is not in this repository, so it needs a small addition. It must run **before** the AI is called, so nobody can skip it:
+
+```ts
+// At the top of the file (skip if createClient is already imported):
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// Inside the request handler, after reading the request body and BEFORE calling the AI:
+const gateClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+});
+const { data: gate, error: gateError } = await gateClient.rpc("use_cv_check");
+if (gateError || !gate?.allowed) {
+  return new Response(JSON.stringify({
+    success: false,
+    code: gateError ? "PLAN_CHECK_FAILED" : "LIMIT_REACHED",
+    error: gateError ? "Could not check your plan. Please try again." : "You've used your 3 free CV checks.",
+  }), { status: 200, headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" } });
+}
+```
+
+## 9. Test it (test mode)
+
+1. Sign in on the site and open AI CV Studio. You should see "3 of 3 free CV checks left".
+2. Run 3 checks. After the 3rd one, the £4.99 offer appears.
+3. Click **Get AI CV Studio Pro** and pay with Stripe's test card `4242 4242 4242 4242`, any future date and any CVC.
+4. Back on the site, you should see **⭐ PRO**. **Manage plan** opens Stripe's page, where you can cancel.
+
+## 10. Go live
+
+Switch Stripe to live mode. Then repeat steps 2, 5 and 6 in live mode, and replace the three Stripe secrets with the live ones (`sk_live_...`, the live `price_...` and the live `whsec_...`).

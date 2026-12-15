@@ -1,0 +1,73 @@
+// stripe-webhook: Stripe calls this after a payment, renewal or cancel,
+// and we save the user's Pro status in the cv_plans table.
+// IMPORTANT: turn OFF "Enforce JWT verification" for this function (Stripe has no Supabase login).
+// Secrets needed: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
+import Stripe from "npm:stripe@18";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "");
+const cryptoProvider = Stripe.createSubtleCryptoProvider();
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+// Newer Stripe API versions keep the period end on the subscription item.
+function periodEnd(sub: Stripe.Subscription): string | null {
+  // deno-lint-ignore no-explicit-any
+  const secs = (sub.items?.data?.[0] as any)?.current_period_end ?? (sub as any).current_period_end;
+  return secs ? new Date(secs * 1000).toISOString() : null;
+}
+
+async function saveSubscription(sub: Stripe.Subscription, userIdHint?: string | null) {
+  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+  const userId = userIdHint ?? sub.metadata?.user_id ?? null;
+  const fields = {
+    stripe_customer_id: customerId,
+    stripe_subscription_id: sub.id,
+    pro_status: sub.status,
+    pro_until: periodEnd(sub),
+    updated_at: new Date().toISOString(),
+  };
+  if (userId) {
+    const { error } = await admin.from("cv_plans").upsert({ user_id: userId, ...fields });
+    if (error) throw error;
+  } else {
+    const { error } = await admin.from("cv_plans").update(fields).eq("stripe_customer_id", customerId);
+    if (error) throw error;
+  }
+}
+
+Deno.serve(async (req) => {
+  const signature = req.headers.get("Stripe-Signature");
+  const body = await req.text();
+  let event: Stripe.Event;
+  try {
+    event = await stripe.webhooks.constructEventAsync(
+      body, signature ?? "", Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "", undefined, cryptoProvider,
+    );
+  } catch (err) {
+    console.error("Bad signature", err);
+    return new Response("Bad signature", { status: 400 });
+  }
+
+  try {
+    switch (event.type) {
+      case "checkout.session.completed": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (session.mode === "subscription" && session.subscription) {
+          const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
+          const sub = await stripe.subscriptions.retrieve(subId);
+          await saveSubscription(sub, session.client_reference_id);
+        }
+        break;
+      }
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        await saveSubscription(event.data.object as Stripe.Subscription);
+        break;
+    }
+    return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
+  } catch (err) {
+    console.error(err);
+    return new Response("Webhook handler failed", { status: 500 }); // Stripe will retry
+  }
+});
