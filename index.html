@@ -146,14 +146,42 @@
   <!-- Google-only login screen -->
   <section id="loginPage" class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto px-4 py-8">
     <div class="login-card w-full max-w-md rounded-2xl p-7 text-center">
-      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-2xl">🇬🇧</div>
+      <!-- UK flag as an image: the flag emoji shows as the letters "GB" on Windows -->
+      <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50">
+        <svg viewBox="0 0 60 30" width="44" height="22" role="img" aria-label="UK flag">
+          <clipPath id="ukFlagClip"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath>
+          <path d="M0,0 v30 h60 v-30 z" fill="#012169"/>
+          <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/>
+          <path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#ukFlagClip)" stroke="#C8102E" stroke-width="4"/>
+          <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
+          <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/>
+        </svg>
+      </div>
       <h1 class="text-2xl font-extrabold text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</h1>
-      <p class="mt-2 mb-6 text-sm text-slate-500">Sign in with Google to explore the latest UK technology jobs.</p>
-      <button id="googleLoginButton" type="button" onclick="signInWithGoogle()" class="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">
-        <span class="text-lg font-bold">G</span>
-        <span id="googleLoginButtonText">Sign in with Google</span>
+      <p class="mt-2 text-base font-semibold text-slate-800">
+        <span id="loginJobCount" class="text-emerald-600">Thousands of</span> UK tech jobs, updated every hour
+      </p>
+      <ul class="mt-4 mb-5 space-y-2 text-left text-sm text-slate-600">
+        <li class="flex gap-2"><span class="font-bold text-emerald-600" aria-hidden="true">✓</span> Search Software, Cloud, Data, Cyber and IT Support roles</li>
+        <li class="flex gap-2"><span class="font-bold text-emerald-600" aria-hidden="true">✓</span> Save jobs and come back to them later</li>
+        <li class="flex gap-2"><span class="font-bold text-emerald-600" aria-hidden="true">✓</span> Check your CV against a job with the AI CV Studio</li>
+      </ul>
+      <button id="googleLoginButton" type="button" onclick="signInWithGoogle()" class="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/>
+          <path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/>
+          <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/>
+        </svg>
+        <span id="googleLoginButtonText">Continue with Google</span>
       </button>
-      <p id="loginPageMessage" role="status" aria-live="polite" class="mt-4 text-center text-sm"></p>
+      <p class="mt-3 text-xs text-slate-500">Free. We only use your email to sign you in.</p>
+      <p id="loginPageMessage" role="status" aria-live="polite" class="mt-3 text-center text-sm"></p>
+      <p class="mt-3 text-xs text-slate-400">
+        <a class="underline hover:text-emerald-700" href="./privacy-policy.html">Privacy</a> ·
+        <a class="underline hover:text-emerald-700" href="./terms-and-conditions.html">Terms</a> ·
+        <a class="underline hover:text-emerald-700" href="./contact.html">Contact</a>
+      </p>
     </div>
   </section>
 
@@ -953,7 +981,7 @@ setupDropdownBehaviour();
       } catch (error) {
         showAuthMessage(error.message || 'Google sign-in failed. Please try again.', true);
         button.disabled = false;
-        buttonText.textContent = 'Sign in with Google';
+        buttonText.textContent = 'Continue with Google';
       }
     }
 
@@ -1043,6 +1071,17 @@ setupDropdownBehaviour();
       link.addEventListener('click', closeMobileMenu);
     });
 
+    // Show the live number of jobs on the sign-in card.
+    async function showLoginJobCount() {
+      const element = document.getElementById('loginJobCount');
+      if (!element) return;
+      const { count, error } = await supabaseClient
+        .from('jobs')
+        .select('id', { count: 'exact', head: true });
+      if (!error && count) element.textContent = count.toLocaleString('en-GB');
+    }
+
+    showLoginJobCount();
     initialiseAuth();
 
     updateSavedCount();
