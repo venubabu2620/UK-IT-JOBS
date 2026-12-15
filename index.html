@@ -414,8 +414,12 @@
       SUPABASE_ANON_KEY
     );
 
-    let allJobs = [];
+    let allJobs = [];          // jobs loaded so far for the current search
     let activeFilter = 'all';
+    let totalMatches = 0;      // how many jobs in the database match the current search
+    let searchRequestId = 0;   // ignores slow responses from older searches
+    let isLoadingJobs = false;
+    const JOBS_PAGE_SIZE = 50;
 
     const SAVED_JOBS_KEY = 'uk_it_jobs_saved_jobs';
 
@@ -611,32 +615,99 @@ const whatsappUrl =
   `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
   window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
 }
-    async function fetchJobs() {
-      const { data, error } = await supabaseClient
+    // Words each category chip searches for (in the title or description).
+    const CHIP_KEYWORDS = {
+      remote: ['remote', 'hybrid', 'work from home'],
+      developer: ['developer', 'software', 'frontend', 'backend', 'full stack'],
+      devops: ['devops', 'cloud', 'aws', 'azure', 'infrastructure'],
+      data: ['data', 'machine learning', 'analytics', 'artificial intelligence'],
+      cyber: ['security', 'cyber', 'soc analyst', 'penetration'],
+      support: ['support', 'helpdesk', 'administrator', 'service desk']
+    };
+
+    // Remove characters that have a special meaning in Supabase filters.
+    function cleanSearchTerm(value) {
+      return (value || '').replace(/[,()"'*%\\:]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    // Builds the database query for the current search box and chip.
+    function buildJobsQuery() {
+      let query = supabaseClient
         .from('jobs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(2000);
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false });
+
+      const term = cleanSearchTerm(document.getElementById('searchInput').value);
+      if (term) {
+        const pattern = `%${term}%`;
+        query = query.or(
+          ['title', 'company', 'location', 'job_description']
+            .map(column => `${column}.ilike.${pattern}`)
+            .join(',')
+        );
+      }
+
+      const keywords = CHIP_KEYWORDS[activeFilter];
+      if (keywords) {
+        const columns = activeFilter === 'remote'
+          ? ['title', 'location', 'job_description']
+          : ['title', 'job_description'];
+        query = query.or(
+          keywords.flatMap(word => columns.map(column => `${column}.ilike.%${word}%`)).join(',')
+        );
+      }
+
+      return query;
+    }
+
+    // Loads the first page of results (append = false) or the next page (append = true).
+    async function fetchJobs(append = false) {
+      const requestId = ++searchRequestId;
+      const from = append ? allJobs.length : 0;
+      isLoadingJobs = true;
+
+      if (!append) {
+        document.getElementById('resultsCount').innerText = 'Searching jobs...';
+      } else {
+        const button = document.getElementById('loadMoreJobsButton');
+        if (button) {
+          button.disabled = true;
+          button.textContent = 'Loading...';
+        }
+      }
+
+      const { data, error, count } = await buildJobsQuery().range(from, from + JOBS_PAGE_SIZE - 1);
+
+      // A newer search started while this one was loading: ignore this result.
+      if (requestId !== searchRequestId) return;
+      isLoadingJobs = false;
 
       if (error) {
         console.error("Error fetching jobs:", error);
 
         document.getElementById('jobList').innerHTML =
           '<p class="col-span-full text-center text-red-500 py-10">Error loading jobs: ' +
-          error.message +
+          escapeHtml(error.message) +
           '</p>';
 
         return;
       }
 
-      allJobs = data || [];
-      filterAndRender();
+      allJobs = append ? allJobs.concat(data || []) : (data || []);
+      totalMatches = count ?? allJobs.length;
+      renderJobs(allJobs);
+    }
+
+    function loadMoreJobs() {
+      if (!isLoadingJobs) fetchJobs(true);
     }
 
     function renderJobs(jobs) {
       const container = document.getElementById('jobList');
       const countEl = document.getElementById('resultsCount');
-      countEl.innerText = `Showing ${jobs.length} available tech roles`;
+      countEl.innerText = jobs.length
+        ? `Showing ${jobs.length.toLocaleString('en-GB')} of ${totalMatches.toLocaleString('en-GB')} tech roles`
+        : 'No matching tech roles';
 
       if (!jobs.length) {
         container.innerHTML = '<p class="col-span-full text-center text-slate-500 py-10">No matching IT jobs found for this search/filter.</p>';
@@ -724,74 +795,24 @@ const whatsappUrl =
               </div>
             </div>
           </article>`;
-      }).join('');
+      }).join('') + (jobs.length < totalMatches ? `
+        <div class="col-span-full flex justify-center pt-2">
+          <button id="loadMoreJobsButton" type="button" onclick="loadMoreJobs()" class="rounded-xl border border-emerald-200 bg-white px-6 py-3 text-sm font-bold text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60">
+            Load more jobs (${(totalMatches - jobs.length).toLocaleString('en-GB')} more)
+          </button>
+        </div>` : '');
     }
 
+    // Re-draws the jobs already loaded (used after saving or removing a saved job).
     function filterAndRender() {
-      const searchVal =
-        document.getElementById('searchInput').value
-          .toLowerCase()
-          .trim();
+      renderJobs(allJobs);
+    }
 
-      let filtered = allJobs.filter(job => {
-
-        const text =
-          `${job.title || ''} ${job.company || ''} ${job.location || ''} ${job.job_description || ''}`
-          .toLowerCase();
-
-        const matchesSearch =
-          !searchVal || text.includes(searchVal);
-
-        let matchesChip = true;
-
-        if (activeFilter === 'remote') {
-          matchesChip =
-            text.includes('remote') ||
-            text.includes('hybrid') ||
-            text.includes('work from home');
-
-        } else if (activeFilter === 'developer') {
-          matchesChip =
-            text.includes('developer') ||
-            text.includes('software') ||
-            text.includes('frontend') ||
-            text.includes('backend') ||
-            text.includes('full stack');
-
-        } else if (activeFilter === 'devops') {
-          matchesChip =
-            text.includes('devops') ||
-            text.includes('cloud') ||
-            text.includes('aws') ||
-            text.includes('azure') ||
-            text.includes('infrastructure');
-
-        } else if (activeFilter === 'data') {
-          matchesChip =
-            text.includes('data') ||
-            text.includes('ai') ||
-            text.includes('machine learning') ||
-            text.includes('analytics');
-
-        } else if (activeFilter === 'cyber') {
-          matchesChip =
-            text.includes('security') ||
-            text.includes('cyber') ||
-            text.includes('soc') ||
-            text.includes('penetration');
-
-        } else if (activeFilter === 'support') {
-          matchesChip =
-            text.includes('support') ||
-            text.includes('helpdesk') ||
-            text.includes('administrator') ||
-            text.includes('service desk');
-        }
-
-        return matchesSearch && matchesChip;
-      });
-
-      renderJobs(filtered);
+    // Starts a new search in the database for the current search box and chip.
+    let searchDebounceTimer = null;
+    function runSearch(delay = 0) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => fetchJobs(false), delay);
     }
 
     function applyChipFilter(filterType) {
@@ -819,17 +840,17 @@ const whatsappUrl =
         'text-slate-700'
       );
 
-      filterAndRender();
+      runSearch();
     }
 
     function applyCityFilter(cityName) {
       document.getElementById('searchInput').value = cityName;
-      filterAndRender();
+      runSearch();
     }
 
     document
       .getElementById('searchInput')
-      .addEventListener('input', filterAndRender);
+      .addEventListener('input', () => runSearch(350));
 
     async function copySiteLink() {
       const siteUrl = "https://venubabu2620.github.io/UK-IT-JOBS/";
