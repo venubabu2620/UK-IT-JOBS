@@ -1,7 +1,9 @@
 // download-template: sends a CV template as a Word (.docx) file,
 // but only to a signed-in user who has bought that template (£3.99 each).
 // Called from cv-templates.html. Body: { template_id }. Returns the .docx file.
-// The 5 templates are written below, so there are no files to upload.
+// If you uploaded your own Word file to the private Storage bucket "cv-templates"
+// (named e.g. data-analyst.docx), buyers get that exact file. Otherwise they get
+// the built-in template written below.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   AlignmentType, BorderStyle, Document, Packer, Paragraph, TabStopType, TextRun,
@@ -186,7 +188,11 @@ if (typeof Deno !== "undefined") Deno.serve(async (req) => {
       .select("template_id").eq("user_id", user.id).eq("template_id", t.id).maybeSingle();
     if (!bought) return json({ success: false, error: "Please buy this template first." }, 403);
 
-    const bytes = await Packer.toBuffer(buildCv(t));
+    // 1) Your own file from the private "cv-templates" bucket, if it is there.
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: own } = await admin.storage.from("cv-templates").download(`${t.id}.docx`);
+    // 2) Otherwise the built-in template.
+    const bytes = own ? new Uint8Array(await own.arrayBuffer()) : await Packer.toBuffer(buildCv(t));
     return new Response(bytes, {
       headers: {
         ...cors,

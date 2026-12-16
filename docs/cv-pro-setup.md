@@ -98,3 +98,10 @@ You don't need a new Stripe product, because the price is set in the code. Your 
    - `download-template`: paste `supabase/functions/download-template/index.ts`. Leave JWT verification ON.
 3. **Update the webhook:** open **stripe-webhook** → **Code**. Replace all of it with the new `supabase/functions/stripe-webhook/index.ts` → **Deploy**. JWT verification must stay OFF.
 4. **Test:** open **CV Templates** on the site → **Buy £3.99** → pay with `4242 4242 4242 4242`. Back on the page, the card shows **✓ Yours** and a **Download** button.
+
+## Use your own template files (optional)
+
+1. Supabase → **Storage** → **New bucket**. Name it `cv-templates`, leave **Public bucket OFF**, and click **Save**.
+2. Upload your Word files with these exact names:
+   `software-engineer.docx`, `cloud-devops.docx`, `data-analyst.docx`, `cyber-security.docx`, `it-support.docx`
+3. That's all. Buyers now get your file. To change one later, upload a new file with the same name (choose to overwrite it). If a file is missing, buyers get the built-in template.
