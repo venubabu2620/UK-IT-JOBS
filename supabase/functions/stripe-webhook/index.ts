@@ -1,5 +1,7 @@
 // stripe-webhook: Stripe calls this after a payment, renewal or cancel.
-// Plan 1: saves Pro status in cv_plans. Plan 2: saves bought templates in cv_template_purchases.
+// Plan 1: saves Pro status in cv_plans, and each paid CV Pro invoice in cv_pro_payments.
+// Plan 2: saves bought templates in cv_template_purchases.
+// Stripe events to send: checkout.session.completed, customer.subscription.created/updated/deleted, invoice.paid
 // IMPORTANT: turn OFF "Enforce JWT verification" for this function (Stripe has no Supabase login).
 // Secrets needed: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 import Stripe from "npm:stripe@18";
@@ -69,6 +71,27 @@ Deno.serve(async (req) => {
           const sub = await stripe.subscriptions.retrieve(subId);
           await saveSubscription(sub, session.client_reference_id);
         }
+        break;
+      }
+      case "invoice.paid": {
+        // CV Pro: first payment and every monthly renewal (for the admin sales chart)
+        const invoice = event.data.object as Stripe.Invoice;
+        if (!invoice.amount_paid) break; // skip £0 invoices
+        const customerId = typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id ?? null;
+        let userId: string | null = null;
+        if (customerId) {
+          const { data } = await admin.from("cv_plans").select("user_id").eq("stripe_customer_id", customerId).maybeSingle();
+          userId = data?.user_id ?? null;
+        }
+        const paidSecs = invoice.status_transitions?.paid_at ?? invoice.created;
+        const { error } = await admin.from("cv_pro_payments").upsert({
+          stripe_invoice_id: invoice.id,
+          user_id: userId,
+          stripe_customer_id: customerId,
+          amount_pence: invoice.amount_paid,
+          paid_at: new Date(paidSecs * 1000).toISOString(),
+        }, { onConflict: "stripe_invoice_id" });
+        if (error) throw error;
         break;
       }
       case "customer.subscription.created":
