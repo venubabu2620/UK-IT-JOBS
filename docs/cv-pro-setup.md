@@ -87,3 +87,9 @@ You don't need a new Stripe product, because the price is set in the code. Your 
 2. Upload your Word files with these exact names:
    `software-engineer.docx`, `cloud-devops.docx`, `data-analyst.docx`, `cyber-security.docx`, `it-support.docx`
 3. That's all. Buyers now get your file. To change one later, upload a new file with the same name (choose to overwrite it). If a file is missing, buyers get the built-in template.
+
+## Admin page: Subscriptions & Sales
+
+1. Supabase → **SQL Editor** → **New query**.
+2. Paste everything from `supabase/migrations/20261216_admin_sales_overview.sql` and click **Run**.
+3. Open the admin page → **Subscriptions & Sales**. Only admins can see this data.
