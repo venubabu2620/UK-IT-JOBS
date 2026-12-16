@@ -93,3 +93,13 @@ You don't need a new Stripe product, because the price is set in the code. Your 
 1. Supabase → **SQL Editor** → **New query**.
 2. Paste everything from `supabase/migrations/20261216_admin_sales_overview.sql` and click **Run**.
 3. Open the admin page → **Subscriptions & Sales**. Only admins can see this data.
+
+## Admin Analytics: CV Pro sales per month
+
+So the Analytics "Sales per month" chart can show CV Pro income, every paid CV Pro invoice is saved in a new table.
+
+1. Supabase → **SQL Editor** → **New query** → paste everything from `supabase/migrations/20261216_cv_pro_payments.sql` → **Run**.
+2. Supabase → **Edge Functions** → `stripe-webhook` → paste the new code from `supabase/functions/stripe-webhook/index.ts` → **Deploy**. Keep "Enforce JWT verification" OFF.
+3. Stripe → **Developers** → **Webhooks** → your webhook → **Edit destination / Select events** → also tick **`invoice.paid`** → Save. (Do the same again later for the live-mode webhook.)
+
+CV Pro payments are counted from this point on. Earlier payments are not added.
