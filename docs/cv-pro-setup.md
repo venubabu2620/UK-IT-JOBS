@@ -55,25 +55,7 @@ Supabase → **Edge Functions** → **Secrets** → add:
 
 ## 8. Count free checks in the AI checker (`cv-analyser`)
 
-The `cv-analyser` function is not in this repository, so it needs a small addition. It must run **before** the AI is called, so nobody can skip it:
-
-```ts
-// At the top of the file (skip if createClient is already imported):
-import { createClient } from "npm:@supabase/supabase-js@2";
-
-// Inside the request handler, after reading the request body and BEFORE calling the AI:
-const gateClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-  global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-});
-const { data: gate, error: gateError } = await gateClient.rpc("use_cv_check");
-if (gateError || !gate?.allowed) {
-  return new Response(JSON.stringify({
-    success: false,
-    code: gateError ? "PLAN_CHECK_FAILED" : "LIMIT_REACHED",
-    error: gateError ? "Could not check your plan. Please try again." : "You've used your 3 free CV checks.",
-  }), { status: 200, headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" } });
-}
-```
+Supabase → **Edge Functions** → **cv-analyser** → **Code**. Replace all of it with `supabase/functions/cv-analyser/index.ts` → **Deploy**. Leave JWT verification ON.
 
 ## 9. Test it (test mode)
 
