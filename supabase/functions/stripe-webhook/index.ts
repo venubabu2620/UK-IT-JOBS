@@ -1,5 +1,5 @@
-// stripe-webhook: Stripe calls this after a payment, renewal or cancel,
-// and we save the user's Pro status in the cv_plans table.
+// stripe-webhook: Stripe calls this after a payment, renewal or cancel.
+// Plan 1: saves Pro status in cv_plans. Plan 2: saves bought templates in cv_template_purchases.
 // IMPORTANT: turn OFF "Enforce JWT verification" for this function (Stripe has no Supabase login).
 // Secrets needed: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 import Stripe from "npm:stripe@18";
@@ -52,6 +52,18 @@ Deno.serve(async (req) => {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
+        // Plan 2: one CV template bought for £3.99
+        if (session.mode === "payment" && session.metadata?.plan === "template" && session.payment_status === "paid") {
+          const userId = session.client_reference_id ?? session.metadata?.user_id;
+          const templateId = session.metadata?.template_id;
+          if (userId && templateId) {
+            const { error } = await admin.from("cv_template_purchases").upsert({
+              user_id: userId, template_id: templateId, stripe_session_id: session.id, amount_pence: session.amount_total,
+            }, { onConflict: "user_id,template_id" });
+            if (error) throw error;
+          }
+          break;
+        }
         if (session.mode === "subscription" && session.subscription) {
           const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
           const sub = await stripe.subscriptions.retrieve(subId);

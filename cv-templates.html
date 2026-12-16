@@ -2,38 +2,105 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="/UK-IT-JOBS/favicon.svg"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UK Job CV Templates | UK IT Jobs</title>
-<meta name="description" content="Browse professional, ATS-friendly UK CV templates for popular job roles. Preview templates and choose your editable Word CV.">
+<title>IT CV Templates | UK IT Jobs</title>
+<meta name="description" content="UK CV templates for IT jobs: Software Engineer, Cloud/DevOps, Data Analyst, Cyber Security and IT Support. Editable Word files, £3.99 each.">
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{background:#f8fafc}.preview-blur{filter:blur(5px);user-select:none;pointer-events:none}.cv-paper{background:white;border:1px solid #e2e8f0;box-shadow:0 4px 14px #0f172a12;aspect-ratio: .72;overflow:hidden}.cv-line{height:5px;background:#cbd5e1;border-radius:4px;margin:8px 0}.cv-line.short{width:55%}.cv-line.mid{width:78%}.cv-side{background:#12345a;color:white}.modal-backdrop{background:rgba(15,23,42,.58)}
+body{background:#f8fafc}
+.paper{background:#fff;border:1px solid #e2e8f0;box-shadow:0 6px 18px #0f172a14;aspect-ratio:.72;overflow:hidden;position:relative;text-align:left}
+.paper .hd{padding:12px 14px;color:#fff}.paper .bd{padding:10px 14px}
+.paper .sec{font-size:8px;font-weight:800;letter-spacing:.06em;margin:8px 0 4px;padding-bottom:2px;border-bottom:1px solid #e2e8f0}
+.paper .ln{height:5px;background:#e2e8f0;border-radius:3px;margin:4px 0}
+.paper .chip{display:inline-block;font-size:7px;font-weight:700;padding:2px 5px;border-radius:4px;margin:1px}
+.paper .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;letter-spacing:.2em;color:#0f172a12;transform:rotate(-30deg);pointer-events:none}
+.modal-bg{background:rgba(15,23,42,.6)}
 </style>
 </head>
-<body class="text-slate-800">
-<header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur"><div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3"><a href="./index.html" class="text-xl font-extrabold">UK <span class="text-emerald-600">IT</span> Jobs</a><nav class="flex items-center gap-2"><a href="./index.html" class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Jobs</a><span class="rounded-lg bg-violet-100 px-3 py-2 text-sm font-bold text-violet-700">👑 CV Templates</span></nav></div></header>
-<main class="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-<section class="mx-auto mb-8 max-w-3xl text-center"><span class="inline-flex rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-700">PREMIUM CV TEMPLATES</span><h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">UK Job CV Templates</h1><p class="mt-3 text-slate-600">Professional, ATS-conscious CV layouts tailored for UK applications. Choose your role, preview the design, and get an editable Word template.</p><div class="mt-5 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600"><span class="rounded-full bg-white px-3 py-2 border">✓ UK-style format</span><span class="rounded-full bg-white px-3 py-2 border">✓ Role-specific</span><span class="rounded-full bg-white px-3 py-2 border">✓ Editable .docx</span><span class="rounded-full bg-white px-3 py-2 border">✓ £4.99 one-time</span></div></section>
-<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 class="text-xl font-bold">Browse templates</h2><p class="mt-1 text-sm text-slate-500">Preview is intentionally blurred until purchase.</p></div><input id="templateSearch" type="search" placeholder="Search role or template…" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500 sm:max-w-xs"></div>
-<div id="templateGrid" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
-<div class="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Checkout setup note:</strong> This page currently provides the template-library and blurred-preview UI. Secure £4.99 payment and protected downloads require a Stripe Checkout backend with payment verification before download access is enabled.</div>
+<body class="min-h-screen text-slate-800">
+<header class="sticky top-0 z-20 border-b bg-white/95 backdrop-blur"><div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4"><a href="./index.html" class="text-xl font-extrabold">UK <span class="text-emerald-600">IT</span> Jobs</a><nav class="flex items-center gap-2"><a href="./index.html" class="rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">← Jobs</a><a href="./ai-cv-studio.html" class="hidden rounded-lg px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 sm:inline">✨ AI CV Studio</a><span id="userLabel" class="hidden max-w-36 truncate text-xs text-slate-500 md:inline"></span><button id="signOutBtn" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50">Sign out</button></nav></div></header>
+<main class="mx-auto max-w-6xl px-4 py-10">
+  <section class="mx-auto max-w-3xl text-center"><span class="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">📄 IT CV TEMPLATES</span><h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">CV templates made for UK IT jobs</h1><p class="mt-3 text-slate-500">Each template has the right sections in the right order for that job, with example lines to fill in. You get an editable Word (.docx) file.</p>
+    <div class="mt-5 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600"><span class="rounded-full border bg-white px-3 py-2">✓ UK CV style</span><span class="rounded-full border bg-white px-3 py-2">✓ ATS-friendly</span><span class="rounded-full border bg-white px-3 py-2">✓ Edit in Word or Google Docs</span><span class="rounded-full border bg-white px-3 py-2">✓ £3.99 each, pay once</span></div></section>
+  <p id="status" class="mx-auto mt-6 max-w-3xl rounded-xl px-4 py-3 text-center text-sm empty:hidden" role="status" aria-live="polite"></p>
+  <section id="grid" class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"></section>
+  <p class="mx-auto mt-10 max-w-3xl text-center text-xs leading-5 text-slate-400">Payments are handled securely by Stripe; we never see your card details. Each template is a one-off £3.99 payment, with no subscription. After buying, you can download it again at any time from this page while signed in.</p>
 </main>
-<div id="previewModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4"><div class="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl"><div class="flex items-center justify-between border-b px-5 py-4"><h2 id="modalTitle" class="font-bold">Template preview</h2><button id="closeModal" class="rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close preview">×</button></div><div class="grid gap-5 p-5 sm:grid-cols-2"><div class="relative"><div class="cv-paper p-4 preview-blur"><div class="cv-side -mx-4 -mt-4 p-4"><div class="h-4 w-2/3 rounded bg-white/80"></div><div class="mt-2 h-2 w-1/2 rounded bg-white/50"></div></div><div class="mt-4 cv-line"></div><div class="cv-line mid"></div><div class="cv-line short"></div><div class="mt-5 h-2 w-1/3 bg-slate-400"></div><div class="cv-line"></div><div class="cv-line mid"></div><div class="cv-line"></div><div class="mt-5 h-2 w-1/3 bg-slate-400"></div><div class="cv-line mid"></div><div class="cv-line short"></div></div><div class="absolute inset-0 flex flex-col items-center justify-center text-center"><span class="text-3xl">🔒</span><p class="mt-2 font-extrabold">Preview is blurred</p><p class="max-w-xs text-sm text-slate-600">Purchase to access the full editable template.</p></div></div><div class="flex flex-col justify-center"><p class="text-sm text-slate-500">UK job application format</p><h3 id="modalRole" class="mt-1 text-xl font-bold"></h3><p class="mt-3 text-sm leading-6 text-slate-600">Clean, professional layout designed to be easy to customise and readable by applicant tracking systems. Includes editable sections for profile, skills, experience and education.</p><div class="mt-5 rounded-xl bg-violet-50 p-4"><p class="text-2xl font-extrabold text-violet-800">£4.99</p><p class="text-xs text-slate-500">One-time payment</p></div><button id="modalBuy" class="mt-4 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">Buy for £4.99</button></div></div></div></div>
+<div id="modal" class="modal-bg fixed inset-0 z-50 hidden items-center justify-center p-4"><div class="max-h-[92vh] w-full max-w-3xl overflow-auto rounded-2xl bg-white shadow-2xl"><div class="flex items-center justify-between border-b px-5 py-4"><h2 id="mTitle" class="font-bold"></h2><button id="mClose" class="rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><div class="grid gap-6 p-5 sm:grid-cols-2"><div id="mPaper"></div><div><p class="text-sm text-slate-500">Sections in this template</p><ol id="mSections" class="mt-2 list-decimal space-y-1 pl-5 text-sm"></ol><p id="mDesc" class="mt-4 text-sm leading-6 text-slate-600"></p><div id="mAction" class="mt-5"></div></div></div></div></div>
 <script>
-const templates=[
-['data-analyst','Data Analyst CV Template','Data & Analytics','Modern UK CV for data analyst roles, highlighting SQL, Python, Power BI and measurable insights.'],
-['software-engineer','Software Engineer CV Template','Software & IT','Professional layout for software, frontend, backend and full-stack engineering roles.'],
-['business-analyst','Business Analyst CV Template','Business & Management','Highlights requirements, stakeholder engagement, process improvement and business impact.'],
-['project-manager','Project Manager CV Template','Business & Management','Structured CV for delivery, planning, governance, budgets and project outcomes.'],
-['finance','Finance CV Template','Finance','Clear format for accounting, finance analyst and financial operations applications.'],
-['administrator','Administrator CV Template','Admin & Support','UK-style administrative CV for office support, coordination and operations roles.'],
-['cyber-security','Cyber Security CV Template','Software & IT','Role-focused sections for security skills, certifications, incident response and experience.'],
-['it-support','IT Support CV Template','Software & IT','Highlights service desk, troubleshooting, systems, ticketing and customer support.'],
-['marketing','Marketing CV Template','Business & Management','For marketing, digital campaigns, content, analytics and communications roles.']
+const SUPABASE_URL='https://mjmbpjulosdywzperdhe.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_voOWFppdSdr1LJPcelmGSQ_74FqLmKK';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+const PRICE='£3.99';
+const TEMPLATES=[
+ {id:'software-engineer',icon:'💻',name:'Software Engineer',colour:'#1e3a8a',chip:'#dbeafe',chips:['Java','React','SQL','AWS'],desc:'For software, frontend, backend and full-stack developer roles. Puts your tech stack and projects up front.',sections:['Profile','Tech stack','Experience','Projects & GitHub','Education','Certifications']},
+ {id:'cloud-devops',icon:'☁️',name:'Cloud / DevOps Engineer',colour:'#0f766e',chip:'#ccfbf1',chips:['AWS','Azure','Terraform','K8s'],desc:'For cloud, DevOps, platform and SRE roles. Shows your cloud tools, certifications and cost or uptime results.',sections:['Profile','Cloud & tools','Certifications','Experience','Key results','Education']},
+ {id:'data-analyst',icon:'📊',name:'Data Analyst',colour:'#9a3412',chip:'#ffedd5',chips:['SQL','Python','Power BI','Excel'],desc:'For data analyst, BI and reporting roles. Highlights your data skills, dashboards and business impact.',sections:['Profile','Data skills','Experience','Projects & impact','Education','Certifications']},
+ {id:'cyber-security',icon:'🛡️',name:'Cyber Security Analyst',colour:'#111827',chip:'#e5e7eb',chips:['SOC','Splunk','Security+','ISO 27001'],desc:'For SOC, security analyst and GRC roles. Shows security clearance and certifications near the top, as UK employers expect.',sections:['Profile','Security clearance','Certifications','Experience','Tools','Education']},
+ {id:'it-support',icon:'🖥️',name:'IT Support Engineer',colour:'#047857',chip:'#d1fae5',chips:['Windows','M365','AD','ITIL'],desc:'For 1st/2nd line, service desk and desktop support roles. Highlights support skills, ticket numbers and customer service.',sections:['Profile','Support skills','Experience','Customer service','Education & certifications']},
 ];
-const grid=document.getElementById('templateGrid');
-function paper(){return `<div class="cv-paper preview-blur"><div class="cv-side p-4"><div class="h-3 w-2/3 rounded bg-white/80"></div><div class="mt-2 h-2 w-1/2 rounded bg-white/50"></div></div><div class="p-4"><div class="h-2 w-1/3 bg-slate-400"></div><div class="cv-line"></div><div class="cv-line mid"></div><div class="cv-line short"></div><div class="mt-4 h-2 w-1/3 bg-slate-400"></div><div class="cv-line"></div><div class="cv-line mid"></div><div class="cv-line"></div><div class="mt-4 h-2 w-1/3 bg-slate-400"></div><div class="cv-line mid"></div><div class="cv-line short"></div></div></div>`}
-function render(q=''){grid.innerHTML=templates.filter(t=>(t[1]+' '+t[2]).toLowerCase().includes(q.toLowerCase())).map(t=>`<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div class="relative bg-slate-100 p-4"><div class="mx-auto max-w-[180px]">${paper()}</div><div class="absolute inset-0 flex items-center justify-center"><span class="rounded-full bg-slate-900/85 px-3 py-2 text-xs font-bold text-white">🔒 Blurred Preview</span></div></div><div class="p-4"><span class="text-xs font-semibold text-violet-700">${t[2]}</span><h3 class="mt-1 font-bold text-slate-900">${t[1]}</h3><p class="mt-2 min-h-[60px] text-sm leading-5 text-slate-600">${t[3]}</p><div class="mt-3 flex items-center justify-between"><span class="text-xl font-extrabold text-rose-800">£4.99</span><span class="text-xs text-slate-500">One-time</span></div><div class="mt-4 grid grid-cols-2 gap-2"><button class="preview-btn rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50" data-id="${t[0]}">👁 Preview</button><button class="buy-btn rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-700" data-id="${t[0]}">Buy £4.99</button></div></div></article>`).join('');document.querySelectorAll('.preview-btn').forEach(b=>b.onclick=()=>openPreview(b.dataset.id));document.querySelectorAll('.buy-btn').forEach(b=>b.onclick=()=>openPreview(b.dataset.id));}
-function openPreview(id){const t=templates.find(x=>x[0]===id);document.getElementById('modalTitle').textContent=t[1];document.getElementById('modalRole').textContent=t[1];document.getElementById('modalBuy').onclick=()=>alert('Secure Stripe checkout is not connected yet. A server-side Stripe Checkout session and payment verification must be configured before taking payments or releasing downloads.');const m=document.getElementById('previewModal');m.classList.remove('hidden');m.classList.add('flex')}
-document.getElementById('closeModal').onclick=()=>{const m=document.getElementById('previewModal');m.classList.add('hidden');m.classList.remove('flex')};document.getElementById('previewModal').addEventListener('click',e=>{if(e.target.id==='previewModal')document.getElementById('closeModal').click()});document.getElementById('templateSearch').addEventListener('input',e=>render(e.target.value));render();
+let owned=new Set(); let currentUser=null;
+function setStatus(msg,kind='info'){const el=$('status');el.textContent=msg||'';el.className='mx-auto mt-6 max-w-3xl rounded-xl px-4 py-3 text-center text-sm empty:hidden '+({info:'bg-emerald-50 text-emerald-800',error:'bg-red-50 text-red-700'}[kind]);}
+function paper(t){
+  const lines=n=>Array.from({length:n},(_,i)=>`<div class="ln" style="width:${[100,92,70,84][i%4]}%"></div>`).join('');
+  return `<div class="paper"><div class="hd" style="background:${t.colour}"><div style="font-size:13px;font-weight:800">Your Name</div><div style="font-size:9px;opacity:.85">${t.name} · City, UK</div></div><div class="bd">${t.sections.map((s,i)=>`<div class="sec" style="color:${t.colour}">${s.toUpperCase()}</div>${i===1?t.chips.map(c=>`<span class="chip" style="background:${t.chip}">${c}</span>`).join(''):lines(i===2?4:2)}`).join('')}</div><div class="wm">PREVIEW</div></div>`;
+}
+function actionBtn(t,big=false){
+  const cls=big?'w-full px-4 py-3':'px-3 py-2';
+  return owned.has(t.id)
+    ? `<button data-dl="${t.id}" class="${cls} rounded-lg bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">⬇ Download</button>`
+    : `<button data-buy="${t.id}" class="${cls} rounded-lg bg-violet-700 text-sm font-bold text-white hover:bg-violet-800 disabled:opacity-50">Buy ${PRICE}</button>`;
+}
+function render(){
+  $('grid').innerHTML=TEMPLATES.map(t=>`<article class="flex flex-col overflow-hidden rounded-2xl border bg-white shadow-sm"><button data-preview="${t.id}" class="block bg-slate-100 p-5" aria-label="Preview ${t.name} template"><div class="mx-auto max-w-[210px]">${paper(t)}</div></button><div class="flex flex-1 flex-col p-5"><h3 class="font-bold">${t.icon} ${t.name}</h3><p class="mt-2 flex-1 text-sm leading-5 text-slate-600">${t.desc}</p><div class="mt-4 flex items-center justify-between"><span class="text-xl font-extrabold ${owned.has(t.id)?'text-emerald-700':'text-violet-800'}">${owned.has(t.id)?'✓ Yours':PRICE}</span><span class="text-xs text-slate-500">${owned.has(t.id)?'Download any time':'One-off · Word .docx'}</span></div><div class="mt-4 grid grid-cols-2 gap-2"><button data-preview="${t.id}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">👁 Preview</button>${actionBtn(t)}</div></div></article>`).join('');
+  wire(document);
+}
+function wire(root){
+  root.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>openModal(b.dataset.preview));
+  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy,b));
+  root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>download(b.dataset.dl,b));
+}
+function openModal(id){const t=TEMPLATES.find(x=>x.id===id);$('mTitle').textContent=t.name+' CV template';$('mPaper').innerHTML=paper(t);$('mSections').innerHTML=t.sections.map(s=>`<li>${s}</li>`).join('');$('mDesc').textContent=t.desc+' Every section has example lines in [brackets] to replace with your own details.';$('mAction').innerHTML=actionBtn(t,true)+(owned.has(t.id)?'':`<p class="mt-2 text-center text-xs text-slate-500">${PRICE} one-off · secure payment by Stripe</p>`);wire($('mAction'));$('modal').classList.remove('hidden');$('modal').classList.add('flex');}
+function closeModal(){$('modal').classList.add('hidden');$('modal').classList.remove('flex');}
+$('mClose').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+async function fnError(error,data){let msg=data?.error;if(error){try{msg=(await error.context.json()).error;}catch(_){}}return msg;}
+async function buy(id,btn){
+  btn.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
+  try{const {data,error}=await sb.functions.invoke('buy-template',{body:{template_id:id}});
+    if(!data?.url)throw new Error(await fnError(error,data)||'Payments are not available yet. Please try again later.');
+    location.href=data.url;}
+  catch(err){setStatus(err.message,'error');btn.disabled=false;btn.textContent=label;window.scrollTo({top:0,behavior:'smooth'});}
+}
+async function download(id,btn){
+  btn.disabled=true;const label=btn.textContent;btn.textContent='Preparing file...';
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    const res=await fetch(`${SUPABASE_URL}/functions/v1/download-template`,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({template_id:id})});
+    if(!res.ok){let msg='Could not download the file. Please try again.';try{msg=(await res.json()).error||msg;}catch(_){}throw new Error(msg);}
+    const blob=await res.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`${id}-cv-template.docx`;a.click();URL.revokeObjectURL(url);
+    setStatus('Downloaded. Open it in Word or Google Docs and replace the [brackets] with your details.');
+  }catch(err){setStatus(err.message,'error');}
+  finally{btn.disabled=false;btn.textContent=label;}
+}
+async function loadOwned(){
+  const {data,error}=await sb.from('cv_template_purchases').select('template_id').eq('user_id',currentUser.id);
+  if(error){console.warn('Purchases unavailable',error);return;}
+  owned=new Set((data||[]).map(r=>r.template_id));render();
+}
+async function afterCheckout(){
+  const q=new URLSearchParams(location.search);const bought=q.get('bought');
+  if(q.get('cancelled')){setStatus('Payment cancelled. You have not been charged.','error');history.replaceState(null,'',location.pathname);return;}
+  if(!bought)return;
+  const t=TEMPLATES.find(x=>x.id===bought);setStatus('Payment received. Unlocking your template...');
+  for(let i=0;i<8&&!owned.has(bought);i++){await new Promise(r=>setTimeout(r,2000));await loadOwned();}
+  setStatus(owned.has(bought)?`Thank you! Your ${t?t.name:''} template is ready. Click "Download Word file".`:'Payment received. Your template will unlock in a minute; refresh this page if it does not.');
+  history.replaceState(null,'',location.pathname);
+}
+async function requireSession(){const {data}=await sb.auth.getSession();if(!data.session){location.replace('./index.html');return false;}currentUser=data.session.user;$('userLabel').textContent=currentUser.email||'Signed in';return true;}
+sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)location.replace('./index.html');});
+$('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.replace('./index.html');};
+render();
+requireSession().then(ok=>{if(ok)loadOwned().then(afterCheckout);});
 </script>
 </body></html>

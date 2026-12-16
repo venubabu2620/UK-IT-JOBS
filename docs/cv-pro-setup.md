@@ -85,3 +85,16 @@ if (gateError || !gate?.allowed) {
 ## 10. Go live
 
 Switch Stripe to live mode. Then repeat steps 2, 5 and 6 in live mode, and replace the three Stripe secrets with the live ones (`sk_live_...`, the live `price_...` and the live `whsec_...`).
+
+---
+
+# Plan 2: CV templates (£3.99 each) – setup steps
+
+You don't need a new Stripe product, because the price is set in the code. Your 4 secrets from Plan 1 are enough.
+
+1. **Database:** Supabase → **SQL Editor** → **New query**. Paste `supabase/migrations/20261216_cv_template_purchases.sql` → **Run**.
+2. **Two new functions:** Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor**:
+   - `buy-template`: paste `supabase/functions/buy-template/index.ts`. Leave JWT verification ON.
+   - `download-template`: paste `supabase/functions/download-template/index.ts`. Leave JWT verification ON.
+3. **Update the webhook:** open **stripe-webhook** → **Code**. Replace all of it with the new `supabase/functions/stripe-webhook/index.ts` → **Deploy**. JWT verification must stay OFF.
+4. **Test:** open **CV Templates** on the site → **Buy £3.99** → pay with `4242 4242 4242 4242`. Back on the page, the card shows **✓ Yours** and a **Download** button.
