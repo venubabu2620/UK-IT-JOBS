@@ -264,8 +264,47 @@ def extract_salary(description):
     return None, None
 
 
+def job_key(title, company, location):
+    """Same job = same title + company + location (ignoring case and spaces)."""
+    return "|".join(
+        " ".join(str(v or "").split()).lower()
+        for v in (title, company, location)
+    )
+
+
+def load_existing_job_keys():
+    """Read title/company/location of every saved job, 1,000 rows at a time."""
+    keys = set()
+    start = 0
+    while True:
+        rows = (
+            supabase.table("jobs")
+            .select("id,title,company,location")
+            .order("id")
+            .range(start, start + 999)
+            .execute()
+            .data
+            or []
+        )
+        for row in rows:
+            keys.add(job_key(row.get("title"), row.get("company"), row.get("location")))
+        if len(rows) < 1000:
+            break
+        start += 1000
+    return keys
+
+
 def sync_high_volume_it_jobs():
     total_added = 0
+    total_skipped = 0
+    # Adzuna gives the same job a slightly different link on each run, so
+    # matching on apply_url alone saved the same job again and again.
+    try:
+        existing_keys = load_existing_job_keys()
+        print(f"Loaded {len(existing_keys)} existing jobs to skip duplicates.")
+    except Exception as e:
+        print(f"Could not load existing jobs, duplicate check off this run: {e}")
+        existing_keys = set()
     print("Starting max-yield IT job harvesting across UK...")
 
     for query in IT_KEYWORDS:
@@ -317,11 +356,17 @@ def sync_high_volume_it_jobs():
                     "salary_max": salary_max
                     }
 
+                key = job_key(record["title"], record["company"], record["location"])
+                if key in existing_keys:
+                    total_skipped += 1
+                    continue
+
                 supabase.table("jobs").upsert(
                     record,
                     on_conflict="apply_url"
                 ).execute()
 
+                existing_keys.add(key)
                 total_added += 1
 
             time.sleep(0.5)
@@ -329,7 +374,7 @@ def sync_high_volume_it_jobs():
         except Exception as e:
             print(f"Error fetching '{query}': {e}")
 
-    print(f"\nBatch complete! Upserted {total_added} IT listings.")
+    print(f"\nBatch complete! Added {total_added} new IT listings, skipped {total_skipped} already saved.")
 
     # Run auto-cleanup at the end of each sync run
     clean_expired_jobs(days=30)
