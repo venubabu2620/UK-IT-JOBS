@@ -309,6 +309,37 @@
     <div id="newsDialogBody"></div>
   </dialog>
 
+  <!-- Welcome popup: once per visit after sign-in, promotes CV tools -->
+  <dialog id="promoDialog" class="w-[min(94vw,760px)] rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+    <div class="relative bg-white p-6 sm:p-8">
+      <button type="button" data-promo-close class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50" aria-label="Close">✕</button>
+      <p class="text-sm font-semibold text-emerald-700">Welcome back<span id="promoName"></span> 👋</p>
+      <h2 class="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">Get more interviews with a stronger CV</h2>
+      <p class="mt-1 text-sm text-slate-500">Two tools to help you land your next IT job.</p>
+      <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <a href="./ai-cv-studio.html" class="group flex flex-col rounded-2xl bg-gradient-to-br from-emerald-700 to-emerald-500 p-5 text-white shadow-md transition hover:shadow-xl">
+          <span class="flex items-center gap-2"><span class="grid h-11 w-11 place-items-center rounded-xl bg-white/15 text-2xl">✨</span><span class="text-lg font-extrabold">AI CV Studio</span><span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">PRO</span></span>
+          <ul class="mt-4 space-y-1.5 text-sm text-emerald-50">
+            <li>✓ Check your CV against any job advert</li>
+            <li>✓ Get an ATS score and an improved CV</li>
+            <li>✓ <b class="text-white">3 free checks</b>, then £4.99/month</li>
+          </ul>
+          <span class="mt-5 inline-flex w-fit items-center rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-emerald-800 group-hover:bg-emerald-50">Try it free →</span>
+        </a>
+        <a href="./cv-templates.html" class="group flex flex-col rounded-2xl bg-gradient-to-br from-slate-900 to-slate-700 p-5 text-white shadow-md transition hover:shadow-xl">
+          <span class="flex items-center gap-2"><span class="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-2xl">📄</span><span class="text-lg font-extrabold">IT CV Templates</span><span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">NEW</span></span>
+          <ul class="mt-4 space-y-1.5 text-sm text-slate-200">
+            <li>✓ Ready-made Word CVs for 5 IT roles</li>
+            <li>✓ Software, Cloud, Data, Cyber, IT Support</li>
+            <li>✓ <b class="text-white">£3.99 each</b>, download instantly</li>
+          </ul>
+          <span class="mt-5 inline-flex w-fit items-center rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-amber-950 group-hover:bg-amber-300">View templates →</span>
+        </a>
+      </div>
+      <div class="mt-5 text-center"><button type="button" data-promo-close class="text-sm font-semibold text-slate-500 hover:text-slate-800">Maybe later</button></div>
+    </div>
+  </dialog>
+
   <!-- Main Content -->
   <main class="max-w-[1440px] mx-auto px-4 py-8 flex-grow w-full">
 
@@ -1065,6 +1096,7 @@ setupDropdownBehaviour();
         updateSavedCount();
         fetchJobs();
         loadNews();
+        showPromo(user);
       } else {
         appContent.classList.add('hidden');
         loginPage.classList.remove('hidden');
@@ -1072,6 +1104,7 @@ setupDropdownBehaviour();
         const mobileText = document.getElementById('mobileAuthButtonText');
         if (mobileText) mobileText.textContent = 'Account';
         allJobs = [];
+        sessionStorage.removeItem(PROMO_KEY);
       }
     }
 
@@ -1235,6 +1268,23 @@ setupDropdownBehaviour();
       dialog.addEventListener('click', (event) => {
         if (event.target === dialog || event.target.closest('[data-news-close]')) dialog.close();
       });
+    });
+
+
+    // ---- Welcome popup promoting the CV tools (once per visit after sign-in) ----
+    const PROMO_KEY = 'ukit_promo_shown';
+    function showPromo(user) {
+      if (sessionStorage.getItem(PROMO_KEY)) return;
+      const dialog = document.getElementById('promoDialog');
+      if (!dialog || dialog.open) return;
+      sessionStorage.setItem(PROMO_KEY, '1');
+      const name = user?.email ? user.email.split('@')[0] : '';
+      document.getElementById('promoName').textContent = name ? ', ' + name : '';
+      setTimeout(() => { if (!dialog.open) dialog.showModal(); }, 800);
+    }
+    document.getElementById('promoDialog').addEventListener('click', (event) => {
+      const dialog = document.getElementById('promoDialog');
+      if (event.target === dialog || event.target.closest('[data-promo-close]')) dialog.close();
     });
 
     showLoginJobCount();
