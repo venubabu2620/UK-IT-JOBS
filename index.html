@@ -184,7 +184,7 @@
 
   <!-- Sticky responsive header -->
   <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+    <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3">
       <!-- Logo always returns to the job homepage -->
       <a href="./index.html" aria-label="UK IT Jobs homepage" class="shrink-0 text-xl font-extrabold tracking-tight text-slate-900">
         UK <span class="text-emerald-600">IT</span> Jobs
@@ -245,7 +245,7 @@
 
     <!-- Mobile navigation drawer -->
     <div id="mobileNavigation" class="hidden border-t border-slate-100 bg-white px-4 pb-5 pt-3 shadow-lg lg:hidden">
-      <div class="mx-auto flex max-w-6xl flex-col gap-1">
+      <div class="mx-auto flex max-w-[1440px] flex-col gap-1">
         <a href="./ai-cv-studio.html" class="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">✨ AI CV Studio</a>
         <a href="./cv-templates.html" class="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white">📄 CV Templates <span class="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-amber-950">NEW</span></a>
         <button type="button" onclick="showSavedJobs(); closeMobileMenu();" class="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
@@ -282,7 +282,7 @@
     </div>
   </header>
   <!-- Main Content -->
-  <main class="max-w-6xl mx-auto px-4 py-8 flex-grow w-full">
+  <main class="max-w-[1440px] mx-auto px-4 py-8 flex-grow w-full">
 
     <div class="mb-8 rounded-3xl border border-emerald-100 bg-gradient-to-b from-emerald-50 via-emerald-50/60 to-white px-4 py-8 text-center shadow-sm sm:py-10">
     <div class="mx-auto max-w-2xl">
@@ -413,11 +413,11 @@
           Back to Jobs
         </button>
       </div>
-      <div id="savedJobsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="savedJobsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
     </section>
 
     <!-- Job Cards -->
-    <div id="jobList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+    <div id="jobList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
 
       <div class="p-5 bg-white border border-slate-200 rounded-xl animate-pulse h-48"></div>
       <div class="p-5 bg-white border border-slate-200 rounded-xl animate-pulse h-48"></div>
@@ -429,7 +429,7 @@
 
   <!-- Footer -->
   <footer class="border-t border-slate-200 bg-white">
-    <div class="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-8 sm:grid-cols-2 md:grid-cols-4">
+    <div class="mx-auto grid max-w-[1440px] grid-cols-1 gap-8 px-4 py-8 sm:grid-cols-2 md:grid-cols-4">
       <div class="sm:col-span-2">
         <a href="/UK-IT-JOBS/" class="text-lg font-extrabold tracking-tight text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a>
         <p class="mt-2 max-w-md text-sm leading-6 text-slate-500">Discover technology opportunities across the UK. Always check the employer's official listing for the latest details.</p>
@@ -802,10 +802,10 @@ const whatsappUrl =
 
         return `
           <article class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg">
-            <div class="hidden h-1.5 bg-gradient-to-r from-emerald-600 to-emerald-400 sm:block"></div>
-            <div class="flex flex-1 flex-col p-4 sm:p-5">
-              <div class="mb-2 flex items-start gap-3 sm:mb-4">
-              <div class="relative hidden sm:flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-emerald-50 text-lg font-extrabold text-emerald-700">
+            <div class="hidden h-1 bg-gradient-to-r from-emerald-600 to-emerald-400 sm:block"></div>
+            <div class="flex flex-1 flex-col p-4">
+              <div class="mb-2 flex items-start gap-3 sm:mb-3">
+              <div class="relative hidden sm:flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-100 bg-emerald-50 text-base font-extrabold text-emerald-700">
 
   <span class="company-logo-fallback">
     ${escapeHtml(company.slice(0, 1).toUpperCase())}
@@ -834,26 +834,26 @@ const whatsappUrl =
 
 </div> 
                 <div class="min-w-0 flex-1">
-                  <h3 class="break-words whitespace-normal text-base font-bold leading-6 text-slate-900">${escapeHtml(title)}</h3>
-                  <p class="mt-1 text-sm font-semibold text-emerald-700">${escapeHtml(company)}</p>
+                  <h3 class="break-words whitespace-normal text-[15px] font-bold leading-5 text-slate-900">${escapeHtml(title)}</h3>
+                  <p class="mt-0.5 text-sm font-semibold text-emerald-700">${escapeHtml(company)}</p>
                 </div>
                 ${postedAgo(job.created_at) ? `<span class="shrink-0 pt-0.5 text-xs text-slate-400" title="Date added">${postedAgo(job.created_at)}</span>` : ''}
               </div>
 
-              <div class="mb-3 flex flex-wrap gap-2 text-xs">
-                <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1.5 text-slate-600">📍 ${escapeHtml(location)}</span>
-                ${workArrangement ? `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1.5 font-medium text-emerald-700">🏠 ${workArrangement}</span>` : ''}
-                ${job.job_type ? `<span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1.5 text-slate-600">💼 ${escapeHtml(job.job_type)}</span>` : ''}
+              <div class="mb-3 flex flex-wrap gap-1.5 text-xs">
+                <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-slate-600">📍 ${escapeHtml(location)}</span>
+                ${workArrangement ? `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 font-medium text-emerald-700">🏠 ${workArrangement}</span>` : ''}
+                ${job.job_type ? `<span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-slate-600">💼 ${escapeHtml(job.job_type)}</span>` : ''}
               </div>
 
-              ${tags.length ? `<div class="mb-4 hidden flex-wrap gap-1.5 sm:flex">${tags.map(tag => `<span class="rounded-full border border-emerald-100 bg-white px-2.5 py-1 text-[11px] font-medium text-emerald-800">${escapeHtml(tag)}</span>`).join('')}</div>` : ''}
+              ${tags.length ? `<div class="mb-3 hidden flex-wrap gap-1.5 sm:flex">${tags.map(tag => `<span class="rounded-full border border-emerald-100 bg-white px-2.5 py-1 text-[11px] font-medium text-emerald-800">${escapeHtml(tag)}</span>`).join('')}</div>` : ''}
 
               <!-- Phones: Apply, Save and Share in one row. Larger screens: Apply on its own row. -->
-              <div class="mt-auto flex items-center gap-2 pt-1 sm:block sm:border-t sm:border-slate-100 sm:pt-4">
-                <a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="block flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 sm:w-full sm:py-3">Apply<span class="hidden sm:inline"> Now</span> <span aria-hidden="true">→</span></a>
-                <div class="flex items-center gap-2 sm:mt-2 sm:justify-between">
-                  <button type="button" onclick="toggleSaveJob(event, '${escapeJs(saveUrl)}')" aria-label="${saved ? 'Saved job' : 'Save job'}" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold sm:border-0 sm:text-xs ${saved ? 'text-amber-700' : 'text-slate-500 hover:bg-amber-50 hover:text-amber-700'}">${saved ? '♥' : '♡'}<span class="hidden sm:inline"> ${saved ? 'Saved job' : 'Save job'}</span></button>
-                  <button type="button" onclick='shareJob(${JSON.stringify(job).replace(/'/g, "&#39;")})' aria-label="Share job" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 sm:border-0 sm:text-xs">↗<span class="hidden sm:inline"> Share</span></button>
+              <div class="mt-auto flex items-center gap-2 pt-1">
+                <a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="block flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">Apply<span class="hidden sm:inline"> Now</span> <span aria-hidden="true">→</span></a>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="toggleSaveJob(event, '${escapeJs(saveUrl)}')" aria-label="${saved ? 'Saved job' : 'Save job'}" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold ${saved ? 'text-amber-700' : 'text-slate-500 hover:bg-amber-50 hover:text-amber-700'}">${saved ? '♥' : '♡'}</button>
+                  <button type="button" onclick='shareJob(${JSON.stringify(job).replace(/'/g, "&#39;")})' aria-label="Share job" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-emerald-50 hover:text-emerald-700" title="Share job">↗</button>
                 </div>
               </div>
             </div>
