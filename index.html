@@ -225,6 +225,7 @@
           </div>
         </details>
 
+        <a href="./admin.html" data-team-only class="hidden h-10 items-center gap-2 rounded-xl bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-700" title="Open the Team Portal"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>Team Portal</a>
         <details class="relative">
           <summary class="list-none cursor-pointer flex h-10 items-center gap-1 rounded-full border border-slate-200 pl-1 pr-2 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50" title="Your account" aria-label="Your account">
             <span id="authAvatar" class="grid h-8 w-8 place-items-center rounded-full bg-emerald-600 text-sm font-bold text-white">A</span>
@@ -235,6 +236,7 @@
               <p id="authButtonText" class="truncate text-sm font-bold text-slate-900">Account</p>
               <p id="accountEmailLabel" class="truncate text-xs text-slate-500">Signed in</p>
             </div>
+            
             <div class="my-1 border-t border-slate-100"></div>
             <p class="px-3 pt-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Legal</p>
             <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./privacy-policy.html">Privacy Policy</a>
@@ -256,6 +258,7 @@
     <!-- Mobile navigation drawer -->
     <div id="mobileNavigation" class="hidden border-t border-slate-100 bg-white px-4 pb-5 pt-3 shadow-lg lg:hidden">
       <div class="mx-auto flex max-w-[1440px] flex-col gap-1">
+        <a href="./admin.html" data-team-only class="hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>Team Portal <span data-team-role class="ml-auto rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold"></span></a>
         <a href="./ai-cv-studio.html" class="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">✨ AI CV Studio</a>
         <a href="./cv-templates.html" class="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white">📄 CV Templates <span class="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-amber-950">NEW</span></a>
         <button type="button" onclick="showSavedJobs(); closeMobileMenu();" class="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
@@ -1097,7 +1100,9 @@ setupDropdownBehaviour();
         fetchJobs();
         loadNews();
         showPromo(user);
+        checkTeamMember(user);
       } else {
+        showTeamLinks(null);
         appContent.classList.add('hidden');
         loginPage.classList.remove('hidden');
         if (text) text.textContent = 'Account';
@@ -1105,6 +1110,26 @@ setupDropdownBehaviour();
         if (mobileText) mobileText.textContent = 'Account';
         allJobs = [];
         sessionStorage.removeItem(PROMO_KEY);
+      }
+    }
+
+    // Team members (Super Admin, Admin, Editor) get a Team Portal button.
+    // Same site and same Supabase session, so no second sign-in.
+    function showTeamLinks(role) {
+      const label = { super_admin: 'Super Admin', admin: 'Admin', editor: 'Editor' }[role];
+      document.querySelectorAll('[data-team-only]').forEach(el => {
+        el.classList.toggle('hidden', !label);
+        el.classList.toggle('flex', !!label);
+      });
+      document.querySelectorAll('[data-team-role]').forEach(el => { el.textContent = label || ''; });
+    }
+
+    async function checkTeamMember(user) {
+      try {
+        const { data } = await supabaseClient.from('admin_users').select('role').eq('user_id', user.id).maybeSingle();
+        showTeamLinks(data?.role || null);
+      } catch (e) {
+        showTeamLinks(null);
       }
     }
 
