@@ -964,14 +964,18 @@ function setupDropdownBehaviour() {
     });
   });
 
-  // Close dropdowns when clicking outside navigation
+  // Close a dropdown when clicking anywhere outside it (including other menu
+  // buttons such as Saved or Contact), or on one of its own links/buttons.
   document.addEventListener('click', event => {
     navigationGroups.forEach(group => {
-      if (!group.contains(event.target)) {
-        group.querySelectorAll('details[open]').forEach(dropdown => {
+      group.querySelectorAll('details[open]').forEach(dropdown => {
+        const clickedInside = dropdown.contains(event.target);
+        const clickedSummary = event.target.closest('summary') && dropdown.querySelector('summary').contains(event.target);
+        const clickedItem = clickedInside && !clickedSummary && event.target.closest('a, button');
+        if (!clickedInside || clickedItem) {
           dropdown.open = false;
-        });
-      }
+        }
+      });
     });
   });
 
