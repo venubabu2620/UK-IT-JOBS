@@ -191,29 +191,28 @@
       </a>
 
       <!-- Desktop navigation -->
-      <nav aria-label="Main navigation" class="hidden items-center gap-1 lg:flex">
+      <nav aria-label="Main navigation" class="hidden items-center gap-2 lg:flex">
         <a href="./ai-cv-studio.html" class="relative inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">✨ AI CV Studio <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-amber-950">PRO</span></a>
-        <a href="./cv-templates.html" class="ml-1 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800">📄 CV Templates <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-amber-950">NEW</span></a>
+        <a href="./cv-templates.html" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800">📄 CV Templates <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-amber-950">NEW</span></a>
 
-        <button type="button" onclick="showSavedJobs()" class="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700" title="View saved jobs">
-          <span class="text-amber-600">♥</span> Saved
-          <span id="savedCount" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">0</span>
+        <span class="mx-2 h-6 w-px bg-slate-200" aria-hidden="true"></span>
+
+        <!-- Small icon buttons -->
+        <button type="button" onclick="showSavedJobs()" class="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 hover:bg-amber-50 hover:text-amber-700" title="Saved jobs" aria-label="Saved jobs">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.3-8.7C1.2 8.2 3 4.8 6.3 4.8c2 0 3.2 1 3.7 2 .5-1 1.7-2 3.7-2h.6c3.3 0 5.1 3.4 3.6 6.5C19 15.6 12 20 12 20z"/></svg>
+          <span id="savedCount" class="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-amber-400 px-1 text-center text-[10px] font-extrabold leading-[18px] text-amber-950">0</span>
         </button>
 
-        <a href="./contact.html" class="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">Contact</a>
+        <a href="./contact.html" class="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900" title="Contact us" aria-label="Contact us">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        </a>
 
         <details class="relative">
-          <summary class="list-none cursor-pointer rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">Legal <span class="text-xs">▾</span></summary>
-          <div class="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-            <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./privacy-policy.html">Privacy Policy</a>
-            <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./terms-and-conditions.html">Terms &amp; Conditions</a>
-            <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./cookies-policy.html">Cookies Policy</a>
-          </div>
-        </details>
-
-        <details class="relative">
-          <summary class="list-none cursor-pointer rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">Share <span class="text-xs">▾</span></summary>
+          <summary class="list-none cursor-pointer relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900" title="Share this site" aria-label="Share this site">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+          </summary>
           <div class="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+            <p class="px-3 pt-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Share this site</p>
             <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="https://api.whatsapp.com/send?text=Check%20out%20UK%20IT%20Jobs%3A%20https%3A%2F%2Fvenubabu2620.github.io%2FUK-IT-JOBS%2F" target="_blank" rel="noopener noreferrer">WhatsApp</a>
             <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fvenubabu2620.github.io%2FUK-IT-JOBS%2F" target="_blank" rel="noopener noreferrer">LinkedIn Post</a>
             <button type="button" onclick="copySiteLink()" class="copy-link-feedback block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-emerald-50">Copy Website Link</button>
@@ -224,8 +223,14 @@
           <summary class="list-none cursor-pointer rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50">
             <span id="authButtonText">Account</span> <span class="text-xs">▾</span>
           </summary>
-          <div class="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+          <div class="absolute right-0 z-50 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
             <p id="accountEmailLabel" class="truncate px-3 py-2 text-xs text-slate-500">Signed in</p>
+            <div class="my-1 border-t border-slate-100"></div>
+            <p class="px-3 pt-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Legal</p>
+            <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./privacy-policy.html">Privacy Policy</a>
+            <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./terms-and-conditions.html">Terms &amp; Conditions</a>
+            <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./cookies-policy.html">Cookies Policy</a>
+            <div class="my-1 border-t border-slate-100"></div>
             <button type="button" onclick="signOutUser()" class="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-600 hover:bg-red-50">Sign out</button>
           </div>
         </details>
