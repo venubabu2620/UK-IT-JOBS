@@ -204,6 +204,11 @@
           <span id="savedCount" class="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-amber-400 px-1 text-center text-[10px] font-extrabold leading-[18px] text-amber-950">0</span>
         </button>
 
+        <button type="button" onclick="openNewsList()" class="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700" title="News &amp; updates" aria-label="News and updates">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg>
+          <span id="newsCount" class="absolute -right-0.5 -top-0.5 hidden min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-extrabold leading-[18px] text-white">0</span>
+        </button>
+
         <a href="./contact.html" class="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900" title="Contact us" aria-label="Contact us">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
         </a>
@@ -256,6 +261,9 @@
         <button type="button" onclick="showSavedJobs(); closeMobileMenu();" class="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
           <span>♥ Saved Jobs</span><span id="mobileSavedCount" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">0</span>
         </button>
+        <button type="button" onclick="openNewsList(); closeMobileMenu();" class="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          <span>📣 News &amp; updates</span><span id="mobileNewsCount" class="hidden rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">0</span>
+        </button>
         <a href="./contact.html" class="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Contact</a>
 
         <details class="rounded-xl">
@@ -286,6 +294,21 @@
       </div>
     </div>
   </header>
+  <!-- News & updates (published posts from the admin) -->
+  <dialog id="newsListDialog" class="m-0 ml-auto h-full max-h-full w-full max-w-md bg-white p-0 shadow-2xl backdrop:bg-slate-900/50">
+    <div class="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-900">News &amp; updates</h2>
+        <p class="text-xs text-slate-500">Announcements and tips from the UK IT Jobs team</p>
+      </div>
+      <button type="button" data-news-close class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Close">✕</button>
+    </div>
+    <ul id="newsList" class="space-y-3 p-4"></ul>
+  </dialog>
+  <dialog id="newsDialog" class="w-[min(94vw,640px)] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+    <div id="newsDialogBody"></div>
+  </dialog>
+
   <!-- Main Content -->
   <main class="max-w-[1440px] mx-auto px-4 py-8 flex-grow w-full">
 
@@ -1041,6 +1064,7 @@ setupDropdownBehaviour();
         if (mobileEmailLabel) mobileEmailLabel.textContent = user.email || 'Signed in';
         updateSavedCount();
         fetchJobs();
+        loadNews();
       } else {
         appContent.classList.add('hidden');
         loginPage.classList.remove('hidden');
@@ -1117,6 +1141,101 @@ setupDropdownBehaviour();
         .select('id', { count: 'exact', head: true });
       if (!error && count) element.textContent = count.toLocaleString('en-GB');
     }
+
+
+    // ---- News & updates: published posts written in the admin ----
+    const NEWS_STYLES = {
+      'Announcement': { pill: 'bg-emerald-100 text-emerald-800', bg: 'from-emerald-700 to-emerald-500', icon: '📣' },
+      'Job Updates': { pill: 'bg-sky-100 text-sky-800', bg: 'from-sky-700 to-sky-500', icon: '💼' },
+      'Career Advice': { pill: 'bg-amber-100 text-amber-800', bg: 'from-amber-600 to-amber-400', icon: '💡' },
+      'Festival Wishes': { pill: 'bg-rose-100 text-rose-800', bg: 'from-rose-600 to-rose-400', icon: '🎉' },
+      'News': { pill: 'bg-slate-200 text-slate-800', bg: 'from-slate-800 to-slate-600', icon: '📰' }
+    };
+    const NEWS_SEEN_KEY = 'ukit_news_seen';
+    let newsPosts = [];
+
+    function newsStyle(category) { return NEWS_STYLES[category] || NEWS_STYLES['News']; }
+    function newsDate(value) {
+      return value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    }
+    function newsText(value) { const div = document.createElement('div'); div.textContent = value || ''; return div.innerHTML; }
+    function newsVisual(post, size) {
+      const style = newsStyle(post.category);
+      if (/^https:\/\//i.test(post.image_url || '')) return `<img src="${newsText(post.image_url)}" alt="" loading="lazy" class="h-full w-full object-cover">`;
+      return `<div class="flex h-full w-full items-center justify-center bg-gradient-to-br ${style.bg} ${size}">${style.icon}</div>`;
+    }
+    function newsUnread() {
+      const seen = Number(localStorage.getItem(NEWS_SEEN_KEY) || 0);
+      return newsPosts.filter(p => new Date(p.published_at).getTime() > seen).length;
+    }
+    function updateNewsBadge() {
+      const n = newsUnread();
+      ['newsCount', 'mobileNewsCount'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = n > 9 ? '9+' : n;
+        el.classList.toggle('hidden', n === 0);
+      });
+    }
+    function renderNewsList() {
+      const seen = Number(localStorage.getItem(NEWS_SEEN_KEY) || 0);
+      document.getElementById('newsList').innerHTML = newsPosts.length ? newsPosts.map((post, i) => {
+        const st = newsStyle(post.category);
+        const isNew = new Date(post.published_at).getTime() > seen;
+        return `<li><button type="button" data-news="${i}" class="flex w-full gap-3 rounded-2xl border ${isNew ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} p-3 text-left transition hover:shadow-md">
+          <span class="h-16 w-16 shrink-0 overflow-hidden rounded-xl">${newsVisual(post, 'text-3xl')}</span>
+          <span class="min-w-0 flex-1">
+            <span class="flex items-center gap-2 text-[11px]"><span class="rounded-full px-2 py-0.5 font-bold ${st.pill}">${newsText(post.category || 'News')}</span><span class="text-slate-500">${newsDate(post.published_at)}</span>${isNew ? '<span class="font-bold text-red-600">● New</span>' : ''}</span>
+            <span class="mt-1 block font-bold leading-snug text-slate-900">${newsText(post.title)}</span>
+            <span class="mt-0.5 line-clamp-2 block text-xs text-slate-600">${newsText(post.content)}</span>
+          </span>
+        </button></li>`;
+      }).join('') : '<li class="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">No news yet. Check back soon.</li>';
+    }
+    function openNewsList() {
+      renderNewsList();
+      document.getElementById('newsListDialog').showModal();
+      if (newsPosts.length) localStorage.setItem(NEWS_SEEN_KEY, String(new Date(newsPosts[0].published_at).getTime()));
+      updateNewsBadge();
+    }
+    function openNews(index) {
+      const post = newsPosts[index];
+      if (!post) return;
+      const style = newsStyle(post.category);
+      document.getElementById('newsDialogBody').innerHTML = `
+        <div class="h-44">${newsVisual(post, 'text-7xl')}</div>
+        <div class="p-6">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="rounded-full px-2.5 py-0.5 font-bold ${style.pill}">${newsText(post.category || 'News')}</span>
+            <span class="text-slate-500">${newsDate(post.published_at)}</span>
+          </div>
+          <h3 class="mt-3 text-2xl font-extrabold text-slate-900">${newsText(post.title)}</h3>
+          <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">${newsText(post.content)}</p>
+          <div class="mt-6 text-right"><button type="button" data-news-close class="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white">Close</button></div>
+        </div>`;
+      document.getElementById('newsDialog').showModal();
+    }
+    async function loadNews() {
+      const { data, error } = await supabaseClient
+        .from('posts')
+        .select('id,title,category,content,image_url,published_at')
+        .eq('status', 'published')
+        .order('published_at', { ascending: false })
+        .limit(30);
+      if (error) { console.warn('News not loaded:', error.message); return; }
+      newsPosts = data || [];
+      updateNewsBadge();
+    }
+    document.getElementById('newsList').addEventListener('click', (event) => {
+      const item = event.target.closest('[data-news]');
+      if (item) openNews(Number(item.dataset.news));
+    });
+    ['newsListDialog', 'newsDialog'].forEach(id => {
+      const dialog = document.getElementById(id);
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog || event.target.closest('[data-news-close]')) dialog.close();
+      });
+    });
 
     showLoginJobCount();
     initialiseAuth();
