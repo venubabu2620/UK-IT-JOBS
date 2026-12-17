@@ -204,7 +204,7 @@
           <span id="savedCount" class="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-amber-400 px-1 text-center text-[10px] font-extrabold leading-[18px] text-amber-950">0</span>
         </button>
 
-        <button type="button" onclick="openNewsList()" class="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700" title="News &amp; updates" aria-label="News and updates">
+        <button type="button" onclick="openNewsList()" class="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700" title="News &amp; Announcements" aria-label="News and announcements">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg>
           <span id="newsCount" class="absolute -right-0.5 -top-0.5 hidden min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-extrabold leading-[18px] text-white">0</span>
         </button>
@@ -262,7 +262,7 @@
           <span>♥ Saved Jobs</span><span id="mobileSavedCount" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">0</span>
         </button>
         <button type="button" onclick="openNewsList(); closeMobileMenu();" class="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">
-          <span>📣 News &amp; updates</span><span id="mobileNewsCount" class="hidden rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">0</span>
+          <span>📣 News &amp; Announcements</span><span id="mobileNewsCount" class="hidden rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">0</span>
         </button>
         <a href="./contact.html" class="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Contact</a>
 
@@ -294,11 +294,11 @@
       </div>
     </div>
   </header>
-  <!-- News & updates (published posts from the admin) -->
+  <!-- News & Announcements (published posts from the admin) -->
   <dialog id="newsListDialog" class="m-0 ml-auto h-full max-h-full w-full max-w-md bg-white p-0 shadow-2xl backdrop:bg-slate-900/50">
     <div class="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
       <div>
-        <h2 class="text-lg font-extrabold text-slate-900">News &amp; updates</h2>
+        <h2 class="text-lg font-extrabold text-slate-900">News &amp; Announcements</h2>
         <p class="text-xs text-slate-500">Announcements and tips from the UK IT Jobs team</p>
       </div>
       <button type="button" data-news-close class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Close">✕</button>
@@ -1176,7 +1176,7 @@ setupDropdownBehaviour();
     }
 
 
-    // ---- News & updates: published posts written in the admin ----
+    // ---- News & Announcements: published posts written in the admin ----
     const NEWS_STYLES = {
       'Announcement': { pill: 'bg-emerald-100 text-emerald-800', bg: 'from-emerald-700 to-emerald-500', icon: '📣' },
       'Job Updates': { pill: 'bg-sky-100 text-sky-800', bg: 'from-sky-700 to-sky-500', icon: '💼' },
