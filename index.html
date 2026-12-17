@@ -317,31 +317,31 @@
       <!-- Category Filters -->
       <div class="flex flex-wrap justify-center gap-1.5 text-xs mb-3">
 
-        <button onclick="applyChipFilter('all')" class="filter-chip active-chip px-3 py-1.5 rounded-full border border-slate-200 bg-emerald-600 text-white font-medium transition">
+        <button onclick="applyChipFilter('all', this)" class="filter-chip active-chip px-3 py-1.5 rounded-full border border-emerald-600 bg-emerald-600 text-white font-medium transition">
           All Roles
         </button>
 
-        <button onclick="applyChipFilter('remote')" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('remote', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🏠 Remote
         </button>
 
-        <button onclick="applyChipFilter('developer')" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('developer', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           💻 Software / Dev
         </button>
 
-        <button onclick="applyChipFilter('devops')" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('devops', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           ☁️ Cloud / DevOps
         </button>
 
-        <button onclick="applyChipFilter('data')" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('data', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           📊 Data / AI
         </button>
 
-        <button onclick="applyChipFilter('cyber')" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('cyber', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🔒 Cyber Security
         </button>
 
-        <button onclick="applyChipFilter('support')" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('support', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🛠️ IT Support
         </button>
 
@@ -883,30 +883,21 @@ const whatsappUrl =
       searchDebounceTimer = setTimeout(() => fetchJobs(false), delay);
     }
 
-    function applyChipFilter(filterType) {
+    const CHIP_BASE = 'filter-chip px-3 py-1.5 rounded-full border font-medium transition';
+    const CHIP_ACTIVE = CHIP_BASE + ' active-chip border-emerald-600 bg-emerald-600 text-white';
+    const CHIP_IDLE = CHIP_BASE + ' border-slate-200 bg-white text-slate-700 hover:bg-slate-100';
+
+    function applyChipFilter(filterType, chip) {
       activeFilter = filterType;
+      const selected = chip || (window.event && window.event.currentTarget);
 
+      // Reset every chip, then mark the chosen one. The active chip has no
+      // hover colour, because on phones and iPads the hover colour sticks
+      // after a tap and hid the white text.
       document.querySelectorAll('.filter-chip').forEach(btn => {
-        btn.classList.remove(
-          'bg-emerald-600',
-          'text-white'
-        );
-
-        btn.classList.add(
-          'bg-white',
-          'text-slate-700'
-        );
+        btn.className = btn === selected ? CHIP_ACTIVE : CHIP_IDLE;
+        btn.setAttribute('aria-pressed', btn === selected ? 'true' : 'false');
       });
-
-      event.target.classList.add(
-        'bg-emerald-600',
-        'text-white'
-      );
-
-      event.target.classList.remove(
-        'bg-white',
-        'text-slate-700'
-      );
 
       runSearch();
     }
