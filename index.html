@@ -184,16 +184,17 @@
 
   <!-- Sticky responsive header -->
   <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
-    <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3">
+    <div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4">
       <!-- Logo always returns to the job homepage -->
-      <a href="./index.html" aria-label="UK IT Jobs homepage" class="shrink-0 text-xl font-extrabold tracking-tight text-slate-900">
-        UK <span class="text-emerald-600">IT</span> Jobs
+      <a href="./index.html" aria-label="UK IT Jobs homepage" class="flex shrink-0 items-center gap-2.5 text-[22px] font-extrabold tracking-tight text-slate-900">
+        <span class="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white shadow-sm"><svg viewBox="0 0 60 30" width="26" height="13" role="img" aria-label="UK flag"><clipPath id="hdrFlagClip"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#hdrFlagClip)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg></span>
+        <span>UK <span class="text-emerald-600">IT</span> Jobs</span>
       </a>
 
       <!-- Desktop navigation -->
       <nav aria-label="Main navigation" class="hidden items-center gap-2 lg:flex">
-        <a href="./ai-cv-studio.html" class="relative inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">✨ AI CV Studio <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-amber-950">PRO</span></a>
-        <a href="./cv-templates.html" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800">📄 CV Templates <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-amber-950">NEW</span></a>
+        <a href="./ai-cv-studio.html" class="relative inline-flex items-center gap-2 h-10 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">✨ AI CV Studio <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-amber-950">PRO</span></a>
+        <a href="./cv-templates.html" class="inline-flex items-center gap-2 h-10 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800">📄 CV Templates <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-amber-950">NEW</span></a>
 
         <span class="mx-2 h-6 w-px bg-slate-200" aria-hidden="true"></span>
 
@@ -220,8 +221,9 @@
         </details>
 
         <details class="relative">
-          <summary class="list-none cursor-pointer rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50">
-            <span id="authButtonText">Account</span> <span class="text-xs">▾</span>
+          <summary class="list-none cursor-pointer flex h-10 items-center gap-2 rounded-full border border-slate-200 pl-1 pr-3 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50">
+            <span id="authAvatar" class="grid h-8 w-8 place-items-center rounded-full bg-emerald-600 text-sm font-bold text-white">A</span>
+            <span id="authButtonText" class="max-w-[110px] truncate">Account</span> <span class="text-xs text-slate-400">▾</span>
           </summary>
           <div class="absolute right-0 z-50 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
             <p id="accountEmailLabel" class="truncate px-3 py-2 text-xs text-slate-500">Signed in</p>
@@ -1035,6 +1037,8 @@ setupDropdownBehaviour();
         appContent.classList.remove('hidden');
         const displayName = user.email ? user.email.split('@')[0] : 'Account';
         if (text) text.textContent = displayName;
+        const avatar = document.getElementById('authAvatar');
+        if (avatar) avatar.textContent = displayName.slice(0, 1).toUpperCase();
         const mobileText = document.getElementById('mobileAuthButtonText');
         if (mobileText) mobileText.textContent = displayName;
         const emailLabel = document.getElementById('accountEmailLabel');
