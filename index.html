@@ -91,6 +91,14 @@
     border: 1px solid rgba(255, 255, 255, 0.85);
     box-shadow: 0 24px 70px rgba(15, 54, 77, 0.20);
   }
+  /* Dark mode sign-in card: dark glass card, white Google button */
+  html.dark #loginPage .login-card {
+    background: rgba(11, 18, 32, 0.92);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  }
+  html.dark #googleLoginButton { background-color: #fff; color: #1e293b; border-color: #fff; }
+  html.dark #googleLoginButton:hover { background-color: #f1f5f9; }
 
   /* Improve the background position on mobile */
   @media (max-width: 640px) {
