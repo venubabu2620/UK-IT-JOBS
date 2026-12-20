@@ -31,8 +31,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  .chip-row { scrollbar-width: none; }
-  .chip-row::-webkit-scrollbar { display: none; }
   /* Dark mode (switch in the header). Light is the default. */
   html.dark{color-scheme:dark}
   html.dark body{background:#0b1220;color:#e2e8f0}
@@ -424,65 +422,94 @@
       </div>
 
       <!-- Category Filters -->
-      <!-- Phone: one row you can swipe sideways. Computer: two neat rows. -->
-      <div class="chip-row flex md:flex-wrap md:justify-center gap-1.5 text-xs mb-3 overflow-x-auto md:overflow-visible -mx-4 px-4 md:mx-auto md:px-0 md:max-w-4xl pb-1 md:pb-0">
+      <!-- Phone: a tidy drop-down. Wide screens: two neat rows of buttons. -->
+      <div class="xl:hidden max-w-xl mx-auto mb-3 text-left">
+        <label for="roleSelect" class="sr-only">Job role</label>
+        <div class="relative">
+          <select id="roleSelect" onchange="applyChipFilter(this.value, document.querySelector(`.filter-chip[data-chip='${this.value}']`))"
+            class="w-full appearance-none rounded-xl border border-slate-300 bg-white pl-4 pr-10 py-2.5 text-sm font-medium text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="all">All roles</option>
+          <option value="remote">Remote</option>
+          <option value="developer">Software / Dev</option>
+          <option value="devops">Cloud / DevOps</option>
+          <option value="data">Data / AI</option>
+          <option value="cyber">Cyber Security</option>
+          <option value="support">IT Support</option>
+          <option value="qa">QA / Testing</option>
+          <option value="network">Networking</option>
+          <option value="architect">Architect</option>
+          <option value="project">Project / Product</option>
+          <option value="analyst">Business Analyst</option>
+          <option value="erp">SAP / ERP</option>
+          <option value="graduate">Graduate / Junior</option>
+          <option value="others">Others</option>
+          </select>
+          <svg class="w-4 h-4 absolute right-3.5 top-3 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </div>
+      </div>
 
-        <button onclick="applyChipFilter('all', this)" class="filter-chip shrink-0 whitespace-nowrap active-chip px-3 py-1.5 rounded-full border border-emerald-600 bg-emerald-600 text-white font-medium transition">
+      <div class="chip-row hidden xl:flex flex-wrap justify-center gap-1.5 text-xs mb-3 mx-auto max-w-5xl">
+
+        <button onclick="applyChipFilter('all', this)" data-chip="all" class="filter-chip shrink-0 whitespace-nowrap active-chip px-3 py-1.5 rounded-full border border-emerald-600 bg-emerald-600 text-white font-medium transition">
           All Roles
         </button>
 
-        <button onclick="applyChipFilter('remote', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('remote', this)" data-chip="remote" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🏠 Remote
         </button>
 
-        <button onclick="applyChipFilter('developer', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('developer', this)" data-chip="developer" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           💻 Software / Dev
         </button>
 
-        <button onclick="applyChipFilter('devops', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('devops', this)" data-chip="devops" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           ☁️ Cloud / DevOps
         </button>
 
-        <button onclick="applyChipFilter('data', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('data', this)" data-chip="data" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           📊 Data / AI
         </button>
 
-        <button onclick="applyChipFilter('cyber', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('cyber', this)" data-chip="cyber" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🔒 Cyber Security
         </button>
 
-        <button onclick="applyChipFilter('support', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('support', this)" data-chip="support" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🛠️ IT Support
         </button>
 
-        <div class="hidden md:block basis-full h-0" aria-hidden="true"></div>
+        <div class="basis-full h-0" aria-hidden="true"></div>
 
-        <button onclick="applyChipFilter('qa', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('qa', this)" data-chip="qa" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🧪 QA / Testing
         </button>
 
-        <button onclick="applyChipFilter('network', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('network', this)" data-chip="network" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🌐 Networking
         </button>
 
-        <button onclick="applyChipFilter('architect', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('architect', this)" data-chip="architect" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🏗️ Architect
         </button>
 
-        <button onclick="applyChipFilter('project', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('project', this)" data-chip="project" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           📋 Project / Product
         </button>
 
-        <button onclick="applyChipFilter('analyst', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('analyst', this)" data-chip="analyst" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           📈 Business Analyst
         </button>
 
-        <button onclick="applyChipFilter('erp', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('erp', this)" data-chip="erp" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🧩 SAP / ERP
         </button>
 
-        <button onclick="applyChipFilter('graduate', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('graduate', this)" data-chip="graduate" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🎓 Graduate / Junior
+        </button>
+
+        <button onclick="applyChipFilter('others', this)" data-chip="others" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+          🗂️ Others
         </button>
 
       </div>
@@ -816,12 +843,12 @@ const whatsappUrl =
     // Words each category chip searches for (in the title or description).
     const CHIP_KEYWORDS = {
       remote: ['remote', 'hybrid', 'work from home'],
-      developer: ['developer', 'software', 'frontend', 'backend', 'full stack'],
+      developer: ['developer', 'software', 'frontend', 'backend', 'full stack', 'full-stack'],
       devops: ['devops', 'cloud', 'aws', 'azure', 'infrastructure'],
       data: ['data', 'machine learning', 'analytics', 'artificial intelligence'],
       cyber: ['security', 'cyber', 'soc analyst', 'penetration'],
       support: ['support', 'helpdesk', 'administrator', 'service desk'],
-      qa: ['qa engineer', 'quality assurance', 'tester', 'test engineer', 'test analyst', 'automation test'],
+      qa: ['qa engineer', 'qa automation', 'quality assurance', 'tester', 'test engineer', 'test analyst', 'automation test'],
       network: ['network engineer', 'network administrator', 'network analyst', 'cisco', 'firewall', 'ccna'],
       architect: ['architect'],
       project: ['project manager', 'product manager', 'product owner', 'scrum master', 'delivery manager'],
@@ -850,6 +877,14 @@ const whatsappUrl =
             .map(column => `${column}.ilike.${pattern}`)
             .join(',')
         );
+      }
+
+      // "Others" = job titles that don't fit any of the role buttons above.
+      if (activeFilter === 'others') {
+        Object.entries(CHIP_KEYWORDS)
+          .filter(([chip]) => chip !== 'remote')
+          .flatMap(([, words]) => words)
+          .forEach(word => { query = query.not('title', 'ilike', `%${word}%`); });
       }
 
       const keywords = CHIP_KEYWORDS[activeFilter];
@@ -1043,6 +1078,8 @@ const whatsappUrl =
       // Reset every chip, then mark the chosen one. The active chip has no
       // hover colour, because on phones and iPads the hover colour sticks
       // after a tap and hid the white text.
+      const roleSelect = document.getElementById('roleSelect');
+      if (roleSelect) roleSelect.value = filterType;
       document.querySelectorAll('.filter-chip').forEach(btn => {
         btn.className = btn === selected ? CHIP_ACTIVE : CHIP_IDLE;
         btn.setAttribute('aria-pressed', btn === selected ? 'true' : 'false');
