@@ -31,6 +31,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+  .chip-row { scrollbar-width: none; }
+  .chip-row::-webkit-scrollbar { display: none; }
   /* Dark mode (switch in the header). Light is the default. */
   html.dark{color-scheme:dark}
   html.dark body{background:#0b1220;color:#e2e8f0}
@@ -397,7 +399,7 @@
   <main class="max-w-[1440px] mx-auto px-4 py-8 flex-grow w-full">
 
     <div class="mb-5 rounded-3xl border border-emerald-100 bg-gradient-to-b from-emerald-50 via-emerald-50/60 to-white px-4 py-5 text-center shadow-sm sm:py-6">
-    <div class="mx-auto max-w-2xl">
+    <div class="mx-auto max-w-5xl">
 
       <h2 class="text-2xl font-extrabold text-slate-900 mb-1 sm:text-3xl">
         UK <span class="text-emerald-700">IT &amp; Tech</span> Opportunities
@@ -422,34 +424,65 @@
       </div>
 
       <!-- Category Filters -->
-      <div class="flex flex-wrap justify-center gap-1.5 text-xs mb-3">
+      <!-- Phone: one row you can swipe sideways. Computer: two neat rows. -->
+      <div class="chip-row flex md:flex-wrap md:justify-center gap-1.5 text-xs mb-3 overflow-x-auto md:overflow-visible -mx-4 px-4 md:mx-auto md:px-0 md:max-w-4xl pb-1 md:pb-0">
 
-        <button onclick="applyChipFilter('all', this)" class="filter-chip active-chip px-3 py-1.5 rounded-full border border-emerald-600 bg-emerald-600 text-white font-medium transition">
+        <button onclick="applyChipFilter('all', this)" class="filter-chip shrink-0 whitespace-nowrap active-chip px-3 py-1.5 rounded-full border border-emerald-600 bg-emerald-600 text-white font-medium transition">
           All Roles
         </button>
 
-        <button onclick="applyChipFilter('remote', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('remote', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🏠 Remote
         </button>
 
-        <button onclick="applyChipFilter('developer', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('developer', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           💻 Software / Dev
         </button>
 
-        <button onclick="applyChipFilter('devops', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('devops', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           ☁️ Cloud / DevOps
         </button>
 
-        <button onclick="applyChipFilter('data', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('data', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           📊 Data / AI
         </button>
 
-        <button onclick="applyChipFilter('cyber', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('cyber', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🔒 Cyber Security
         </button>
 
-        <button onclick="applyChipFilter('support', this)" class="filter-chip px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+        <button onclick="applyChipFilter('support', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
           🛠️ IT Support
+        </button>
+
+        <div class="hidden md:block basis-full h-0" aria-hidden="true"></div>
+
+        <button onclick="applyChipFilter('qa', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+          🧪 QA / Testing
+        </button>
+
+        <button onclick="applyChipFilter('network', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+          🌐 Networking
+        </button>
+
+        <button onclick="applyChipFilter('architect', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+          🏗️ Architect
+        </button>
+
+        <button onclick="applyChipFilter('project', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+          📋 Project / Product
+        </button>
+
+        <button onclick="applyChipFilter('analyst', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+          📈 Business Analyst
+        </button>
+
+        <button onclick="applyChipFilter('erp', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+          🧩 SAP / ERP
+        </button>
+
+        <button onclick="applyChipFilter('graduate', this)" class="filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-medium transition">
+          🎓 Graduate / Junior
         </button>
 
       </div>
@@ -787,7 +820,14 @@ const whatsappUrl =
       devops: ['devops', 'cloud', 'aws', 'azure', 'infrastructure'],
       data: ['data', 'machine learning', 'analytics', 'artificial intelligence'],
       cyber: ['security', 'cyber', 'soc analyst', 'penetration'],
-      support: ['support', 'helpdesk', 'administrator', 'service desk']
+      support: ['support', 'helpdesk', 'administrator', 'service desk'],
+      qa: ['qa engineer', 'quality assurance', 'tester', 'test engineer', 'test analyst', 'automation test'],
+      network: ['network engineer', 'network administrator', 'network analyst', 'cisco', 'firewall', 'ccna'],
+      architect: ['architect'],
+      project: ['project manager', 'product manager', 'product owner', 'scrum master', 'delivery manager'],
+      analyst: ['business analyst', 'systems analyst', 'business systems analyst'],
+      erp: ['sap', 'erp', 'dynamics 365', 'salesforce', 'oracle'],
+      graduate: ['graduate', 'junior', 'entry level', 'trainee', 'apprentice']
     };
 
     // Remove characters that have a special meaning in Supabase filters.
@@ -992,7 +1032,7 @@ const whatsappUrl =
       searchDebounceTimer = setTimeout(() => fetchJobs(false), delay);
     }
 
-    const CHIP_BASE = 'filter-chip px-3 py-1.5 rounded-full border font-medium transition';
+    const CHIP_BASE = 'filter-chip shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full border font-medium transition';
     const CHIP_ACTIVE = CHIP_BASE + ' active-chip border-emerald-600 bg-emerald-600 text-white';
     const CHIP_IDLE = CHIP_BASE + ' border-slate-200 bg-white text-slate-700 hover:bg-slate-100';
 

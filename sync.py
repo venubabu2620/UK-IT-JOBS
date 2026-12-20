@@ -30,8 +30,24 @@ IT_KEYWORDS = [
     "it support",
     "qa engineer",
     "solution architect",
-    "full stack"
+    "full stack",
+    "qa tester",
+    "network engineer",
+    "business analyst",
+    "project manager",
+    "product manager",
+    "sap consultant",
+    "graduate developer"
 ]
+
+KEYWORDS_PER_RUN = 10
+
+
+def keywords_for_this_hour():
+    """Same number of Adzuna calls each run (10), rotating through all keywords."""
+    hour = datetime.now(timezone.utc).hour
+    start = (hour * KEYWORDS_PER_RUN) % len(IT_KEYWORDS)
+    return [IT_KEYWORDS[(start + i) % len(IT_KEYWORDS)] for i in range(KEYWORDS_PER_RUN)]
 
 def clean_expired_jobs(days=30):
     """Deletes job listings older than the specified number of days to keep database fresh."""
@@ -328,7 +344,7 @@ AGENCY_PATTERN = re.compile(
 NO_SPONSOR_PATTERN = re.compile(
     r"\b(no|not|cannot|can't|unable to|without)\b[^.]{0,40}sponsor|"
     r"sponsorship (is )?not|"
-    r"\b(sc|dv|nppv)\b[^.]{0,20}(clear|vetting)|security clearance|"
+    r"\b(e?sc|e?dv|nppv)\b[^.]{0,20}(clear|vetting)|security clearance|"
     r"clearance (is )?required|british (citizen|national)|uk nationals? only",
     re.IGNORECASE,
 )
@@ -388,13 +404,13 @@ def load_sponsor_register():
         return None
 
 
-def is_sponsor_job(company, description, sponsors):
+def is_sponsor_job(company, description, sponsors, title=""):
     """True if the job is from a licensed sponsor and doesn't rule out sponsorship."""
     if not company or AGENCY_PATTERN.search(company):
         return False
     if normalise_company(company) not in sponsors:
         return False
-    if NO_SPONSOR_PATTERN.search(description or ""):
+    if NO_SPONSOR_PATTERN.search(f"{title or ''} {description or ''}"):
         return False
     return True
 
@@ -406,7 +422,7 @@ def remove_non_sponsor_jobs(sponsors):
     while True:
         rows = (
             supabase.table("jobs")
-            .select("id,company,job_description")
+            .select("id,title,company,job_description")
             .order("id")
             .range(start, start + 999)
             .execute()
@@ -414,7 +430,7 @@ def remove_non_sponsor_jobs(sponsors):
             or []
         )
         for row in rows:
-            if not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors):
+            if not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors, row.get("title")):
                 to_delete.append(row["id"])
         if len(rows) < 1000:
             break
@@ -457,7 +473,7 @@ def sync_high_volume_it_jobs():
         existing_keys = set()
     print("Starting max-yield IT job harvesting across UK...")
 
-    for query in IT_KEYWORDS:
+    for query in keywords_for_this_hour():
         print(f"Fetching IT vacancies for keyword: '{query}' (page {page})...")
 
         url = (
@@ -507,7 +523,7 @@ def sync_high_volume_it_jobs():
                     "salary_max": salary_max
                     }
 
-                if not is_sponsor_job(record["company"], record["job_description"], sponsors):
+                if not is_sponsor_job(record["company"], record["job_description"], sponsors, record["title"]):
                     total_not_sponsor += 1
                     continue
 
