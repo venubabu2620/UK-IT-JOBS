@@ -1,4 +1,7 @@
+import csv
+import io
 import os
+import re
 import time
 from datetime import datetime, timedelta, timezone
 import requests
@@ -294,9 +297,156 @@ def load_existing_job_keys():
     return keys
 
 
+# ---------------------------------------------------------------------------
+# Visa sponsorship filter
+# Only jobs from companies on the UK Home Office register of licensed
+# Skilled Worker sponsors are kept. Recruitment agencies are dropped (the real
+# employer is hidden), and so are ads that say there is no sponsorship or that
+# need security clearance / British nationality.
+# ---------------------------------------------------------------------------
+
+SPONSOR_REGISTER_PAGE = (
+    "https://www.gov.uk/government/publications/"
+    "register-of-licensed-sponsors-workers"
+)
+
+AGENCY_PATTERN = re.compile(
+    r"recruit|resourc|staffing|talent|search|selection|personnel|appointments|"
+    r"placements|careers|\bjobs?\b|consultan|hays|robert half|robert walters|"
+    r"experis|anson mccade|sanderson|hackajob|vanrath|\bocho\b|viqu|lorien|"
+    r"harvey nash|\breed\b|randstad|adecco|manpower|michael page|morson|"
+    r"teksystems|matchtech|computer futures|huxley|harnham|spectrum it|"
+    r"client server|mcs group|\bsalt\b|gattaca|rullion|oscar|erin associates|"
+    r"cathcart|opus|searchability|frontier|morgan mckinley|investigo|pontoon|"
+    r"akkodis|fruition|nigel wright|io associates|gold group|tenth revolution|"
+    r"mason frank|ashdown|cbsbutler|x people|\btxp\b|square one|kennedy pearce|"
+    r"newto|back to work|online learning|job board|postify|lifelancer|hireful|"
+    r"digital waffle|mthree|fdm group|sparta global|office angels|blue arrow|^qa$",
+    re.IGNORECASE,
+)
+
+NO_SPONSOR_PATTERN = re.compile(
+    r"\b(no|not|cannot|can't|unable to|without)\b[^.]{0,40}sponsor|"
+    r"sponsorship (is )?not|"
+    r"\b(sc|dv|nppv)\b[^.]{0,20}(clear|vetting)|security clearance|"
+    r"clearance (is )?required|british (citizen|national)|uk nationals? only",
+    re.IGNORECASE,
+)
+
+COMPANY_NOISE = re.compile(
+    r"\b(limited|ltd|plc|llp|uk|inc|group|holdings|the|co|company|"
+    r"corporation|corp|services|t a)\b"
+)
+
+
+def normalise_company(name):
+    """Make company names comparable: 'Capital One (Europe) PLC' -> 'capital one'."""
+    n = str(name or "").lower().replace("&", " and ")
+    n = re.sub(r"\(.*?\)", " ", n)
+    n = re.sub(r"[^a-z0-9 ]", " ", n)
+    n = COMPANY_NOISE.sub(" ", n)
+    return " ".join(n.split())
+
+
+def load_sponsor_register():
+    """Download the latest register of licensed Skilled Worker sponsors.
+
+    Returns a set of normalised company names, or None if it can't be loaded
+    (then this run adds and deletes nothing, so the site is never emptied by
+    mistake).
+    """
+    try:
+        page = requests.get(SPONSOR_REGISTER_PAGE, timeout=30)
+        page.raise_for_status()
+        match = re.search(
+            r'https://assets\.publishing\.service\.gov\.uk/[^"\']+\.csv',
+            page.text,
+        )
+        if not match:
+            print("Sponsor register: CSV link not found on gov.uk page.")
+            return None
+
+        res = requests.get(match.group(0), timeout=120)
+        res.raise_for_status()
+        text = res.content.decode("utf-8-sig", errors="replace")
+
+        names = set()
+        for row in csv.DictReader(io.StringIO(text)):
+            if (row.get("Route") or "").strip() == "Skilled Worker":
+                name = normalise_company(row.get("Organisation Name"))
+                if name:
+                    names.add(name)
+
+        if len(names) < 10000:
+            print(f"Sponsor register looks too small ({len(names)}), skipping.")
+            return None
+
+        print(f"Loaded {len(names)} licensed Skilled Worker sponsors.")
+        return names
+    except Exception as e:
+        print(f"Could not load sponsor register: {e}")
+        return None
+
+
+def is_sponsor_job(company, description, sponsors):
+    """True if the job is from a licensed sponsor and doesn't rule out sponsorship."""
+    if not company or AGENCY_PATTERN.search(company):
+        return False
+    if normalise_company(company) not in sponsors:
+        return False
+    if NO_SPONSOR_PATTERN.search(description or ""):
+        return False
+    return True
+
+
+def remove_non_sponsor_jobs(sponsors):
+    """Delete saved jobs that are not visa sponsorship jobs."""
+    to_delete = []
+    start = 0
+    while True:
+        rows = (
+            supabase.table("jobs")
+            .select("id,company,job_description")
+            .order("id")
+            .range(start, start + 999)
+            .execute()
+            .data
+            or []
+        )
+        for row in rows:
+            if not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors):
+                to_delete.append(row["id"])
+        if len(rows) < 1000:
+            break
+        start += 1000
+
+    for i in range(0, len(to_delete), 200):
+        supabase.table("jobs").delete().in_("id", to_delete[i:i + 200]).execute()
+
+    print(f"Removed {len(to_delete)} jobs that are not visa sponsorship jobs.")
+
+
+def adzuna_page_for_this_hour():
+    """Keep API use the same (one call per keyword per run) but look deeper:
+    even hours read page 1 (newest jobs), odd hours rotate through pages 2-5."""
+    hour = datetime.now(timezone.utc).hour
+    if hour % 2 == 0:
+        return 1
+    return 2 + (hour // 2) % 4
+
+
 def sync_high_volume_it_jobs():
     total_added = 0
     total_skipped = 0
+    total_not_sponsor = 0
+
+    sponsors = load_sponsor_register()
+    if sponsors is None:
+        print("Sync stopped: sponsor register unavailable, nothing changed this run.")
+        send_job_alerts()
+        return
+
+    page = adzuna_page_for_this_hour()
     # Adzuna gives the same job a slightly different link on each run, so
     # matching on apply_url alone saved the same job again and again.
     try:
@@ -308,14 +458,15 @@ def sync_high_volume_it_jobs():
     print("Starting max-yield IT job harvesting across UK...")
 
     for query in IT_KEYWORDS:
-        print(f"Fetching IT vacancies for keyword: '{query}'...")
+        print(f"Fetching IT vacancies for keyword: '{query}' (page {page})...")
 
         url = (
-            f"https://api.adzuna.com/v1/api/jobs/gb/search/1"
+            f"https://api.adzuna.com/v1/api/jobs/gb/search/{page}"
             f"?app_id={ADZUNA_ID}"
             f"&app_key={ADZUNA_KEY}"
             f"&results_per_page=50"
             f"&category=it-jobs"
+            f"&sort_by=date"
             f"&what={requests.utils.quote(query)}"
             f"&content-type=application/json"
         )
@@ -356,6 +507,10 @@ def sync_high_volume_it_jobs():
                     "salary_max": salary_max
                     }
 
+                if not is_sponsor_job(record["company"], record["job_description"], sponsors):
+                    total_not_sponsor += 1
+                    continue
+
                 key = job_key(record["title"], record["company"], record["location"])
                 if key in existing_keys:
                     total_skipped += 1
@@ -374,10 +529,20 @@ def sync_high_volume_it_jobs():
         except Exception as e:
             print(f"Error fetching '{query}': {e}")
 
-    print(f"\nBatch complete! Added {total_added} new IT listings, skipped {total_skipped} already saved.")
+    print(
+        f"\nBatch complete! Added {total_added} new visa sponsorship jobs, "
+        f"skipped {total_skipped} already saved, "
+        f"left out {total_not_sponsor} non-sponsor jobs."
+    )
 
     # Run auto-cleanup at the end of each sync run
     clean_expired_jobs(days=30)
+
+    # Keep only visa sponsorship jobs on the site
+    try:
+        remove_non_sponsor_jobs(sponsors)
+    except Exception as e:
+        print(f"Non-sponsor cleanup skipped: {e}")
 
     # Send matching job alerts
     send_job_alerts()
