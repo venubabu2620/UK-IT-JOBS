@@ -2,7 +2,9 @@ name: Hourly UK IT Jobs Sync
 
 on:
   schedule:
-    - cron: '0 * * * *'
+    # Minute 23, not :00. GitHub often delays or skips scheduled runs at the
+    # top of the hour because that is when most other repos run.
+    - cron: '23 * * * *'
   workflow_dispatch:
 
 jobs:
