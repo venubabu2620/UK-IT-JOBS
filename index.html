@@ -69,20 +69,21 @@
   html.dark .shadow-sm,html.dark .shadow-md{box-shadow:0 1px 3px rgba(0,0,0,.5)}
   .theme-sun{display:none}html.dark .theme-sun{display:block}html.dark .theme-moon{display:none}
 
-  /* London skyline login background */
+  /* London skyline login background, with a soft dark tint so the card stands out.
+     Smaller image files load faster: about 0.5 MB on computers, 0.15 MB on phones. */
   #loginPage {
-    background-color: #eaf8fc;
+    --login-tint: linear-gradient(to bottom, rgba(15, 23, 42, 0.30), rgba(15, 23, 42, 0.45));
+    background-color: #1e293b;
     background-image:
-      linear-gradient(
-        to bottom,
-        rgba(235, 249, 255, 0.20),
-        rgba(255, 255, 255, 0.15)
-      ),
-      url("https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=2400&q=85");
+      var(--login-tint),
+      url("https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1920&q=60");
 
     background-position: center center;
     background-size: cover;
     background-repeat: no-repeat;
+  }
+  html.dark #loginPage {
+    --login-tint: linear-gradient(to bottom, rgba(2, 6, 23, 0.50), rgba(2, 6, 23, 0.65));
   }
 
   /* Keep the login card readable */
@@ -104,6 +105,9 @@
   @media (max-width: 640px) {
     #loginPage {
       background-position: 57% center;
+      background-image:
+        var(--login-tint),
+        url("https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1000&q=65");
     }
   }
     /* Mobile responsive layout */
