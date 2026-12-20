@@ -541,6 +541,10 @@
           Edinburgh
         </button>
 
+        <button id="otherCityButton" onclick="applyCityFilter('others')" class="text-emerald-700 hover:underline bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+          Others
+        </button>
+
       </div>
 
       <!-- Result Count -->
@@ -639,6 +643,7 @@
 
     let allJobs = [];          // jobs loaded so far for the current search
     let activeFilter = 'all';
+    let otherLocationsOnly = false; // "Others" under Popular Locations
     let totalMatches = 0;      // how many jobs in the database match the current search
     let searchRequestId = 0;   // ignores slow responses from older searches
     let isLoadingJobs = false;
@@ -879,6 +884,10 @@ const whatsappUrl =
         );
       }
 
+      if (otherLocationsOnly) {
+        POPULAR_CITIES.forEach(city => { query = query.not('location', 'ilike', `%${city}%`); });
+      }
+
       // "Others" = job titles that don't fit any of the role buttons above.
       if (activeFilter === 'others') {
         Object.entries(CHIP_KEYWORDS)
@@ -1088,14 +1097,34 @@ const whatsappUrl =
       runSearch();
     }
 
+    // "Others" under Popular Locations = jobs outside the cities listed there.
+    const POPULAR_CITIES = ['London', 'Manchester', 'Birmingham', 'Bristol', 'Edinburgh'];
+    const CITY_IDLE = 'text-emerald-700 hover:underline bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100';
+    const CITY_ACTIVE = 'text-white bg-emerald-600 px-2 py-0.5 rounded border border-emerald-600';
+
+    function setOtherLocations(on) {
+      otherLocationsOnly = on;
+      const button = document.getElementById('otherCityButton');
+      if (button) button.className = on ? CITY_ACTIVE : CITY_IDLE;
+    }
+
     function applyCityFilter(cityName) {
-      document.getElementById('searchInput').value = cityName;
+      if (cityName === 'others') {
+        document.getElementById('searchInput').value = '';
+        setOtherLocations(!otherLocationsOnly);
+      } else {
+        setOtherLocations(false);
+        document.getElementById('searchInput').value = cityName;
+      }
       runSearch();
     }
 
     document
       .getElementById('searchInput')
-      .addEventListener('input', () => runSearch(350));
+      .addEventListener('input', () => {
+        setOtherLocations(false);
+        runSearch(350);
+      });
 
     async function copySiteLink() {
       const siteUrl = "https://venubabu2620.github.io/UK-IT-JOBS/";
