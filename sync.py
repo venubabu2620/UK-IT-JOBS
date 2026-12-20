@@ -283,17 +283,40 @@ def extract_salary(description):
     return None, None
 
 
-def job_key(title, company, location):
-    """Same job = same title + company + location (ignoring case and spaces)."""
-    return "|".join(
-        " ".join(str(v or "").split()).lower()
-        for v in (title, company, location)
-    )
+# ---------------------------------------------------------------------------
+# One card per job
+# The same job often comes back from Adzuna more than once: once as just "UK"
+# and once with a real city, or once per city. We keep ONE row per
+# title + company. Its location holds every real city, joined with " | "
+# (the website shows the first city and "+N more").
+LOCATION_SEPARATOR = " | "
+GENERIC_LOCATIONS = {"uk", "united kingdom", "england", "great britain", "gb"}
 
 
-def load_existing_job_keys():
-    """Read title/company/location of every saved job, 1,000 rows at a time."""
-    keys = set()
+def same_job_key(title, company):
+    """Same job = same title + company (ignoring case and spaces)."""
+    return "|".join(" ".join(str(v or "").split()).lower() for v in (title, company))
+
+
+def split_locations(location):
+    return [p.strip() for p in str(location or "").split(LOCATION_SEPARATOR.strip()) if p.strip()]
+
+
+def merge_locations(*locations):
+    """All real places, no repeats. "UK" is only kept when there is nothing better."""
+    places, seen = [], set()
+    for location in locations:
+        for place in split_locations(location):
+            if place.lower() not in seen:
+                seen.add(place.lower())
+                places.append(place)
+    real = [p for p in places if p.lower() not in GENERIC_LOCATIONS]
+    return LOCATION_SEPARATOR.join(real or places[:1])
+
+
+def load_existing_jobs():
+    """title + company -> {id, location} for every saved job, 1,000 rows at a time."""
+    jobs = {}
     start = 0
     while True:
         rows = (
@@ -306,11 +329,51 @@ def load_existing_job_keys():
             or []
         )
         for row in rows:
-            keys.add(job_key(row.get("title"), row.get("company"), row.get("location")))
+            jobs.setdefault(same_job_key(row.get("title"), row.get("company")), row)
         if len(rows) < 1000:
             break
         start += 1000
-    return keys
+    return jobs
+
+
+def merge_repeat_jobs():
+    """Turn repeat rows of the same job into one row with all its cities."""
+    groups = {}
+    start = 0
+    while True:
+        rows = (
+            supabase.table("jobs")
+            .select("id,title,company,location,created_at")
+            .order("id")
+            .range(start, start + 999)
+            .execute()
+            .data
+            or []
+        )
+        for row in rows:
+            groups.setdefault(same_job_key(row.get("title"), row.get("company")), []).append(row)
+        if len(rows) < 1000:
+            break
+        start += 1000
+
+    to_delete = []
+    merged = 0
+    for rows in groups.values():
+        if len(rows) < 2:
+            continue
+        # Keep the newest copy (its Apply link is the freshest).
+        rows.sort(key=lambda r: r.get("created_at") or "", reverse=True)
+        keep = rows[0]
+        location = merge_locations(*(r.get("location") for r in rows))
+        if location != keep.get("location"):
+            supabase.table("jobs").update({"location": location}).eq("id", keep["id"]).execute()
+        to_delete.extend(r["id"] for r in rows[1:])
+        merged += 1
+
+    for i in range(0, len(to_delete), 200):
+        supabase.table("jobs").delete().in_("id", to_delete[i:i + 200]).execute()
+
+    print(f"Merged {merged} repeated jobs (removed {len(to_delete)} extra copies).")
 
 
 # ---------------------------------------------------------------------------
@@ -466,11 +529,11 @@ def sync_high_volume_it_jobs():
     # Adzuna gives the same job a slightly different link on each run, so
     # matching on apply_url alone saved the same job again and again.
     try:
-        existing_keys = load_existing_job_keys()
-        print(f"Loaded {len(existing_keys)} existing jobs to skip duplicates.")
+        existing_jobs = load_existing_jobs()
+        print(f"Loaded {len(existing_jobs)} existing jobs to skip duplicates.")
     except Exception as e:
         print(f"Could not load existing jobs, duplicate check off this run: {e}")
-        existing_keys = set()
+        existing_jobs = {}
     print("Starting max-yield IT job harvesting across UK...")
 
     for query in keywords_for_this_hour():
@@ -527,17 +590,23 @@ def sync_high_volume_it_jobs():
                     total_not_sponsor += 1
                     continue
 
-                key = job_key(record["title"], record["company"], record["location"])
-                if key in existing_keys:
+                key = same_job_key(record["title"], record["company"])
+                existing = existing_jobs.get(key)
+                if existing:
+                    # Same job again: just add any new city to the saved row.
+                    location = merge_locations(existing.get("location"), record["location"])
+                    if existing.get("id") and location != existing.get("location"):
+                        supabase.table("jobs").update({"location": location}).eq("id", existing["id"]).execute()
+                        existing["location"] = location
                     total_skipped += 1
                     continue
 
-                supabase.table("jobs").upsert(
+                saved = supabase.table("jobs").upsert(
                     record,
                     on_conflict="apply_url"
-                ).execute()
+                ).execute().data or [{}]
 
-                existing_keys.add(key)
+                existing_jobs[key] = {"id": saved[0].get("id"), "location": record["location"]}
                 total_added += 1
 
             time.sleep(0.5)
@@ -559,6 +628,12 @@ def sync_high_volume_it_jobs():
         remove_non_sponsor_jobs(sponsors)
     except Exception as e:
         print(f"Non-sponsor cleanup skipped: {e}")
+
+    # One card per job: merge repeats into one row with all its cities
+    try:
+        merge_repeat_jobs()
+    except Exception as e:
+        print(f"Repeat-job merge skipped: {e}")
 
     # Send matching job alerts
     send_job_alerts()
