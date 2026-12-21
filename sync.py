@@ -548,6 +548,38 @@ def remove_non_sponsor_jobs(sponsors):
     print(f"Removed {len(to_delete)} jobs that are not visa sponsorship jobs.")
 
 
+def hours_since_last_run():
+    """Hours since the last successful job pull, from GitHub. None if unknown."""
+    token, repo = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
+    if not token or not repo:
+        return None
+    try:
+        res = requests.get(
+            f"https://api.github.com/repos/{repo}/actions/workflows/daily.yml/runs",
+            params={"status": "success", "per_page": 1},
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+            timeout=15,
+        )
+        runs = res.json().get("workflow_runs", []) if res.status_code == 200 else []
+        last = parse_time(runs[0].get("updated_at")) if runs else None
+        return (datetime.now(timezone.utc) - last).total_seconds() / 3600 if last else None
+    except Exception as e:
+        print(f"Could not read last run time: {e}")
+        return None
+
+
+def adzuna_get(url):
+    """Adzuna call with up to 2 retries when it is busy (HTTP 429/503)."""
+    res = requests.get(url, timeout=15)
+    for wait in (5, 20):
+        if res.status_code not in (429, 503):
+            break
+        print(f"Adzuna busy (HTTP {res.status_code}), trying again in {wait}s...")
+        time.sleep(wait)
+        res = requests.get(url, timeout=15)
+    return res
+
+
 def adzuna_page_for_this_hour():
     """Keep API use the same (one call per keyword per run) but look deeper:
     even hours read page 1 (newest jobs), odd hours rotate through pages 2-5."""
@@ -584,6 +616,12 @@ def sync_high_volume_it_jobs():
     catch_up = os.environ.get("CATCH_UP") == "true"
     queries = IT_KEYWORDS if catch_up else keywords_for_this_hour()
     pages = range(1, CATCH_UP_PAGES + 1) if catch_up else [page]
+    # Missed runs: read more so nothing is skipped. On time (hourly) = 10 calls.
+    gap = None if catch_up else hours_since_last_run()
+    if gap is not None and gap > 1.5:
+        queries = IT_KEYWORDS
+        pages = [1, 2] if gap > 4 else [1]
+        print(f"Last good run was {gap:.1f}h ago: reading all keywords, pages {list(pages)}.")
     finished = set()
     if catch_up:
         print(f"Catch-up run: {len(queries)} keywords, up to {CATCH_UP_PAGES} pages each.")
@@ -605,7 +643,7 @@ def sync_high_volume_it_jobs():
         )
 
         try:
-            res = requests.get(url, timeout=15)
+            res = adzuna_get(url)
 
             if res.status_code != 200:
                 print(f"Failed query '{query}': HTTP {res.status_code}")

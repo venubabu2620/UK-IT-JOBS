@@ -1,16 +1,26 @@
 name: Hourly UK IT Jobs Sync
 
 on:
+  # The hourly start comes from Supabase (pg_cron calls workflow_dispatch at
+  # :23 past each hour), because GitHub's own timer only ran ~4 times a day.
+  # This GitHub timer is only a backup in case Supabase stops.
   schedule:
-    # Minute 23, not :00. GitHub often delays or skips scheduled runs at the
-    # top of the hour because that is when most other repos run.
-    - cron: '23 * * * *'
+    - cron: '41 */6 * * *'
   workflow_dispatch:
     inputs:
       catch_up:
         description: 'Catch-up run: read every keyword 8 pages deep to fix old posting dates'
         type: boolean
         default: false
+
+# Never run two pulls at once (Supabase start + backup timer).
+concurrency:
+  group: job-pull
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   run-sync:
@@ -37,4 +47,5 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           ALERT_FROM_EMAIL: ${{ secrets.ALERT_FROM_EMAIL }}
           CATCH_UP: ${{ inputs.catch_up }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python sync.py
