@@ -10,6 +10,21 @@
 <style>
 :root{color-scheme:light}body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif} .dark{color-scheme:dark}.dark body{background:#0b1220;color:#e5e7eb}.dark .surface{background:#111c2e;border-color:#263449}.dark .muted{color:#9ca3af}.dark input,.dark textarea,.dark select{background:#0b1220;color:#e5e7eb;border-color:#334155}.dark .table-head{background:#172338;color:#cbd5e1}.dark .row-border{border-color:#263449}.dark .soft{background:#172338}.nav-active{background:linear-gradient(100deg,#059669,#047857);color:white}.nav-btn{white-space:nowrap}.pill{border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700}.shadow-soft{box-shadow:0 8px 28px rgba(15,23,42,.06)}@keyframes ukspin{to{transform:rotate(360deg)}}.spin{display:inline-block;animation:ukspin .8s linear infinite}#sidebar{scrollbar-width:none;-ms-overflow-style:none}#sidebar::-webkit-scrollbar{display:none}#sidebar.open{display:flex!important;box-shadow:8px 0 30px rgba(0,0,0,.35)}
 .no-perm{display:none!important}
+/* Dark mode: pop-up forms, readable coloured words, no white strips */
+.dark dialog form{background:#111c2e!important;color:#e2e8f0!important}
+.dark dialog form button.border{border-color:#334155}
+.dark main .text-emerald-700,.dark main .text-emerald-600,.dark main .text-teal-700{color:#34d399}
+.dark main .text-sky-700{color:#38bdf8}.dark main .text-pink-700{color:#f472b6}.dark main .text-amber-700{color:#fbbf24}
+.dark main .text-red-600{color:#f87171}
+.dark main .text-slate-500,.dark main .text-slate-400,.dark dialog .text-slate-500{color:#9ca3af}.dark main .text-slate-600,.dark main .text-slate-700{color:#cbd5e1}
+.dark main .pill.bg-emerald-100,.dark main .bg-emerald-100{color:#065f46}
+.dark main .pill.bg-red-100{color:#b91c1c}
+.dark main .bg-amber-100{color:#92400e}.dark main .bg-slate-100.text-slate-700{color:#334155}.dark main .bg-sky-100{color:#075985}.dark main a.bg-emerald-50{color:#047857}
+.dark main p.bg-emerald-50,.dark main div.bg-emerald-50{background:rgba(16,185,129,.12);border-color:#1f4d3f;color:#6ee7b7}
+.dark #jobSearchInfo{background:#172338!important;color:#cbd5e1!important}
+.dark main .border-slate-100,.dark main .border-slate-200{border-color:#263449}
+/* Phone team cards: long emails shorten instead of pushing the card off screen */
+#adminsCards{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
