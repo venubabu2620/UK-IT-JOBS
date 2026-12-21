@@ -870,6 +870,8 @@ const CLEARANCE_WORDS = /\b(SC|DV|eSC|eDV)\b|security clearance/;
 // Tapping anywhere else closes it.
 function toggleSponsorTip(event, badge) {
   event.stopPropagation();
+  // With a mouse the note follows the hover only, so a click must not pin it open.
+  if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
   const open = !badge.classList.contains('tip-open');
   document.querySelectorAll('.sponsor-badge.tip-open').forEach(el => el.classList.remove('tip-open'));
   if (open) badge.classList.add('tip-open');
