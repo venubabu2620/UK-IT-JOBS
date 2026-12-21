@@ -6,6 +6,11 @@ on:
     # top of the hour because that is when most other repos run.
     - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      catch_up:
+        description: 'Catch-up run: read every keyword 8 pages deep to fix old posting dates'
+        type: boolean
+        default: false
 
 jobs:
   run-sync:
@@ -31,4 +36,5 @@ jobs:
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           ALERT_FROM_EMAIL: ${{ secrets.ALERT_FROM_EMAIL }}
+          CATCH_UP: ${{ inputs.catch_up }}
         run: python sync.py
