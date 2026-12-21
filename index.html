@@ -193,6 +193,9 @@ article:has(.sponsor-tip){overflow:visible}
 html.dark .sponsor-tip{background:#f8fafc;color:#0f172a} html.dark .sponsor-tip::after{border-bottom-color:#f8fafc}
 html.dark .clearance-tag{background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.3);color:#e2e8f0}
 html.dark .clearance-tag svg{color:#fbbf24}
+.posted-select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath d='M5.3 7.3a1 1 0 011.4 0L10 10.6l3.3-3.3a1 1 0 111.4 1.4l-4 4a1 1 0 01-1.4 0l-4-4a1 1 0 010-1.4z'/%3E%3C/svg%3E") no-repeat right .7rem center/16px;border:1px solid #cbd5e1;border-radius:.75rem;padding:.65rem 2.1rem .65rem .9rem;font-size:14px;font-weight:500;color:#334155;cursor:pointer}
+.posted-select:focus{outline:none;box-shadow:0 0 0 2px #10b981}
+html.dark .posted-select{background-color:#0b1220;border-color:#334155;color:#e2e8f0}
 </style>
 </head>
 
@@ -430,7 +433,9 @@ html.dark .clearance-tag svg{color:#fbbf24}
       </p>
 
       <!-- Search -->
-      <div class="relative max-w-xl mx-auto mb-4">
+      <!-- Search, with the Posted drop-down beside it on wide screens -->
+      <div class="max-w-xl mx-auto mb-4 flex gap-2">
+      <div class="relative flex-1">
         <input
           id="searchInput"
           type="text"
@@ -442,12 +447,15 @@ html.dark .clearance-tag svg{color:#fbbf24}
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
         </svg>
       </div>
+        <select class="posted-select shrink-0 shadow-sm hidden xl:block" aria-label="Posted" title="Posted" onchange="applyPostedFilter(this.value)"><option value="0">Any time</option><option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option></select>
+      </div>
 
       <!-- Category Filters -->
       <!-- Phone: a tidy drop-down. Wide screens: two neat rows of buttons. -->
       <div class="xl:hidden max-w-xl mx-auto mb-3 text-left">
         <label for="roleSelect" class="sr-only">Job role</label>
-        <div class="relative">
+        <!-- Phone: roles and Posted side by side -->
+        <div class="flex gap-2"><div class="relative flex-1">
           <select id="roleSelect" onchange="applyChipFilter(this.value, document.querySelector(`.filter-chip[data-chip='${this.value}']`))"
             class="w-full appearance-none rounded-xl border border-slate-300 bg-white pl-4 pr-10 py-2.5 text-sm font-medium text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
           <option value="all">All roles</option>
@@ -467,7 +475,7 @@ html.dark .clearance-tag svg{color:#fbbf24}
           <option value="others">Others</option>
           </select>
           <svg class="w-4 h-4 absolute right-3.5 top-3 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-        </div>
+        </div><select class="posted-select shrink-0 shadow-sm" aria-label="Posted" title="Posted" onchange="applyPostedFilter(this.value)"><option value="0">Any time</option><option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option></select></div>
       </div>
 
       <div class="chip-row hidden xl:flex flex-wrap justify-center gap-1.5 text-xs mb-3 mx-auto max-w-5xl">
@@ -930,6 +938,10 @@ const whatsappUrl =
         );
       }
 
+      if (postedWithinDays) {
+        query = query.gte('created_at', new Date(Date.now() - postedWithinDays * 86400000).toISOString());
+      }
+
       if (otherLocationsOnly) {
         POPULAR_CITIES.forEach(city => { query = query.not('location', 'ilike', `%${city}%`); });
       }
@@ -1082,7 +1094,7 @@ const whatsappUrl =
                   <h3 class="break-words whitespace-normal text-[15px] font-bold leading-5 text-slate-900">${escapeHtml(title)}</h3>
                   <p class="mt-0.5 text-sm font-semibold text-emerald-700">${escapeHtml(company)}</p>
                 </div>
-                ${postedAgo(job.created_at) ? `<span class="shrink-0 pt-0.5 text-xs text-slate-400" title="Date added">${postedAgo(job.created_at)}</span>` : ''}
+                ${postedAgo(job.created_at) ? `<span class="shrink-0 pt-0.5 text-xs text-slate-400" title="Date posted">${postedAgo(job.created_at)}</span>` : ''}
               </div>
 
               <div class="mb-3 flex flex-wrap gap-1.5 text-xs">
@@ -1155,6 +1167,14 @@ const whatsappUrl =
       otherLocationsOnly = on;
       const button = document.getElementById('otherCityButton');
       if (button) button.className = on ? CITY_ACTIVE : CITY_IDLE;
+    }
+
+    // Posted drop-down (one beside search on wide screens, one beside roles on phones).
+    let postedWithinDays = 0;
+    function applyPostedFilter(days) {
+      postedWithinDays = Number(days) || 0;
+      document.querySelectorAll('.posted-select').forEach(sel => { sel.value = String(postedWithinDays); });
+      runSearch();
     }
 
     function applyCityFilter(cityName) {

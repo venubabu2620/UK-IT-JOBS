@@ -315,13 +315,13 @@ def merge_locations(*locations):
 
 
 def load_existing_jobs():
-    """title + company -> {id, location} for every saved job, 1,000 rows at a time."""
+    """title + company -> {id, location, created_at} for every saved job, 1,000 rows at a time."""
     jobs = {}
     start = 0
     while True:
         rows = (
             supabase.table("jobs")
-            .select("id,title,company,location")
+            .select("id,title,company,location,created_at")
             .order("id")
             .range(start, start + 999)
             .execute()
@@ -334,6 +334,24 @@ def load_existing_jobs():
             break
         start += 1000
     return jobs
+
+
+def parse_time(value):
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+
+
+def posted_date(item):
+    """The date the company posted the job (Adzuna "created"), never in the future."""
+    posted = parse_time(item.get("created"))
+    now = datetime.now(timezone.utc)
+    if not posted:
+        return None
+    if posted.tzinfo is None:
+        posted = posted.replace(tzinfo=timezone.utc)
+    return min(posted, now).isoformat()
 
 
 def merge_repeat_jobs():
@@ -605,6 +623,11 @@ def sync_high_volume_it_jobs():
                     "salary_min": salary_min,
                     "salary_max": salary_max
                     }
+                # created_at = the date the company posted the job, so the
+                # site's "3h ago" and Posted filter are honest.
+                posted = posted_date(item)
+                if posted:
+                    record["created_at"] = posted
 
                 if not is_sponsor_job(record["company"], record["job_description"], sponsors, record["title"]):
                     total_not_sponsor += 1
@@ -617,11 +640,18 @@ def sync_high_volume_it_jobs():
                 key = same_job_key(record["title"], record["company"])
                 existing = existing_jobs.get(key)
                 if existing:
-                    # Same job again: just add any new city to the saved row.
+                    # Same job again: add any new city, and fix the date if we
+                    # saved the day we found it rather than the day it was posted.
+                    changes = {}
                     location = merge_locations(existing.get("location"), record["location"])
-                    if existing.get("id") and location != existing.get("location"):
-                        supabase.table("jobs").update({"location": location}).eq("id", existing["id"]).execute()
-                        existing["location"] = location
+                    if location != existing.get("location"):
+                        changes["location"] = location
+                    saved_at, posted_at = parse_time(existing.get("created_at")), parse_time(record.get("created_at"))
+                    if saved_at and posted_at and posted_at < saved_at - timedelta(hours=1):
+                        changes["created_at"] = record["created_at"]
+                    if existing.get("id") and changes:
+                        supabase.table("jobs").update(changes).eq("id", existing["id"]).execute()
+                        existing.update(changes)
                     total_skipped += 1
                     continue
 
@@ -630,7 +660,7 @@ def sync_high_volume_it_jobs():
                     on_conflict="apply_url"
                 ).execute().data or [{}]
 
-                existing_jobs[key] = {"id": saved[0].get("id"), "location": record["location"]}
+                existing_jobs[key] = {"id": saved[0].get("id"), "location": record["location"], "created_at": record.get("created_at")}
                 total_added += 1
 
             time.sleep(0.5)
