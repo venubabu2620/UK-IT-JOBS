@@ -200,7 +200,7 @@ html.dark .clearance-tag svg{color:#fbbf24}
 .posted-menu button{display:block;width:100%;text-align:left;white-space:nowrap;padding:.45rem .6rem .45rem 1.7rem;border-radius:.5rem;font-size:13px;color:#334155}
 .posted-menu button:hover{background:#ecfdf5}
 .posted-menu button[aria-selected="true"]{color:#047857;font-weight:600;background:#ecfdf5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23059669'%3E%3Cpath fill-rule='evenodd' d='M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z' clip-rule='evenodd'/%3E%3C/svg%3E") no-repeat .5rem center/14px}
-html.dark .posted-btn{background-color:#0b1220;border-color:#334155;color:#e2e8f0}
+html.dark .posted-btn{background-color:#111c2e;border-color:#334155;color:#e2e8f0}
 html.dark .posted-menu{background:#0f172a;border-color:#334155;box-shadow:0 12px 28px rgba(0,0,0,.5)}
 html.dark .posted-menu button{color:#cbd5e1}
 html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected="true"]{background-color:rgba(16,185,129,.12);color:#6ee7b7}
@@ -559,27 +559,27 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
           Popular Locations:
         </span>
 
-        <button onclick="applyCityFilter('London')" class="text-emerald-700 hover:underline bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+        <button type="button" data-city="London" onclick="applyCityFilter('London')" class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
           London
         </button>
 
-        <button onclick="applyCityFilter('Manchester')" class="text-emerald-700 hover:underline bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+        <button type="button" data-city="Manchester" onclick="applyCityFilter('Manchester')" class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
           Manchester
         </button>
 
-        <button onclick="applyCityFilter('Birmingham')" class="text-emerald-700 hover:underline bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+        <button type="button" data-city="Birmingham" onclick="applyCityFilter('Birmingham')" class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
           Birmingham
         </button>
 
-        <button onclick="applyCityFilter('Bristol')" class="text-emerald-700 hover:underline bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+        <button type="button" data-city="Bristol" onclick="applyCityFilter('Bristol')" class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
           Bristol
         </button>
 
-        <button onclick="applyCityFilter('Edinburgh')" class="text-emerald-700 hover:underline bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+        <button type="button" data-city="Edinburgh" onclick="applyCityFilter('Edinburgh')" class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
           Edinburgh
         </button>
 
-        <button id="otherCityButton" onclick="applyCityFilter('others')" class="text-emerald-700 hover:underline bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+        <button type="button" id="otherCityButton" data-city="others" onclick="applyCityFilter('others')" class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
           Others
         </button>
 
@@ -1168,13 +1168,24 @@ const whatsappUrl =
 
     // "Others" under Popular Locations = jobs outside the cities listed there.
     const POPULAR_CITIES = ['London', 'Manchester', 'Birmingham', 'Bristol', 'Edinburgh'];
-    const CITY_IDLE = 'text-emerald-700 hover:underline bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100';
-    const CITY_ACTIVE = 'text-white bg-emerald-600 px-2 py-0.5 rounded border border-emerald-600';
+    // No hover colour on these: on phones and iPads it sticks after a tap.
+    const CITY_IDLE = 'text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100';
+    const CITY_ACTIVE = 'city-active text-white font-semibold bg-emerald-600 px-2 py-0.5 rounded border border-emerald-600';
+
+    // Fill in the picked location (a city in the search box, or "Others").
+    function markCityButtons() {
+      const term = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.querySelectorAll('[data-city]').forEach(btn => {
+        const city = btn.dataset.city;
+        const on = city === 'others' ? otherLocationsOnly : city.toLowerCase() === term;
+        btn.className = on ? CITY_ACTIVE : CITY_IDLE;
+        btn.setAttribute('aria-pressed', String(on));
+      });
+    }
 
     function setOtherLocations(on) {
       otherLocationsOnly = on;
-      const button = document.getElementById('otherCityButton');
-      if (button) button.className = on ? CITY_ACTIVE : CITY_IDLE;
+      markCityButtons();
     }
 
     // Posted drop-down (one beside search on wide screens, one beside roles on phones).
@@ -1215,7 +1226,10 @@ const whatsappUrl =
         setOtherLocations(!otherLocationsOnly);
       } else {
         setOtherLocations(false);
-        document.getElementById('searchInput').value = cityName;
+        const input = document.getElementById('searchInput');
+        // Tap the picked city again to clear it.
+        input.value = input.value.trim().toLowerCase() === cityName.toLowerCase() ? '' : cityName;
+        markCityButtons();
       }
       runSearch();
     }
