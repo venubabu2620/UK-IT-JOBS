@@ -1,0 +1,19 @@
+/* Dark mode for Contact, How we pick jobs, Privacy, Terms and Cookies.
+   It follows the switch on the main site (localStorage ukit_theme). */
+html.dark{color-scheme:dark}
+html.dark body{background:#0b1220;color:#e2e8f0}
+html.dark .bg-white{background-color:#111c2e}
+html.dark header.bg-white,html.dark footer.bg-white{background-color:#0b1220}
+html.dark .text-slate-900,html.dark .text-slate-800{color:#f1f5f9}
+html.dark .text-slate-600{color:#cbd5e1}
+html.dark .text-slate-500{color:#94a3b8}
+html.dark .text-emerald-700,html.dark .text-emerald-600,html.dark .text-emerald-800{color:#34d399}
+html.dark .text-amber-800{color:#fbbf24}
+html.dark .border-slate-200,html.dark .border-slate-300{border-color:#263449}
+html.dark .border-emerald-100,html.dark .border-emerald-200{border-color:#1f4d3f}
+html.dark .bg-emerald-50{background-color:rgba(16,185,129,.12)}
+html.dark .bg-amber-50{background-color:rgba(245,158,11,.12)}
+html.dark .border-amber-200{border-color:#5b4513}
+html.dark input,html.dark select,html.dark textarea{background-color:#0b1220;color:#e2e8f0;border-color:#334155}
+html.dark .bg-red-50{background-color:rgba(239,68,68,.12)}
+html.dark .text-red-800{color:#fca5a5}
