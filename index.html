@@ -202,6 +202,8 @@
 @media (hover:hover) and (pointer:fine){.sponsor-badge:hover .sponsor-tip{display:block}}
 .sponsor-tip{pointer-events:none}
 article:has(.sponsor-tip){overflow:visible}
+/* Job cards: thin green edge all around (computers and tablets) */
+@media (min-width:640px){html article.job-card.job-card{border:1.5px solid #34d399}html article.job-card.job-card:hover{border-color:#059669}}
 html.dark .sponsor-tip{background:#f8fafc;color:#0f172a} html.dark .sponsor-tip::after{border-bottom-color:#f8fafc}
 html.dark .clearance-tag{background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.3);color:#e2e8f0}
 html.dark .clearance-tag svg{color:#fbbf24}
@@ -1098,9 +1100,8 @@ const whatsappUrl =
         const saveUrl = applyUrl === '#' ? '' : applyUrl;
 
         return `
-          <article class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg">
-            <div class="hidden h-1 bg-gradient-to-r from-emerald-600 to-emerald-400 sm:block"></div>
-            <div class="flex flex-1 flex-col p-4">
+          <article class="job-card group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg">
+            <div class="flex flex-1 flex-col p-4 sm:pt-5">
               <div class="mb-2 flex items-start gap-3 sm:mb-3">
               <div class="relative hidden sm:flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-100 bg-emerald-50 text-base font-extrabold text-emerald-700">
 
