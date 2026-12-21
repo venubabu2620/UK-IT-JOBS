@@ -630,6 +630,9 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
       <div id="savedJobsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
     </section>
 
+    <!-- A job opened from a shared link -->
+    <div id="sharedJob" class="hidden scroll-mt-24"></div>
+
     <!-- Job Cards -->
     <div id="jobList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
 
@@ -889,7 +892,7 @@ function shareJob(job) {
 const siteUrl = window.location.origin + window.location.pathname;
 const applyUrl = job.apply_url || '';
 const shareUrl =
-  `${siteUrl}?job=${encodeURIComponent(job.title || '')}`;
+  `${siteUrl}?job=${encodeURIComponent(job.id || job.title || '')}`;
 const shareText =
   `${title}${company ? ` at ${company}` : ''}${location ? ` — ${location}` : ''}\n\n` +
   `View this job on UK IT Jobs:\n${shareUrl}\n\n` +
@@ -1035,11 +1038,26 @@ const whatsappUrl =
         : 'No matching visa sponsor jobs';
 
       if (!jobs.length) {
-        container.innerHTML = '<p class="col-span-full text-center text-slate-500 py-10">No matching IT jobs found for this search/filter.</p>';
+        const term = document.getElementById('searchInput').value.trim();
+        container.innerHTML = `
+          <div class="no-results col-span-full mx-auto my-6 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center">
+            <p class="text-base font-semibold text-slate-900">${term ? `No jobs match "${escapeHtml(term)}"` : 'No jobs match these filters'}</p>
+            <p class="mt-1 text-sm text-slate-500">Try a shorter word, another role or Any time.</p>
+            <button type="button" onclick="clearAllFilters()" class="mt-4 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white">Clear search and filters</button>
+          </div>`;
         return;
       }
 
-      container.innerHTML = jobs.map(job => {
+      container.innerHTML = jobs.map(jobCardHtml).join('') + (jobs.length < totalMatches ? `
+        <div class="col-span-full flex justify-center pt-2">
+          <button id="loadMoreJobsButton" type="button" onclick="loadMoreJobs()" class="rounded-xl border border-emerald-200 bg-white px-6 py-3 text-sm font-bold text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60">
+            Load more jobs (${(totalMatches - jobs.length).toLocaleString('en-GB')} more)
+          </button>
+        </div>` : '');
+    }
+
+    // One job card (used by the jobs list and the shared-job box).
+    function jobCardHtml(job) {
         const title = job.title || 'Untitled role';
         const company = job.company || 'Unknown company';
         const location = placeLabel(job.location);
@@ -1125,12 +1143,6 @@ const whatsappUrl =
               </div>
             </div>
           </article>`;
-      }).join('') + (jobs.length < totalMatches ? `
-        <div class="col-span-full flex justify-center pt-2">
-          <button id="loadMoreJobsButton" type="button" onclick="loadMoreJobs()" class="rounded-xl border border-emerald-200 bg-white px-6 py-3 text-sm font-bold text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60">
-            Load more jobs (${(totalMatches - jobs.length).toLocaleString('en-GB')} more)
-          </button>
-        </div>` : '');
     }
 
     // Re-draws the jobs already loaded (used after saving or removing a saved job).
@@ -1196,6 +1208,14 @@ const whatsappUrl =
       document.querySelectorAll('.posted-label').forEach(el => { el.textContent = label; });
       document.querySelectorAll('.posted-menu [data-days]').forEach(b => b.setAttribute('aria-selected', String(Number(b.dataset.days) === postedWithinDays)));
       runSearch();
+    }
+
+    // "Clear search and filters" on the no-results card.
+    function clearAllFilters() {
+      document.getElementById('searchInput').value = '';
+      setOtherLocations(false);
+      applyPostedFilter(0);
+      applyChipFilter('all', document.querySelector(".filter-chip[data-chip='all']"));
     }
 
     // Small Posted menu: opens under its button, same width as the button.
@@ -1371,6 +1391,7 @@ setupDropdownBehaviour();
         if (mobileEmailLabel) mobileEmailLabel.textContent = user.email || 'Signed in';
         updateSavedCount();
         fetchJobs();
+        showSharedJob();
         loadNews();
         showPromo(user);
         checkTeamMember(user);
@@ -1418,6 +1439,47 @@ setupDropdownBehaviour();
         return;
       }
       updateAuthUI(null);
+    }
+
+    // Shared job links look like ?job=<job id>. Remember the id now, because
+    // signing in with Google reloads the page without it.
+    const SHARED_JOB_KEY = 'ukit_shared_job';
+    (function rememberSharedJob() {
+      const params = new URLSearchParams(window.location.search);
+      const ref = params.get('job');
+      if (!ref) return;
+      try { sessionStorage.setItem(SHARED_JOB_KEY, ref); } catch (e) {}
+      params.delete('job');
+      const rest = params.toString();
+      history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash);
+    })();
+
+    async function showSharedJob() {
+      let ref = null;
+      try { ref = sessionStorage.getItem(SHARED_JOB_KEY); sessionStorage.removeItem(SHARED_JOB_KEY); } catch (e) {}
+      const box = document.getElementById('sharedJob');
+      if (!ref || !box) return;
+      let query = supabaseClient.from('jobs').select('*').limit(1);
+      // Older links used the job title instead of the id.
+      query = /^[0-9a-f-]{36}$/i.test(ref) ? query.eq('id', ref) : query.ilike('title', `%${cleanSearchTerm(ref)}%`);
+      const { data } = await query;
+      const job = data && data[0];
+      box.innerHTML = `
+        <div class="shared-job-box mb-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-3 sm:p-4">
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <p class="text-sm font-semibold text-emerald-800">${job ? 'A friend shared this job with you' : 'Sorry, the job you were sent has closed. Here are other visa sponsor jobs.'}</p>
+            <button type="button" onclick="closeSharedJob()" aria-label="Close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-emerald-800"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          ${job ? `<div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${jobCardHtml(job)}</div>` : ''}
+        </div>`;
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeSharedJob() {
+      const box = document.getElementById('sharedJob');
+      box.classList.add('hidden');
+      box.innerHTML = '';
     }
 
     async function initialiseAuth() {
