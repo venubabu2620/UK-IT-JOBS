@@ -14,19 +14,30 @@
     .float { animation: float 4s ease-in-out infinite; }
     @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
     @media (prefers-reduced-motion: reduce) { .float { animation: none; } }
+  html.dark{color-scheme:dark}html.dark body{background:#0b1220;color:#e2e8f0}
+html.dark header{background:rgba(15,23,42,.95)!important;border-color:#1e293b!important}
+html.dark .text-slate-900{color:#f1f5f9!important}html.dark .text-slate-600,html.dark .text-slate-500{color:#94a3b8!important}
+html.dark .hero-bg{background:radial-gradient(ellipse at 50% 35%,#10291f 0%,#0d1d1a 55%,#0b1220 100%);border-color:#1e293b}
+html.dark .bg-white{background:#111c2e!important}html.dark .border-slate-200,html.dark .border-emerald-100{border-color:#1e293b!important}
+html.dark .bg-emerald-50{background:rgba(16,185,129,.12)!important}html.dark .bg-emerald-100{background:rgba(16,185,129,.18)!important}
+html.dark .text-emerald-800,html.dark .text-emerald-700{color:#6ee7b7!important}html.dark .text-emerald-600{color:#34d399!important}
+html.dark footer{background:#0f172a!important;border-color:#1e293b!important}
+html.dark [class*="bg-white/"]{background:#111c2e!important}html.dark svg circle[fill="#ecfdf5"]{fill:#0f2a22}
+html.dark a.bg-emerald-600{background:#059669!important;color:#fff!important}
   </style>
+  <script>try{if(localStorage.getItem("ukit_theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900">
   <header class="sticky top-0 z-10 border-b border-slate-200/80 bg-white/95 shadow-sm backdrop-blur">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8">
-      <a href="./" class="flex items-center gap-3 no-underline" aria-label="UK IT Jobs home">
-        <span class="text-2xl font-extrabold tracking-tight text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</span>
-        <span class="hidden rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 sm:inline-flex">🇬🇧 High-Volume Tech Board</span>
+      <a href="/UK-IT-JOBS/" class="flex items-center gap-3 no-underline" aria-label="UK IT Jobs home">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white"><svg width="26" height="16" viewBox="0 0 60 30"><clipPath id="t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#t)" stroke="#C8102E" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></svg></span><span class="text-2xl font-extrabold tracking-tight text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</span>
+        <span class="hidden rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 sm:inline-flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V4z"/></svg> Visa sponsorship jobs only</span>
       </a>
       <nav class="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-600" aria-label="Main navigation">
-        <a class="hover:text-emerald-700" href="./#jobList">▦ All Roles</a>
-        <a class="hover:text-emerald-700" href="./#locations">♧ Locations</a>
-        <a class="hover:text-emerald-700" href="./#saved">♡ Saved Jobs</a>
+        <a class="inline-flex items-center gap-1.5 hover:text-emerald-700" href="/UK-IT-JOBS/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>All jobs</a>
+        <a class="inline-flex items-center gap-1.5 hover:text-emerald-700" href="/UK-IT-JOBS/how-we-pick-jobs.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/></svg>How we pick jobs</a>
+        <a class="inline-flex items-center gap-1.5 hover:text-emerald-700" href="/UK-IT-JOBS/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>Saved jobs</a>
       </nav>
     </div>
   </header>
@@ -60,10 +71,10 @@
           <p class="mb-2 text-sm font-bold uppercase tracking-[0.25em] text-emerald-700">Error 404</p>
           <h1 class="text-7xl font-black leading-none tracking-tight text-emerald-600 sm:text-8xl lg:text-9xl">404</h1>
           <h2 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Oops! Page Not Found</h2>
-          <p class="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg md:mx-0">The page you're looking for doesn't exist or may have been moved. Your next tech opportunity is still out there.</p>
+          <p class="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg md:mx-0">The page you're looking for doesn't exist or may have been moved. Hundreds of UK IT jobs with visa sponsorship are still waiting for you.</p>
           <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row md:justify-start">
-            <a href="./" class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-200">⌂ Back to Home</a>
-            <a href="./#jobList" class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-white px-6 py-3.5 font-bold text-emerald-700 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-emerald-100">⌕ Browse Jobs</a>
+            <a href="/UK-IT-JOBS/" class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-200"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Back to jobs</a>
+            <a href="/UK-IT-JOBS/#jobList" class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-white px-6 py-3.5 font-bold text-emerald-700 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-emerald-100"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg> Search jobs</a>
           </div>
         </div>
       </div>
@@ -75,17 +86,17 @@
         <p class="mt-2 text-sm text-slate-500">A different route to your next opportunity.</p>
       </div>
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <a href="./#jobList" class="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
-          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700">▣</span><span class="min-w-0"><strong class="block">Browse All Jobs</strong><span class="mt-1 block text-sm text-slate-500">Explore tech opportunities</span></span><span class="ml-auto text-xl text-emerald-600">→</span>
+        <a href="/UK-IT-JOBS/#jobList" class="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg></span><span class="min-w-0"><strong class="block">Browse All Jobs</strong><span class="mt-1 block text-sm text-slate-500">Visa sponsor IT jobs</span></span><span class="ml-auto text-emerald-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
         </a>
-        <a href="./#categories" class="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
-          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700">▱</span><span class="min-w-0"><strong class="block">Popular Roles</strong><span class="mt-1 block text-sm text-slate-500">Software, cloud, data & more</span></span><span class="ml-auto text-xl text-emerald-600">→</span>
+        <a href="/UK-IT-JOBS/#categories" class="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="min-w-0"><strong class="block">Popular Roles</strong><span class="mt-1 block text-sm text-slate-500">Software, cloud, data & more</span></span><span class="ml-auto text-emerald-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
         </a>
-        <a href="./#locations" class="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
-          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700">⌖</span><span class="min-w-0"><strong class="block">Popular Locations</strong><span class="mt-1 block text-sm text-slate-500">London, Manchester & more</span></span><span class="ml-auto text-xl text-emerald-600">→</span>
+        <a href="/UK-IT-JOBS/#locations" class="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><span class="min-w-0"><strong class="block">Popular Locations</strong><span class="mt-1 block text-sm text-slate-500">London, Manchester & more</span></span><span class="ml-auto text-emerald-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
         </a>
-        <a href="./#saved" class="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
-          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700">♡</span><span class="min-w-0"><strong class="block">Saved Jobs</strong><span class="mt-1 block text-sm text-slate-500">Return to saved opportunities</span></span><span class="ml-auto text-xl text-emerald-600">→</span>
+        <a href="/UK-IT-JOBS/#saved" class="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></span><span class="min-w-0"><strong class="block">Saved Jobs</strong><span class="mt-1 block text-sm text-slate-500">Return to saved opportunities</span></span><span class="ml-auto text-emerald-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
         </a>
       </div>
     </section>
@@ -93,8 +104,8 @@
 
   <footer class="border-t border-slate-200 bg-white">
     <div class="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-8">
-      <div><a href="./" class="text-xl font-extrabold tracking-tight text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a><p class="mt-2 text-sm text-slate-500">Helping you find IT and technology opportunities across the UK.</p></div>
-      <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600"><a class="hover:text-emerald-700" href="./#jobList">Browse Jobs</a><a class="hover:text-emerald-700" href="./#categories">Popular Roles</a><a class="hover:text-emerald-700" href="./#locations">Locations</a><a class="hover:text-emerald-700" href="./">Home</a></div>
+      <div><a href="/UK-IT-JOBS/" class="text-xl font-extrabold tracking-tight text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a><p class="mt-2 text-sm text-slate-500">Helping you find IT and technology opportunities across the UK.</p></div>
+      <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600"><a class="hover:text-emerald-700" href="/UK-IT-JOBS/#jobList">Browse Jobs</a><a class="hover:text-emerald-700" href="/UK-IT-JOBS/#categories">Popular Roles</a><a class="hover:text-emerald-700" href="/UK-IT-JOBS/#locations">Locations</a><a class="hover:text-emerald-700" href="/UK-IT-JOBS/">Home</a></div>
     </div>
   </footer>
 </body>
