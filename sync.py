@@ -37,10 +37,15 @@ IT_KEYWORDS = [
     "project manager",
     "product manager",
     "sap consultant",
-    "graduate developer"
+    "graduate developer",
+    "graduate",
+    "junior",
+    "trainee",
+    "entry level"
 ]
 
 KEYWORDS_PER_RUN = 10
+CATCH_UP_PAGES = 8
 
 
 def keywords_for_this_hour():
@@ -574,7 +579,18 @@ def sync_high_volume_it_jobs():
         existing_jobs = {}
     print("Starting max-yield IT job harvesting across UK...")
 
-    for query in keywords_for_this_hour():
+    # Catch-up run (started by hand with catch_up ticked): every keyword, many
+    # pages deep, so jobs saved before we stored the real posting date get it.
+    catch_up = os.environ.get("CATCH_UP") == "true"
+    queries = IT_KEYWORDS if catch_up else keywords_for_this_hour()
+    pages = range(1, CATCH_UP_PAGES + 1) if catch_up else [page]
+    finished = set()
+    if catch_up:
+        print(f"Catch-up run: {len(queries)} keywords, up to {CATCH_UP_PAGES} pages each.")
+
+    for query, page in [(q, p) for q in queries for p in pages]:
+        if query in finished:
+            continue
         print(f"Fetching IT vacancies for keyword: '{query}' (page {page})...")
 
         url = (
@@ -596,6 +612,8 @@ def sync_high_volume_it_jobs():
                 continue
 
             results = res.json().get("results", [])
+            if len(results) < 50:
+                finished.add(query)  # last page for this keyword
 
             for item in results:
                 title = (
@@ -663,7 +681,8 @@ def sync_high_volume_it_jobs():
                 existing_jobs[key] = {"id": saved[0].get("id"), "location": record["location"], "created_at": record.get("created_at")}
                 total_added += 1
 
-            time.sleep(0.5)
+            # Adzuna allows about 25 calls a minute.
+            time.sleep(2.5 if catch_up else 0.5)
 
         except Exception as e:
             print(f"Error fetching '{query}': {e}")
