@@ -193,9 +193,17 @@ article:has(.sponsor-tip){overflow:visible}
 html.dark .sponsor-tip{background:#f8fafc;color:#0f172a} html.dark .sponsor-tip::after{border-bottom-color:#f8fafc}
 html.dark .clearance-tag{background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.3);color:#e2e8f0}
 html.dark .clearance-tag svg{color:#fbbf24}
-.posted-select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath d='M5.3 7.3a1 1 0 011.4 0L10 10.6l3.3-3.3a1 1 0 111.4 1.4l-4 4a1 1 0 01-1.4 0l-4-4a1 1 0 010-1.4z'/%3E%3C/svg%3E") no-repeat right .7rem center/16px;border:1px solid #cbd5e1;border-radius:.75rem;padding:.65rem 2.1rem .65rem .9rem;font-size:14px;font-weight:500;color:#334155;cursor:pointer}
-.posted-select:focus{outline:none;box-shadow:0 0 0 2px #10b981}
-html.dark .posted-select{background-color:#0b1220;border-color:#334155;color:#e2e8f0}
+.posted-btn{display:block;width:100%;min-width:9.25rem;height:100%;text-align:left;white-space:nowrap;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath d='M5.3 7.3a1 1 0 011.4 0L10 10.6l3.3-3.3a1 1 0 111.4 1.4l-4 4a1 1 0 01-1.4 0l-4-4a1 1 0 010-1.4z'/%3E%3C/svg%3E") no-repeat right .7rem center/16px;border:1px solid #cbd5e1;border-radius:.75rem;padding:.65rem 2.1rem .65rem .9rem;font-size:14px;font-weight:500;color:#334155}
+.posted-btn:focus-visible,.posted-dd.open .posted-btn{outline:none;box-shadow:0 0 0 2px #10b981}
+.posted-menu{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid #e2e8f0;border-radius:.75rem;box-shadow:0 12px 28px rgba(15,23,42,.14)}
+.posted-dd.open .posted-menu{display:block}
+.posted-menu button{display:block;width:100%;text-align:left;white-space:nowrap;padding:.45rem .6rem .45rem 1.7rem;border-radius:.5rem;font-size:13px;color:#334155}
+.posted-menu button:hover{background:#ecfdf5}
+.posted-menu button[aria-selected="true"]{color:#047857;font-weight:600;background:#ecfdf5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23059669'%3E%3Cpath fill-rule='evenodd' d='M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z' clip-rule='evenodd'/%3E%3C/svg%3E") no-repeat .5rem center/14px}
+html.dark .posted-btn{background-color:#0b1220;border-color:#334155;color:#e2e8f0}
+html.dark .posted-menu{background:#0f172a;border-color:#334155;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+html.dark .posted-menu button{color:#cbd5e1}
+html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected="true"]{background-color:rgba(16,185,129,.12);color:#6ee7b7}
 </style>
 </head>
 
@@ -447,7 +455,7 @@ html.dark .posted-select{background-color:#0b1220;border-color:#334155;color:#e2
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
         </svg>
       </div>
-        <select class="posted-select shrink-0 shadow-sm hidden xl:block" aria-label="Posted" title="Posted" onchange="applyPostedFilter(this.value)"><option value="0">Any time</option><option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option></select>
+        <div class="posted-dd relative shrink-0 hidden xl:block"><button type="button" class="posted-btn shadow-sm" aria-haspopup="listbox" aria-expanded="false" aria-label="Posted" onclick="togglePostedMenu(event, this)"><span class="posted-label">Any time</span></button><ul class="posted-menu" role="listbox" aria-label="Posted"><li><button type="button" role="option" data-days="0" aria-selected="true" onclick="pickPosted(event, 0)">Any time</button></li><li><button type="button" role="option" data-days="1" aria-selected="false" onclick="pickPosted(event, 1)">Last 24 hours</button></li><li><button type="button" role="option" data-days="3" aria-selected="false" onclick="pickPosted(event, 3)">Last 3 days</button></li><li><button type="button" role="option" data-days="7" aria-selected="false" onclick="pickPosted(event, 7)">Last 7 days</button></li><li><button type="button" role="option" data-days="14" aria-selected="false" onclick="pickPosted(event, 14)">Last 14 days</button></li></ul></div>
       </div>
 
       <!-- Category Filters -->
@@ -475,7 +483,7 @@ html.dark .posted-select{background-color:#0b1220;border-color:#334155;color:#e2
           <option value="others">Others</option>
           </select>
           <svg class="w-4 h-4 absolute right-3.5 top-3 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-        </div><select class="posted-select shrink-0 shadow-sm" aria-label="Posted" title="Posted" onchange="applyPostedFilter(this.value)"><option value="0">Any time</option><option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option></select></div>
+        </div><div class="posted-dd relative shrink-0"><button type="button" class="posted-btn shadow-sm" aria-haspopup="listbox" aria-expanded="false" aria-label="Posted" onclick="togglePostedMenu(event, this)"><span class="posted-label">Any time</span></button><ul class="posted-menu" role="listbox" aria-label="Posted"><li><button type="button" role="option" data-days="0" aria-selected="true" onclick="pickPosted(event, 0)">Any time</button></li><li><button type="button" role="option" data-days="1" aria-selected="false" onclick="pickPosted(event, 1)">Last 24 hours</button></li><li><button type="button" role="option" data-days="3" aria-selected="false" onclick="pickPosted(event, 3)">Last 3 days</button></li><li><button type="button" role="option" data-days="7" aria-selected="false" onclick="pickPosted(event, 7)">Last 7 days</button></li><li><button type="button" role="option" data-days="14" aria-selected="false" onclick="pickPosted(event, 14)">Last 14 days</button></li></ul></div></div>
       </div>
 
       <div class="chip-row hidden xl:flex flex-wrap justify-center gap-1.5 text-xs mb-3 mx-auto max-w-5xl">
@@ -1173,9 +1181,33 @@ const whatsappUrl =
     let postedWithinDays = 0;
     function applyPostedFilter(days) {
       postedWithinDays = Number(days) || 0;
-      document.querySelectorAll('.posted-select').forEach(sel => { sel.value = String(postedWithinDays); });
+      const label = { 0: 'Any time', 1: 'Last 24 hours', 3: 'Last 3 days', 7: 'Last 7 days', 14: 'Last 14 days' }[postedWithinDays] || 'Any time';
+      document.querySelectorAll('.posted-label').forEach(el => { el.textContent = label; });
+      document.querySelectorAll('.posted-menu [data-days]').forEach(b => b.setAttribute('aria-selected', String(Number(b.dataset.days) === postedWithinDays)));
       runSearch();
     }
+
+    // Small Posted menu: opens under its button, same width as the button.
+    function closePostedMenus() {
+      document.querySelectorAll('.posted-dd.open').forEach(dd => {
+        dd.classList.remove('open');
+        dd.querySelector('.posted-btn').setAttribute('aria-expanded', 'false');
+      });
+    }
+    function togglePostedMenu(event, button) {
+      event.stopPropagation();
+      const dd = button.closest('.posted-dd');
+      const willOpen = !dd.classList.contains('open');
+      closePostedMenus();
+      if (willOpen) { dd.classList.add('open'); button.setAttribute('aria-expanded', 'true'); }
+    }
+    function pickPosted(event, days) {
+      event.stopPropagation();
+      closePostedMenus();
+      applyPostedFilter(days);
+    }
+    document.addEventListener('click', closePostedMenus);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePostedMenus(); });
 
     function applyCityFilter(cityName) {
       if (cityName === 'others') {
