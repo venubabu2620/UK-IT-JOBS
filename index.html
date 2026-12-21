@@ -188,7 +188,8 @@
 .sponsor-tip{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:30;width:15rem;padding:.55rem .7rem;border-radius:.6rem;background:#0f172a;color:#fff;font-size:12px;font-weight:500;line-height:1.4;box-shadow:0 10px 25px rgba(15,23,42,.25);white-space:normal}
 .sponsor-tip::after{content:"";position:absolute;left:1rem;bottom:100%;border:6px solid transparent;border-bottom-color:#0f172a}
 .sponsor-badge:focus-visible .sponsor-tip,.sponsor-badge.tip-open .sponsor-tip{display:block}
-@media (hover:hover) and (pointer:fine){article:hover .sponsor-tip{display:block}}
+@media (hover:hover) and (pointer:fine){.sponsor-badge:hover .sponsor-tip{display:block}}
+.sponsor-tip{pointer-events:none}
 article:has(.sponsor-tip){overflow:visible}
 html.dark .sponsor-tip{background:#f8fafc;color:#0f172a} html.dark .sponsor-tip::after{border-bottom-color:#f8fafc}
 html.dark .clearance-tag{background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.3);color:#e2e8f0}
@@ -869,6 +870,8 @@ const CLEARANCE_WORDS = /\b(SC|DV|eSC|eDV)\b|security clearance/;
 // Tapping anywhere else closes it.
 function toggleSponsorTip(event, badge) {
   event.stopPropagation();
+  // With a mouse the note follows the hover only, so a click must not pin it open.
+  if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
   const open = !badge.classList.contains('tip-open');
   document.querySelectorAll('.sponsor-badge.tip-open').forEach(el => el.classList.remove('tip-open'));
   if (open) badge.classList.add('tip-open');
