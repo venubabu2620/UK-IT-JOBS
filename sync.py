@@ -412,6 +412,25 @@ NO_SPONSOR_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# UK jobs only. We already ask Adzuna for UK jobs, but it sometimes puts a
+# foreign job in a UK place with the same name (New York USA -> the village of
+# New York in Lincolnshire). Skip those, and adverts that say the job is based abroad.
+LOOKALIKE_PLACES = re.compile(r"^\s*new york\b", re.IGNORECASE)
+BASED_ABROAD_PATTERN = re.compile(
+    r"\b(based|located|working|relocat\w*)\s+(in|to)\s+(the\s+)?"
+    r"(usa|us|u\.s\.?|united states|america|canada|india|germany|france|netherlands|poland|"
+    r"spain|portugal|romania|republic of ireland|singapore|australia|uae|dubai)\b|"
+    r"\b(us|u\.s\.)[- ]based\b",
+    re.IGNORECASE,
+)
+
+
+def is_uk_job(location, description=""):
+    if LOOKALIKE_PLACES.search(location or ""):
+        return False
+    return not BASED_ABROAD_PATTERN.search(description or "")
+
+
 COMPANY_NOISE = re.compile(
     r"\b(limited|ltd|plc|llp|uk|inc|group|holdings|the|co|company|"
     r"corporation|corp|services|t a)\b"
@@ -485,7 +504,7 @@ def remove_non_sponsor_jobs(sponsors):
     while True:
         rows = (
             supabase.table("jobs")
-            .select("id,title,company,job_description")
+            .select("id,title,company,location,job_description")
             .order("id")
             .range(start, start + 999)
             .execute()
@@ -493,7 +512,8 @@ def remove_non_sponsor_jobs(sponsors):
             or []
         )
         for row in rows:
-            if not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors, row.get("title")):
+            if (not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors, row.get("title"))
+                    or not is_uk_job(row.get("location"), row.get("job_description"))):
                 to_delete.append(row["id"])
         if len(rows) < 1000:
             break
@@ -587,6 +607,10 @@ def sync_high_volume_it_jobs():
                     }
 
                 if not is_sponsor_job(record["company"], record["job_description"], sponsors, record["title"]):
+                    total_not_sponsor += 1
+                    continue
+
+                if not is_uk_job(record["location"], record["job_description"]):
                     total_not_sponsor += 1
                     continue
 

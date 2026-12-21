@@ -184,6 +184,15 @@
     data-id="59f77377-aa78-4950-93ac-cee51a8547f9"
     data-utcoffset="1">
   </script>
+<style>
+.sponsor-tip{display:none;position:absolute;left:0;top:calc(100% + 8px);z-index:30;width:15rem;padding:.55rem .7rem;border-radius:.6rem;background:#0f172a;color:#fff;font-size:12px;font-weight:500;line-height:1.4;box-shadow:0 10px 25px rgba(15,23,42,.25);white-space:normal}
+.sponsor-tip::after{content:"";position:absolute;left:1rem;bottom:100%;border:6px solid transparent;border-bottom-color:#0f172a}
+article:hover .sponsor-tip,.sponsor-badge:focus .sponsor-tip,.sponsor-badge.tip-open .sponsor-tip{display:block}
+article:has(.sponsor-tip){overflow:visible}
+html.dark .sponsor-tip{background:#f8fafc;color:#0f172a} html.dark .sponsor-tip::after{border-bottom-color:#f8fafc}
+html.dark .clearance-tag{background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.3);color:#e2e8f0}
+html.dark .clearance-tag svg{color:#fbbf24}
+</style>
 </head>
 
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
@@ -228,6 +237,7 @@
       <p class="mt-3 text-xs text-slate-500">Free. We only use your email to sign you in.</p>
       <p id="loginPageMessage" role="status" aria-live="polite" class="mt-3 text-center text-sm"></p>
       <p class="mt-3 text-xs text-slate-400">
+        <a class="underline hover:text-emerald-700" href="./how-we-pick-jobs.html">How we pick jobs</a> ·
         <a class="underline hover:text-emerald-700" href="./privacy-policy.html">Privacy</a> ·
         <a class="underline hover:text-emerald-700" href="./terms-and-conditions.html">Terms</a> ·
         <a class="underline hover:text-emerald-700" href="./contact.html">Contact</a>
@@ -297,6 +307,7 @@
             
             <div class="my-1 border-t border-slate-100"></div>
             <p class="px-3 pt-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Legal</p>
+            <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./how-we-pick-jobs.html">How we pick jobs</a>
             <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./privacy-policy.html">Privacy Policy</a>
             <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./terms-and-conditions.html">Terms &amp; Conditions</a>
             <a class="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50" href="./cookies-policy.html">Cookies Policy</a>
@@ -331,6 +342,7 @@
         <details class="rounded-xl">
           <summary class="cursor-pointer list-none rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Legal <span class="float-right">▾</span></summary>
           <div class="space-y-1 px-3 pb-2">
+            <a class="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-emerald-50" href="./how-we-pick-jobs.html">How we pick jobs</a>
             <a class="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-emerald-50" href="./privacy-policy.html">Privacy Policy</a>
             <a class="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-emerald-50" href="./terms-and-conditions.html">Terms &amp; Conditions</a>
             <a class="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-emerald-50" href="./cookies-policy.html">Cookies Policy</a>
@@ -622,6 +634,7 @@
       <div>
         <h2 class="text-sm font-bold text-slate-800">Information</h2>
         <ul class="mt-3 space-y-2 text-sm text-slate-500">
+          <li><a class="hover:text-emerald-700" href="./how-we-pick-jobs.html">How we pick jobs</a></li>
           <li><a class="hover:text-emerald-700" href="./privacy-policy.html">Privacy Policy</a></li>
           <li><a class="hover:text-emerald-700" href="./terms-and-conditions.html">Terms &amp; Conditions</a></li>
           <li><a class="hover:text-emerald-700" href="./cookies-policy.html">Cookies Policy</a></li>
@@ -829,6 +842,9 @@
         .replace(/\n/g, '\\n')
         .replace(/\r/g, '\\r');
     }
+// Defence / government employers whose IT jobs usually need UK security clearance.
+const CLEARANCE_COMPANIES = /\b(BAE Systems|Thales|Leonardo|Leidos|QinetiQ|MBDA|Babcock|Raytheon|Lockheed|Northrop|General Dynamics|Roke|Chemring|AWE)\b/i;
+const CLEARANCE_WORDS = /\b(SC|DV|eSC|eDV)\b|security clearance/;
 // A job in several cities is saved once, with its places joined by " | ".
 function jobPlaces(location) {
   return String(location || '').split('|').map(p => p.trim()).filter(Boolean);
@@ -1058,8 +1074,9 @@ const whatsappUrl =
               </div>
 
               <div class="mb-3 flex flex-wrap gap-1.5 text-xs">
-                <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 font-semibold text-emerald-700" title="This company is on the Home Office register of licensed Skilled Worker visa sponsors"><svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1.5l6.5 2.6v5.2c0 4-2.7 7.6-6.5 9.2-3.8-1.6-6.5-5.2-6.5-9.2V4.1L10 1.5zm3.2 6.2a.75.75 0 00-1.1-1l-3 3.3-1.3-1.3a.75.75 0 10-1.1 1.1l1.9 1.9a.75.75 0 001.1 0l3.5-4z" clip-rule="evenodd"/></svg>Licensed sponsor</span>
+                <span class="sponsor-badge relative inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 font-semibold text-emerald-700" tabindex="0" onclick="this.classList.toggle('tip-open')"><span class="sponsor-tip" role="tooltip">On the Home Office list of approved visa sponsors. Check the advert says this role offers sponsorship.</span><svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1.5l6.5 2.6v5.2c0 4-2.7 7.6-6.5 9.2-3.8-1.6-6.5-5.2-6.5-9.2V4.1L10 1.5zm3.2 6.2a.75.75 0 00-1.1-1l-3 3.3-1.3-1.3a.75.75 0 10-1.1 1.1l1.9 1.9a.75.75 0 001.1 0l3.5-4z" clip-rule="evenodd"/></svg>Licensed sponsor</span>
                 <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-slate-600" title="${escapeHtml(allPlaces || location)}">📍 ${escapeHtml(location)}</span>
+                ${CLEARANCE_COMPANIES.test(company) || CLEARANCE_WORDS.test(`${title} ${job.job_description || ''}`) ? `<span class="clearance-tag inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700" title="Defence and some government jobs need UK security clearance, which new visa holders usually can't get"><svg class="h-3.5 w-3.5 text-amber-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.3 2.9a2 2 0 013.4 0l6.1 10.6A2 2 0 0116.1 16.5H3.9a2 2 0 01-1.7-3L8.3 2.9zM10 7a1 1 0 00-1 1v3a1 1 0 102 0V8a1 1 0 00-1-1zm0 7.5a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>May need security clearance</span>` : ''}
                 ${workArrangement ? `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 font-medium text-emerald-700">🏠 ${workArrangement}</span>` : ''}
                 ${job.job_type ? `<span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-slate-600">💼 ${escapeHtml(job.job_type)}</span>` : ''}
               </div>
