@@ -427,9 +427,28 @@ AGENCY_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Real employers whose names look like an agency to the pattern above
+# ("Consultancy", "Research", "Resources", "Frontier"...). They still have to be on the
+# Home Office register like everyone else.
+NOT_AGENCY_PATTERN = re.compile(
+    r"^tata consultancy services|^frontier developments|^opus 2\b|^reed smith|"
+    r"^natural resources wales|\bresearch\b",
+    re.IGNORECASE,
+)
+# ...unless the name also has one of these words ("X Research Recruitment").
+SURE_AGENCY_PATTERN = re.compile(r"recruit|staffing|talent|headhunt|executive search|resourcing", re.IGNORECASE)
+
+
+def is_agency(company):
+    if NOT_AGENCY_PATTERN.search(company) and not SURE_AGENCY_PATTERN.search(company):
+        return False
+    return bool(AGENCY_PATTERN.search(company))
+
+
 NO_SPONSOR_PATTERN = re.compile(
     r"\b(no|not|cannot|can't|unable to|without)\b[^.]{0,40}sponsor|"
     r"sponsorship (is )?not|"
+    r"\b(permanent|existing|unrestricted|indefinite) right to work\b|"
     r"\b(e?sc|e?dv|nppv)\b[^.]{0,20}(clear|vetting)|security clearance|"
     r"clearance (is )?required|british (citizen|national)|uk nationals? only",
     re.IGNORECASE,
@@ -511,11 +530,13 @@ def load_sponsor_register():
 
 def is_sponsor_job(company, description, sponsors, title=""):
     """True if the job is from a licensed sponsor and doesn't rule out sponsorship."""
-    if not company or AGENCY_PATTERN.search(company):
+    if not company or is_agency(company):
         return False
     if normalise_company(company) not in sponsors:
         return False
-    if NO_SPONSOR_PATTERN.search(f"{title or ''} {description or ''}"):
+    # Adverts often use a curly apostrophe ("can\u2019t"), so make them all straight first.
+    advert = f"{title or ''} {description or ''}".replace("\u2019", "'")
+    if NO_SPONSOR_PATTERN.search(advert):
         return False
     return True
 

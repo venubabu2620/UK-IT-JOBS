@@ -125,7 +125,7 @@ function renderResults(a, action = 'analyse'){
       html+=scoreComparison();
       html+=`<div class="rounded-2xl bg-emerald-50 p-4"><h3 class="font-bold text-emerald-800">Your optimised CV is ready</h3><p class="mt-1 text-sm text-slate-700">${escapeHtml(a.summary||'Your CV has been tailored to the job description. Please review all details for accuracy.')}</p></div>`;
       html+=`<pre class="whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm">${escapeHtml(a.optimised_cv)}</pre>`;
-      html+=downloadButton('Download optimised CV (.txt)','optimised-cv.txt',a.optimised_cv);
+      html+=downloadButton('Download my CV (Word)','optimised-cv.txt',a.optimised_cv);
     }
   }else if(action==='keywords'){
     html+=`<div class="rounded-2xl bg-emerald-50 p-4"><h3 class="font-bold text-emerald-800">Keyword match results</h3><p class="mt-1 text-sm text-slate-700">${escapeHtml(a.summary||'Keywords identified from your CV and the job description.')}</p></div>`;
@@ -141,7 +141,7 @@ function renderResults(a, action = 'analyse'){
       html+=scoreComparison();
       html+=`<div class="rounded-2xl bg-emerald-50 p-4"><h3 class="font-bold text-emerald-800">Your ATS-friendly CV is ready</h3><p class="mt-1 text-sm text-slate-700">${escapeHtml(a.summary||'Review the CV carefully and confirm that all details are accurate.')}</p></div>`;
       html+=`<pre class="whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm">${escapeHtml(a.generated_cv)}</pre>`;
-      html+=downloadButton('Download generated CV (.txt)','generated-cv.txt',a.generated_cv);
+      html+=downloadButton('Download my CV (Word)','generated-cv.txt',a.generated_cv);
     }
   }else{
     const score=Math.max(0,Math.min(100,Number(a.ats_score)||0));
@@ -151,20 +151,67 @@ function renderResults(a, action = 'analyse'){
     html+=list('Matched keywords',a.matched_keywords);
     html+=list('Missing keywords',a.missing_keywords,'No missing keywords were returned.');
     html+=list('Recommended improvements',a.improvement_suggestions);
-    html+=`<button id="downloadReport" class="w-full rounded-xl border border-emerald-700 px-4 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Download analysis report (.txt)</button>`;
+    html+=`<button id="downloadReport" class="w-full rounded-xl border border-emerald-700 px-4 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Download my report (Word)</button>`;
   }
 
   $('results').innerHTML=html;
 
   if(action==='optimise'&&a.optimised_cv){
-    $('downloadCv').addEventListener('click',()=>downloadText('optimised-cv.txt',a.optimised_cv));
+    $('downloadCv').addEventListener('click',()=>downloadWord($('downloadCv'),'optimised-cv',cvBlocks(a.optimised_cv)));
   }else if(action==='generate'&&a.generated_cv){
-    $('downloadCv').addEventListener('click',()=>downloadText('generated-cv.txt',a.generated_cv));
+    $('downloadCv').addEventListener('click',()=>downloadWord($('downloadCv'),'my-cv',cvBlocks(a.generated_cv)));
   }else if(action==='analyse'&&$('downloadReport')){
-    $('downloadReport').addEventListener('click',()=>downloadText('cv-analysis-report.txt',JSON.stringify(a,null,2)));
+    $('downloadReport').addEventListener('click',()=>downloadWord($('downloadReport'),'cv-report',reportBlocks(a)));
   }
 }
-function downloadText(name,text){const blob=new Blob([text],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+// ---- Word downloads ----
+// The Word library is big, so it is only loaded when someone presses Download.
+let wordLibrary=null;
+function loadWordLibrary(){
+  if(!wordLibrary)wordLibrary=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.iife.js';s.onload=()=>resolve(window.docx);s.onerror=()=>{wordLibrary=null;reject(new Error('Could not create the Word file. Check your internet and try again.'));};document.head.append(s);});
+  return wordLibrary;
+}
+// Turns the plain CV text into parts: name, headings, bullets and lines.
+const CV_HEADINGS=/^(professional |personal |career |key |core |technical |work |employment |relevant |academic )*(profile|summary|statement|objective|skills|competencies|experience|history|employment|education|qualifications|certifications?|certificates|training|projects|achievements|awards|languages|interests|references|publications|tech stack|contact( details)?)( (&|and) [a-z ]+)?$/i;
+function cvBlocks(text){
+  const lines=String(text||'').split(/\r?\n/).map(l=>l.trim().replace(/\*\*|__/g,'').replace(/^#+\s*/,''));
+  const blocks=[];let named=false;
+  lines.forEach(line=>{
+    if(!line||/^[-=_]{3,}$/.test(line))return;
+    const bullet=line.match(/^[-•*▪●–]\s+(.*)$/);
+    const plain=line.replace(/^\d+\.\s+/,'').replace(/:$/,'').trim();
+    if(bullet)blocks.push({type:'bullet',text:bullet[1]});
+    else if(CV_HEADINGS.test(plain)){blocks.push({type:'heading',text:plain});named=true;}
+    else if(!named){blocks.push({type:'title',text:line});named=true;}
+    else blocks.push({type:'line',text:line});
+  });
+  return blocks;
+}
+function reportBlocks(a){
+  const blocks=[{type:'title',text:'Your CV report'},{type:'line',text:'ATS score: '+Math.max(0,Math.min(100,Number(a.ats_score)||0))+' / 100',bold:true}];
+  if(a.summary)blocks.push({type:'line',text:a.summary});
+  [['Strengths',a.strengths],['Areas to improve',a.weaknesses],['Matched keywords',a.matched_keywords],['Missing keywords',a.missing_keywords],['Recommended improvements',a.improvement_suggestions]].forEach(([title,items])=>{
+    if(!Array.isArray(items)||!items.length)return;
+    blocks.push({type:'heading',text:title});items.forEach(x=>blocks.push({type:'bullet',text:String(x)}));
+  });
+  blocks.push({type:'line',text:'Made with AI CV Studio, UK IT Jobs. Scores are estimates, not guarantees.'});
+  return blocks;
+}
+async function downloadWord(btn,name,blocks){
+  const label=btn.textContent;btn.disabled=true;btn.textContent='Making your Word file...';
+  try{
+    const d=await loadWordLibrary();
+    const run=(text,o={})=>new d.TextRun({text,font:'Calibri',size:22,color:'1F2937',...o});
+    const children=blocks.map(b=>b.type==='title'?new d.Paragraph({heading:d.HeadingLevel.TITLE,spacing:{after:80},children:[run(b.text,{bold:true,size:34,color:'0F172A'})]})
+      :b.type==='heading'?new d.Paragraph({heading:d.HeadingLevel.HEADING_1,keepNext:true,spacing:{before:220,after:80},border:{bottom:{style:d.BorderStyle.SINGLE,size:6,space:2,color:'047857'}},children:[run(b.text,{bold:true,size:25,color:'047857'})]})
+      :b.type==='bullet'?new d.Paragraph({bullet:{level:0},spacing:{after:40},children:[run(b.text)]})
+      :new d.Paragraph({spacing:{after:60},children:[run(b.text,{bold:!!b.bold})]}));
+    const file=new d.Document({creator:'UK IT Jobs',title:name,sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1000,bottom:1000,left:1100,right:1100}}},children}]});
+    const url=URL.createObjectURL(await d.Packer.toBlob(file));
+    const a=document.createElement('a');a.href=url;a.download=name+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(err){setStatus(err.message,true);}
+  finally{btn.disabled=false;btn.textContent=label;}
+}
 $('runBtn').addEventListener('click',async()=>{const cvText=$('cvText').value.trim();const jobDescription=$('jobDescription').value.trim();if(!cvText){setStatus('Please upload your CV or paste your CV text.',true);return;}if(!jobDescription){setStatus('Please paste the job description so the CV can be assessed against the role.',true);return;}if(cvText.length>30000||jobDescription.length>20000){setStatus('CV or job description is longer than the supported limit.',true);return;}if(outOfChecks()){showPaywall();return;}$('paywall').classList.add('hidden');const btn=$('runBtn');btn.disabled=true;btn.textContent='Working...';setStatus('AI is processing your request. This may take a few moments.');try{const {data,error}=await supabaseClient.functions.invoke(FUNCTION_NAME,{body:{cvText,jobDescription,action:activeTab}});if(error)throw error; if(data?.code==='LIMIT_REACHED'){plan.used=FREE_LIMIT;applyPlan();showPaywall();return;} if(!data?.success)throw new Error(data?.error||'Analysis failed. Please try again.');const result=data.analysis||data.result||{};const successMessages={analyse:'ATS analysis complete.',optimise:result.optimised_cv?'CV optimisation complete. Review your updated CV below.':'The analysis completed, but no optimised CV was returned. Please check the deployed Edge Function code.',keywords:'Keyword analysis complete. Review the matched and missing keywords below.',generate:result.generated_cv?'Your ATS-friendly CV has been generated. Review it below.':'The request completed, but no generated CV was returned. Please check the deployed Edge Function code.'};setStatus(successMessages[activeTab]||'Processing complete.',!((activeTab==='optimise'&&result.optimised_cv)||(activeTab==='generate'&&result.generated_cv)||activeTab==='analyse'||activeTab==='keywords'));renderResults(result, activeTab);loadPlan();}catch(err){console.error(err);setStatus(err.message||'Something went wrong. Please try again.',true);}finally{btn.disabled=false;const labels={analyse:'Analyse my CV',optimise:'Optimise my CV',keywords:'Find missing keywords',generate:'Generate ATS-friendly CV'};btn.textContent=labels[activeTab];}});
 // ---- AI CV Studio Pro: free checks + £4.99/month plan ----
 const FREE_LIMIT=3; let plan={used:0,isPro:false,until:null};
