@@ -476,6 +476,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
 
       <!-- Category Filters -->
       <!-- Phone: a tidy drop-down. Wide screens: two neat rows of buttons. -->
+      <div id="categories" class="scroll-mt-24"></div>
       <div class="xl:hidden max-w-xl mx-auto mb-3 text-left">
         <label for="roleSelect" class="sr-only">Job role</label>
         <!-- Phone: roles and Posted side by side -->
@@ -569,7 +570,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
       </div>
 
       <!-- City Filters -->
-      <div class="flex flex-wrap justify-center gap-1.5 text-xs">
+      <div id="locations" class="scroll-mt-24 flex flex-wrap justify-center gap-1.5 text-xs">
 
         <span class="text-slate-400 py-1 text-[11px] self-center">
           Popular Locations:
@@ -701,6 +702,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
 
     let allJobs = [];          // jobs loaded so far for the current search
     let activeFilter = 'all';
+    let pickedCity = '';       // a city under Popular Locations
     let otherLocationsOnly = false; // "Others" under Popular Locations
     let totalMatches = 0;      // how many jobs in the database match the current search
     let searchRequestId = 0;   // ignores slow responses from older searches
@@ -736,7 +738,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
       event.preventDefault();
       event.stopPropagation();
 
-      const job = allJobs.find(item => (item.apply_url || '') === applyUrl);
+      const job = [...allJobs, sharedJobShown].find(item => item && (item.apply_url || '') === applyUrl);
       if (!job) return;
 
       const key = jobKey(job);
@@ -928,22 +930,25 @@ const whatsappUrl =
   `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
   window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
 }
-    // Words each category chip searches for (in the title or description).
+    // Words each role button looks for in the job title (Remote also checks the place and advert).
     const CHIP_KEYWORDS = {
-      remote: ['remote', 'hybrid', 'work from home'],
-      developer: ['developer', 'software', 'frontend', 'backend', 'full stack', 'full-stack'],
-      devops: ['devops', 'cloud', 'aws', 'azure', 'infrastructure'],
-      data: ['data', 'machine learning', 'analytics', 'artificial intelligence'],
-      cyber: ['security', 'cyber', 'soc analyst', 'penetration'],
-      support: ['support', 'helpdesk', 'administrator', 'service desk'],
-      qa: ['qa engineer', 'qa automation', 'quality assurance', 'tester', 'test engineer', 'test analyst', 'automation test'],
-      network: ['network engineer', 'network administrator', 'network analyst', 'cisco', 'firewall', 'ccna'],
+      remote: ['remote', 'work from home'],
+      developer: ['developer', 'software', 'frontend', 'front end', 'backend', 'back end', 'full stack', 'full-stack', 'fullstack', 'programmer', 'web', 'java', 'python', 'react', 'mobile', 'ios', 'android', 'embedded', 'firmware', 'application engineer', 'applications engineer', 'development engineer', 'engineering manager', 'staff engineer', 'principal engineer'],
+      devops: ['devops', 'cloud', 'aws', 'azure', 'infrastructure', 'kubernetes', 'site reliability', 'sre', 'platform', 'systems engineer', 'system engineer', 'linux', 'mlops'],
+      data: ['data', 'machine learning', 'analytics', 'artificial intelligence', 'ai', 'ml', 'bi', 'business intelligence', 'mlops', 'reporting analyst'],
+      cyber: ['security', 'cyber', 'soc', 'penetration', 'threat', 'red team', 'secops', 'incident response', 'detection and response', 'grc'],
+      support: ['support', 'helpdesk', 'help desk', 'administrator', 'service desk', 'technician', 'desktop', 'end user computing', 'it engineer', 'it field engineer', 'it assistant', 'it specialist'],
+      qa: ['qa', 'quality assurance', 'quality engineer', 'test'],
+      network: ['network', 'cisco', 'firewall', 'ccna', 'telecom'],
       architect: ['architect'],
-      project: ['project manager', 'product manager', 'product owner', 'scrum master', 'delivery manager'],
-      analyst: ['business analyst', 'systems analyst', 'business systems analyst'],
-      erp: ['sap', 'erp', 'dynamics 365', 'salesforce', 'oracle'],
-      graduate: ['graduate', 'junior', 'entry level', 'trainee', 'apprentice']
+      project: ['project', 'product', 'programme', 'program manager', 'scrum', 'delivery manager', 'delivery lead', 'pmo'],
+      analyst: ['business analyst', 'systems analyst', 'system analyst', 'business systems', 'business process', 'process analyst', 'requirements analyst'],
+      erp: ['sap', 'erp', 'dynamics', 'salesforce', 'oracle'],
+      graduate: ['graduate', 'junior', 'entry level', 'trainee', 'apprentice', 'intern', 'internship', 'student']
     };
+
+    // Whole words for short names (AI, ML, SAP, ERP); other words match from their start.
+    function rolePattern(word) { return '\\m' + word + (word.length <= 3 || word === 'intern' ? '\\M' : ''); }
 
     // Remove characters that have a special meaning in Supabase filters.
     function cleanSearchTerm(value) {
@@ -958,14 +963,11 @@ const whatsappUrl =
         .order('created_at', { ascending: false });
 
       const term = cleanSearchTerm(document.getElementById('searchInput').value);
-      if (term) {
-        const pattern = `%${term}%`;
-        query = query.or(
-          ['title', 'company', 'location', 'job_description']
-            .map(column => `${column}.ilike.${pattern}`)
-            .join(',')
-        );
-      }
+      // Every word must be found somewhere in the job, in any order.
+      term.split(' ').filter(Boolean).forEach(word => {
+        query = query.or(['title', 'company', 'location', 'job_description'].map(column => `${column}.ilike.%${word}%`).join(','));
+      });
+      if (pickedCity) query = query.ilike('location', `%${pickedCity}%`);
 
       if (postedWithinDays) {
         query = query.gte('created_at', new Date(Date.now() - postedWithinDays * 86400000).toISOString());
@@ -980,16 +982,16 @@ const whatsappUrl =
         Object.entries(CHIP_KEYWORDS)
           .filter(([chip]) => chip !== 'remote')
           .flatMap(([, words]) => words)
-          .forEach(word => { query = query.not('title', 'ilike', `%${word}%`); });
+          .forEach(word => { query = query.not('title', 'imatch', rolePattern(word)); });
       }
 
       const keywords = CHIP_KEYWORDS[activeFilter];
       if (keywords) {
         const columns = activeFilter === 'remote'
           ? ['title', 'location', 'job_description']
-          : ['title', 'job_description'];
+          : ['title'];
         query = query.or(
-          keywords.flatMap(word => columns.map(column => `${column}.ilike.%${word}%`)).join(',')
+          keywords.flatMap(word => columns.map(column => `${column}.imatch.${rolePattern(word)}`)).join(',')
         );
       }
 
@@ -1165,11 +1167,13 @@ const whatsappUrl =
     // Re-draws the jobs already loaded (used after saving or removing a saved job).
     function filterAndRender() {
       renderJobs(allJobs);
+      if (sharedJobShown) drawSharedJob(document.getElementById('sharedJob'), sharedJobShown);
     }
 
     // Starts a new search in the database for the current search box and chip.
     let searchDebounceTimer = null;
     function runSearch(delay = 0) {
+      hideSavedJobs(); // a new search always shows its results
       clearTimeout(searchDebounceTimer);
       searchDebounceTimer = setTimeout(() => fetchJobs(false), delay);
     }
@@ -1203,10 +1207,9 @@ const whatsappUrl =
 
     // Fill in the picked location (a city in the search box, or "Others").
     function markCityButtons() {
-      const term = document.getElementById('searchInput').value.trim().toLowerCase();
       document.querySelectorAll('[data-city]').forEach(btn => {
         const city = btn.dataset.city;
-        const on = city === 'others' ? otherLocationsOnly : city.toLowerCase() === term;
+        const on = city === 'others' ? otherLocationsOnly : city === pickedCity;
         btn.className = on ? CITY_ACTIVE : CITY_IDLE;
         btn.setAttribute('aria-pressed', String(on));
       });
@@ -1230,6 +1233,7 @@ const whatsappUrl =
     // "Clear search and filters" on the no-results card.
     function clearAllFilters() {
       document.getElementById('searchInput').value = '';
+      pickedCity = '';
       setOtherLocations(false);
       applyPostedFilter(0);
       applyChipFilter('all', document.querySelector(".filter-chip[data-chip='all']"));
@@ -1259,14 +1263,11 @@ const whatsappUrl =
 
     function applyCityFilter(cityName) {
       if (cityName === 'others') {
-        document.getElementById('searchInput').value = '';
+        pickedCity = '';
         setOtherLocations(!otherLocationsOnly);
       } else {
+        pickedCity = pickedCity === cityName ? '' : cityName;   // tap again to clear
         setOtherLocations(false);
-        const input = document.getElementById('searchInput');
-        // Tap the picked city again to clear it.
-        input.value = input.value.trim().toLowerCase() === cityName.toLowerCase() ? '' : cityName;
-        markCityButtons();
       }
       runSearch();
     }
@@ -1274,7 +1275,6 @@ const whatsappUrl =
     document
       .getElementById('searchInput')
       .addEventListener('input', () => {
-        setOtherLocations(false);
         runSearch(350);
       });
 
@@ -1387,12 +1387,15 @@ setupDropdownBehaviour();
       }
     }
 
+    let shownForUser = null;
     function updateAuthUI(user) {
       const loginPage = document.getElementById('loginPage');
       const appContent = document.getElementById('appContent');
       const button = document.getElementById('authButton');
       const text = document.getElementById('authButtonText');
 
+      if (user && user.id === shownForUser) return;   // same person came back to the tab: leave the page as it is
+      shownForUser = user ? user.id : null;
       if (user) {
         loginPage.classList.add('hidden');
         appContent.classList.remove('hidden');
@@ -1409,6 +1412,7 @@ setupDropdownBehaviour();
         updateSavedCount();
         fetchJobs();
         showSharedJob();
+        openLinkedSection();
         loadNews();
         showPromo(user);
         checkTeamMember(user);
@@ -1481,6 +1485,14 @@ setupDropdownBehaviour();
       query = /^[0-9a-f-]{36}$/i.test(ref) ? query.eq('id', ref) : query.ilike('title', `%${cleanSearchTerm(ref)}%`);
       const { data } = await query;
       const job = data && data[0];
+      sharedJobShown = job || null;
+      drawSharedJob(box, job);
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    let sharedJobShown = null;
+    function drawSharedJob(box, job) {
       box.innerHTML = `
         <div class="shared-job-box mb-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-3 sm:p-4">
           <div class="mb-3 flex items-center justify-between gap-3">
@@ -1489,14 +1501,22 @@ setupDropdownBehaviour();
           </div>
           ${job ? `<div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${jobCardHtml(job)}</div>` : ''}
         </div>`;
-      box.classList.remove('hidden');
-      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Links such as ./#saved or ./#locations (used on the "page not found" page).
+    // The page is hidden until sign-in is checked, so the browser can't jump there itself.
+    function openLinkedSection() {
+      const name = window.location.hash.slice(1);
+      if (name === 'saved') return showSavedJobs();
+      if (!['categories', 'locations', 'jobList'].includes(name)) return;
+      document.getElementById(name).scrollIntoView({ behavior: 'smooth', block: name === 'jobList' ? 'start' : 'center' });
     }
 
     function closeSharedJob() {
       const box = document.getElementById('sharedJob');
       box.classList.add('hidden');
       box.innerHTML = '';
+      sharedJobShown = null;
     }
 
     async function initialiseAuth() {

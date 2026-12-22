@@ -37,6 +37,7 @@ body{background:#f8fafc}
   html.dark header{background-color:rgba(11,18,32,.92)}
   html.dark .shadow-sm,html.dark .shadow-md{box-shadow:0 1px 3px rgba(0,0,0,.5)}
   .theme-sun{display:none}html.dark .theme-sun{display:block}html.dark .theme-moon{display:none}
+  html.dark #mAction input{accent-color:#10b981}
   html.dark .border-emerald-700{border-color:#10b981}
   html.dark .bg-emerald-100{background-color:rgba(16,185,129,.18)}
   html.dark .bg-red-50{background-color:rgba(239,68,68,.12)}
@@ -89,19 +90,32 @@ function render(){
 }
 function wire(root){
   root.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>openModal(b.dataset.preview));
-  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy,b));
+  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>openModal(b.dataset.buy,true));
   root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>download(b.dataset.dl,b));
 }
-function openModal(id){const t=TEMPLATES.find(x=>x.id===id);$('mTitle').textContent=t.name+' CV template';$('mPaper').innerHTML=paper(t);$('mSections').innerHTML=t.sections.map(s=>`<li>${s}</li>`).join('');$('mDesc').textContent=t.desc+' Every section has example lines in [brackets] to replace with your own details.';$('mAction').innerHTML=actionBtn(t,true)+(owned.has(t.id)?'':`<p class="mt-2 text-center text-xs text-slate-500">${PRICE} one-off · secure payment by Stripe</p>`);wire($('mAction'));$('modal').classList.remove('hidden');$('modal').classList.add('flex');}
+// Buying always goes through this window: the Pay button stays locked until the
+// "no refunds" box is ticked.
+function payBox(t){
+  return `<label class="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-left text-sm leading-5 text-slate-700"><input type="checkbox" id="agreeBox" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700"><span>I want my file straight away. I agree there are <b>no refunds</b> and I lose my 14-day right to cancel. See <a href="./terms-and-conditions.html" target="_blank" rel="noopener" class="font-semibold text-emerald-700 underline">Terms</a>.</span></label>
+    <button id="payBtn" disabled class="mt-3 w-full rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">Pay ${PRICE}</button>
+    <p id="payMsg" class="mt-2 hidden text-center text-sm text-red-600" role="alert"></p>
+    <p class="mt-2 text-center text-xs text-slate-500">Tick the box to pay. ${PRICE} one-off, secure payment by Stripe.</p>`;
+}
+function openModal(id,buying=false){const t=TEMPLATES.find(x=>x.id===id);$('mTitle').textContent=t.name+' CV template';$('mPaper').innerHTML=paper(t);$('mSections').innerHTML=t.sections.map(s=>`<li>${s}</li>`).join('');$('mDesc').textContent=t.desc+' Every section has example lines in [brackets] to replace with your own details.';$('mAction').innerHTML=owned.has(t.id)?actionBtn(t,true):payBox(t);wire($('mAction'));
+  if(!owned.has(t.id)){$('agreeBox').onchange=()=>{$('payBtn').disabled=!$('agreeBox').checked;};$('payBtn').onclick=()=>buy(t.id);}
+  $('modal').classList.remove('hidden');$('modal').classList.add('flex');
+  if(buying)$('mAction').scrollIntoView({block:'nearest'});}
 function closeModal(){$('modal').classList.add('hidden');$('modal').classList.remove('flex');}
 $('mClose').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 async function fnError(error,data){let msg=data?.error;if(error){try{msg=(await error.context.json()).error;}catch(_){}}return msg;}
-async function buy(id,btn){
-  btn.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
+async function buy(id){
+  const btn=$('payBtn'),box=$('agreeBox'),msg=$('payMsg');
+  if(!box.checked)return;
+  msg.classList.add('hidden');btn.disabled=box.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
   try{const {data,error}=await sb.functions.invoke('buy-template',{body:{template_id:id}});
     if(!data?.url)throw new Error(await fnError(error,data)||'Payments are not available yet. Please try again later.');
     location.href=data.url;}
-  catch(err){setStatus(err.message,'error');btn.disabled=false;btn.textContent=label;window.scrollTo({top:0,behavior:'smooth'});}
+  catch(err){msg.textContent=err.message;msg.classList.remove('hidden');btn.disabled=box.disabled=false;btn.textContent=label;}
 }
 async function download(id,btn){
   btn.disabled=true;const label=btn.textContent;btn.textContent='Preparing file...';
