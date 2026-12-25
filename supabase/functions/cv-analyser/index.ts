@@ -3,6 +3,7 @@
 // Store OPENAI_API_KEY in Supabase Function Secrets.
 // Free plan: 3 AI CV checks per account, then AI CV Studio Pro (£4.99/month).
 // The count is kept in the cv_plans table by use_cv_check() (see supabase/migrations).
+// If the AI fails, the free check is given back.
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -22,6 +23,42 @@ const reply = (body: unknown, status = 200) =>
       "Content-Type": "application/json",
     },
   });
+
+// Gives back one free check after the AI failed. Uses the service key, so only
+// this function can do it, never the visitor. Returns true if it worked.
+const giveBackFreeCheck = async (authorization: string) => {
+  try {
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    const { data: login } = await admin.auth.getUser(
+      authorization.replace("Bearer ", ""),
+    );
+    const userId = login?.user?.id;
+    if (!userId) return false;
+
+    // Only change the count we just read. If another check changed it in
+    // between, read it again.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { data: plan } = await admin.from("cv_plans")
+        .select("free_checks_used").eq("user_id", userId).maybeSingle();
+      if (!plan || plan.free_checks_used < 1) return false;
+
+      const { data: changed, error } = await admin.from("cv_plans")
+        .update({ free_checks_used: plan.free_checks_used - 1 })
+        .eq("user_id", userId)
+        .eq("free_checks_used", plan.free_checks_used)
+        .select("user_id");
+      if (error) throw error;
+      if (changed?.length) return true;
+    }
+  } catch (error) {
+    console.error("Could not give back the free check:", error);
+  }
+  return false;
+};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -52,6 +89,25 @@ serve(async (req) => {
       500,
     );
   }
+
+  // True once this request has used one of the 3 free checks.
+  let usedFreeCheck = false;
+
+  // The answer when the AI fails: gives the free check back first.
+  const aiFailed = async (status: number) => {
+    const givenBack = usedFreeCheck &&
+      await giveBackFreeCheck(req.headers.get("Authorization") ?? "");
+
+    return reply(
+      {
+        success: false,
+        error: givenBack
+          ? "The AI could not finish. This did not use one of your free checks. Please try again."
+          : "The AI could not finish. Please try again.",
+      },
+      status,
+    );
+  };
 
   try {
     const body = await req.json();
@@ -134,6 +190,8 @@ serve(async (req) => {
         free_checks_limit: gate?.free_checks_limit,
       });
     }
+
+    usedFreeCheck = !gate.is_pro;
 
     // Instructions for each feature
     const outputRequirements: Record<string, string> = {
@@ -341,16 +399,8 @@ Do not include Markdown code fences.
       ).trim();
 
       if (!finalCv) {
-        return reply(
-          {
-            success: false,
-            error:
-              action === "optimise"
-                ? "The AI did not return an optimised CV."
-                : "The AI did not return a generated CV.",
-          },
-          502,
-        );
+        console.error("The AI returned no CV for:", action);
+        return await aiFailed(502);
       }
 
       // Independently evaluate a CV against the same job description.
@@ -428,15 +478,6 @@ ${jobDescription}
   } catch (error) {
     console.error("CV analyser error:", error);
 
-    return reply(
-      {
-        success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Something went wrong.",
-      },
-      500,
-    );
+    return await aiFailed(500);
   }
 });
