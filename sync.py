@@ -366,7 +366,7 @@ def merge_repeat_jobs():
     while True:
         rows = (
             supabase.table("jobs")
-            .select("id,title,company,location,created_at")
+            .select("id,title,company,location,created_at,added_by_team")
             .order("id")
             .range(start, start + 999)
             .execute()
@@ -384,8 +384,8 @@ def merge_repeat_jobs():
     for rows in groups.values():
         if len(rows) < 2:
             continue
-        # Keep the newest copy (its Apply link is the freshest).
-        rows.sort(key=lambda r: r.get("created_at") or "", reverse=True)
+        # Keep the copy the team added, or else the newest (its Apply link is the freshest).
+        rows.sort(key=lambda r: (bool(r.get("added_by_team")), r.get("created_at") or ""), reverse=True)
         keep = rows[0]
         location = merge_locations(*(r.get("location") for r in rows))
         if location != keep.get("location"):
@@ -542,13 +542,17 @@ def is_sponsor_job(company, description, sponsors, title=""):
 
 
 def remove_non_sponsor_jobs(sponsors):
-    """Delete saved jobs that are not visa sponsorship jobs."""
+    """Delete saved jobs that are not visa sponsorship jobs.
+
+    Jobs added in the Team Portal are left alone: the team ticked that they
+    checked the sponsor themselves (added_by_team).
+    """
     to_delete = []
     start = 0
     while True:
         rows = (
             supabase.table("jobs")
-            .select("id,title,company,location,job_description")
+            .select("id,title,company,location,job_description,added_by_team")
             .order("id")
             .range(start, start + 999)
             .execute()
@@ -556,6 +560,8 @@ def remove_non_sponsor_jobs(sponsors):
             or []
         )
         for row in rows:
+            if row.get("added_by_team"):
+                continue
             if (not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors, row.get("title"))
                     or not is_uk_job(row.get("location"), row.get("job_description"))):
                 to_delete.append(row["id"])
