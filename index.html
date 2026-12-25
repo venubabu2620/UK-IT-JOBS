@@ -204,7 +204,6 @@
 @media (hover:hover) and (pointer:fine){.sponsor-badge:hover .sponsor-tip{display:block}}
 .sponsor-tip{pointer-events:none}
 article:has(.sponsor-tip){overflow:visible}
-.job-card{cursor:pointer}
 /* The pay note lines up with the card, not its tag, so it never runs off a phone screen. */
 .low-pay .sponsor-tip::after{display:none}
 /* Job cards: thin green edge all around (computers and tablets) */
@@ -1415,16 +1414,10 @@ const whatsappUrl =
       }
     }
 
-    // A click anywhere on a card opens it, except on its links, its other buttons and its tags.
+    // Only the Details button opens the box; a click elsewhere on the card does nothing.
     ['jobList', 'sharedJob'].forEach(id => document.getElementById(id).addEventListener('click', (event) => {
-      const card = event.target.closest('article[data-job-id]');
-      if (!card) return;
-      if (!event.target.closest('[data-job-details]')) {
-        if (event.target.closest('a, button, .sponsor-badge')) return;
-        const picked = window.getSelection();
-        if (String(picked) && picked.containsNode(card, true)) return; // the person is selecting text in this card
-      }
-      openJobDetails(card);
+      const button = event.target.closest('[data-job-details]');
+      if (button) openJobDetails(button.closest('article[data-job-id]'));
     }));
 
     // Starts a new search in the database for the current search box and chip.
