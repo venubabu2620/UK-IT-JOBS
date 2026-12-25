@@ -244,10 +244,10 @@ function outOfChecks(){return !plan.isPro&&plan.used>=FREE_LIMIT;}
 function showPaywall(){$('emptyState').classList.add('hidden');$('results').classList.add('hidden');$('paywall').classList.remove('hidden');setStatus("You've used your 3 free checks. Go Pro for unlimited checks.",true);}
 // Show payment errors right under the button that was pressed.
 function setPayError(btn,message){const el=$(btn.id==='payBtn'?'payMsg':'planMsg');el.textContent=message;el.classList.toggle('hidden',!message);}
-async function openStripe(fn,btn){
+async function openStripe(fn,btn,body={}){
   setPayError(btn,'');
   btn.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
-  try{const {data,error}=await supabaseClient.functions.invoke(fn,{body:{}});let msg=data?.error;
+  try{const {data,error}=await supabaseClient.functions.invoke(fn,{body});let msg=data?.error;
     if(error){try{msg=(await error.context.json()).error;}catch(_){}}
     if(!data?.url)throw new Error(msg||'Payments are not available yet. Please try again later.');
     location.href=data.url;}
@@ -257,7 +257,7 @@ async function openStripe(fn,btn){
 const agreeBox=$('agreeBox'),payBtn=$('payBtn');
 document.querySelectorAll('.get-pro-btn').forEach(b=>b.addEventListener('click',()=>{agreeBox.checked=false;payBtn.disabled=true;setPayError(payBtn,'');$('proDialog').showModal();}));
 agreeBox.addEventListener('change',()=>{payBtn.disabled=!agreeBox.checked;});
-payBtn.addEventListener('click',()=>{if(agreeBox.checked)openStripe('create-checkout',payBtn);});
+payBtn.addEventListener('click',()=>{if(agreeBox.checked)openStripe('create-checkout',payBtn,{agreed:true});});
 $('proClose').addEventListener('click',()=>$('proDialog').close());
 $('proDialog').addEventListener('click',e=>{if(e.target===$('proDialog'))$('proDialog').close();});
 $('managePlanBtn').addEventListener('click',()=>openStripe('billing-portal',$('managePlanBtn')));

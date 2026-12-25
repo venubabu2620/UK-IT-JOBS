@@ -115,7 +115,7 @@ async function buy(id){
   const btn=$('payBtn'),box=$('agreeBox'),msg=$('payMsg');
   if(!box.checked)return;
   msg.classList.add('hidden');btn.disabled=box.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
-  try{const {data,error}=await sb.functions.invoke('buy-template',{body:{template_id:id}});
+  try{const {data,error}=await sb.functions.invoke('buy-template',{body:{template_id:id,agreed:box.checked}});
     if(!data?.url)throw new Error(await fnError(error,data)||'Payments are not available yet. Please try again later.');
     location.href=data.url;}
   catch(err){msg.textContent=err.message;msg.classList.remove('hidden');btn.disabled=box.disabled=false;btn.textContent=label;}

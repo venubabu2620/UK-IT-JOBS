@@ -1,9 +1,13 @@
 // buy-template: starts a Stripe Checkout page to buy ONE CV template for £3.99.
-// Called from cv-templates.html with the user's login. Body: { template_id }. Returns { url }.
+// Called from cv-templates.html with the user's login. Body: { template_id, agreed: true }.
+// Returns { url }. Payment is refused unless the "no refunds" box was ticked, and each
+// tick is saved in the refund_agreements table before Stripe opens.
 // Secrets needed: STRIPE_SECRET_KEY, SITE_URL (already added for Plan 1). No new Stripe product needed.
 import Stripe from "npm:stripe@18";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Keep this the same as the tick box text in cv-templates.html.
+const WORDING = "Send my file now. I agree: no refunds, and I lose my 14-day right to cancel. Terms";
 const PRICE_PENCE = 399; // £3.99
 const TEMPLATES: Record<string, string> = {
   "software-engineer": "Software Engineer CV template",
@@ -28,9 +32,10 @@ Deno.serve(async (req) => {
     const siteUrl = (Deno.env.get("SITE_URL") ?? "https://venubabu2620.github.io/UK-IT-JOBS").replace(/\/$/, "");
     if (!stripeKey) return json({ success: false, error: "Payments are not set up yet (STRIPE_SECRET_KEY missing)." }, 503);
 
-    const { template_id } = await req.json().catch(() => ({}));
+    const { template_id, agreed } = await req.json().catch(() => ({}));
     const name = TEMPLATES[template_id];
     if (!name) return json({ success: false, error: "Template not found." }, 404);
+    if (agreed !== true) return json({ success: false, error: "Please tick the no refunds box first." }, 400);
 
     const userClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
@@ -47,6 +52,11 @@ Deno.serve(async (req) => {
     const { data: plan } = await admin.from("cv_plans").select("stripe_customer_id").eq("user_id", user.id).maybeSingle();
 
     const stripe = new Stripe(stripeKey);
+    // Save the tick first. If it cannot be saved, the payment does not start.
+    const { error: saveError } = await admin.from("refund_agreements")
+      .insert({ user_id: user.id, email: user.email, product: "template", template_id, wording: WORDING });
+    if (saveError) throw saveError;
+
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       ...(plan?.stripe_customer_id ? { customer: plan.stripe_customer_id } : { customer_email: user.email ?? undefined }),
