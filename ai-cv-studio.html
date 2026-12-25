@@ -81,7 +81,7 @@
   </section>
   <p class="mx-auto mt-7 max-w-4xl text-center text-xs leading-5 text-slate-400">AI suggestions are guidance, not a hiring guarantee. Always check the final CV carefully. The tool must not add skills, qualifications or experience you do not have. Do not upload sensitive information you do not want processed.</p>
 </main>
-<dialog id="proDialog" aria-labelledby="proTitle" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border bg-white p-0 text-slate-800 shadow-2xl"><div class="p-5"><div class="flex items-start justify-between gap-3"><h2 id="proTitle" class="text-lg font-bold">AI CV Studio Pro</h2><button type="button" id="proClose" class="-mt-1 rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><p class="mt-1 text-3xl font-extrabold text-emerald-800">£4.99 <span class="text-base font-normal text-slate-500">per month</span></p><p class="mb-4 mt-2 text-sm text-slate-600">Unlimited AI CV checks. Renews every month until you cancel. Cancel any time.</p><label class="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-left text-sm leading-5 text-slate-700"><input type="checkbox" id="agreeBox" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700"><span>I want Pro to start straight away. I agree there are <b>no refunds</b>, except where UK law gives me one. See <a href="./terms-and-conditions.html" target="_blank" rel="noopener" class="font-semibold text-emerald-700 underline">Terms</a>.</span></label><button type="button" id="payBtn" disabled class="mt-3 w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">Pay £4.99 a month</button><p id="payMsg" class="mt-2 hidden text-center text-sm text-red-600" role="alert"></p><p class="mt-2 text-center text-xs text-slate-500">Tick the box to pay. Secure card payment by Stripe.</p></div></dialog>
+<dialog id="proDialog" aria-labelledby="proTitle" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border bg-white p-0 text-slate-800 shadow-2xl"><div class="p-5"><div class="flex items-start justify-between gap-3"><h2 id="proTitle" class="text-lg font-bold">AI CV Studio Pro</h2><button type="button" id="proClose" class="-mt-1 rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><p class="mt-1 text-3xl font-extrabold text-emerald-800">£4.99 <span class="text-base font-normal text-slate-500">per month</span></p><p class="mb-4 mt-2 text-sm text-slate-600">Unlimited AI CV checks. Renews every month until you cancel. Cancel any time.</p><label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-left text-xs leading-4 text-slate-700"><input type="checkbox" id="agreeBox" class="h-4 w-4 shrink-0 accent-emerald-700"><span>Start Pro now. I agree: <b>no refunds</b>, except by UK law. <a href="./terms-and-conditions.html" target="_blank" rel="noopener" class="font-semibold text-emerald-700 underline">Terms</a></span></label><button type="button" id="payBtn" disabled class="mt-3 w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">Pay £4.99 a month</button><p id="payMsg" class="mt-2 hidden text-center text-sm text-red-600" role="alert"></p><p class="mt-2 text-center text-xs text-slate-500">Secured by Stripe.</p></div></dialog>
 <script>
 const SUPABASE_URL='https://mjmbpjulosdywzperdhe.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_voOWFppdSdr1LJPcelmGSQ_74FqLmKK';
@@ -244,10 +244,10 @@ function outOfChecks(){return !plan.isPro&&plan.used>=FREE_LIMIT;}
 function showPaywall(){$('emptyState').classList.add('hidden');$('results').classList.add('hidden');$('paywall').classList.remove('hidden');setStatus("You've used your 3 free checks. Go Pro for unlimited checks.",true);}
 // Show payment errors right under the button that was pressed.
 function setPayError(btn,message){const el=$(btn.id==='payBtn'?'payMsg':'planMsg');el.textContent=message;el.classList.toggle('hidden',!message);}
-async function openStripe(fn,btn){
+async function openStripe(fn,btn,body={}){
   setPayError(btn,'');
   btn.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
-  try{const {data,error}=await supabaseClient.functions.invoke(fn,{body:{}});let msg=data?.error;
+  try{const {data,error}=await supabaseClient.functions.invoke(fn,{body});let msg=data?.error;
     if(error){try{msg=(await error.context.json()).error;}catch(_){}}
     if(!data?.url)throw new Error(msg||'Payments are not available yet. Please try again later.');
     location.href=data.url;}
@@ -257,7 +257,7 @@ async function openStripe(fn,btn){
 const agreeBox=$('agreeBox'),payBtn=$('payBtn');
 document.querySelectorAll('.get-pro-btn').forEach(b=>b.addEventListener('click',()=>{agreeBox.checked=false;payBtn.disabled=true;setPayError(payBtn,'');$('proDialog').showModal();}));
 agreeBox.addEventListener('change',()=>{payBtn.disabled=!agreeBox.checked;});
-payBtn.addEventListener('click',()=>{if(agreeBox.checked)openStripe('create-checkout',payBtn);});
+payBtn.addEventListener('click',()=>{if(agreeBox.checked)openStripe('create-checkout',payBtn,{agreed:true});});
 $('proClose').addEventListener('click',()=>$('proDialog').close());
 $('proDialog').addEventListener('click',e=>{if(e.target===$('proDialog'))$('proDialog').close();});
 $('managePlanBtn').addEventListener('click',()=>openStripe('billing-portal',$('managePlanBtn')));

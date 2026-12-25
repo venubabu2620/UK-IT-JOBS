@@ -2,8 +2,13 @@
 // Called from ai-cv-studio.html with the user's login. Returns { url } to redirect to.
 // Secrets needed (Supabase > Edge Functions > Secrets):
 //   STRIPE_SECRET_KEY, STRIPE_PRICE_CV_PRO, SITE_URL
+// Body: { agreed: true }. Payment is refused unless the "no refunds" box was ticked,
+// and each tick is saved in the refund_agreements table before Stripe opens.
 import Stripe from "npm:stripe@18";
 import { createClient } from "npm:@supabase/supabase-js@2";
+
+// Keep this the same as the tick box text in ai-cv-studio.html.
+const WORDING = "Start Pro now. I agree: no refunds, except by UK law. Terms";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -20,6 +25,9 @@ Deno.serve(async (req) => {
     const priceId = Deno.env.get("STRIPE_PRICE_CV_PRO");
     const siteUrl = (Deno.env.get("SITE_URL") ?? "https://venubabu2620.github.io/UK-IT-JOBS").replace(/\/$/, "");
     if (!stripeKey || !priceId) return json({ success: false, error: "Payments are not set up yet." }, 503);
+
+    const { agreed } = await req.json().catch(() => ({}));
+    if (agreed !== true) return json({ success: false, error: "Please tick the no refunds box first." }, 400);
 
     // Who is asking? (uses the login token sent by the browser)
     const userClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -43,6 +51,11 @@ Deno.serve(async (req) => {
       customerId = customer.id;
       await admin.from("cv_plans").upsert({ user_id: user.id, stripe_customer_id: customerId, updated_at: new Date().toISOString() });
     }
+
+    // Save the tick first. If it cannot be saved, the payment does not start.
+    const { error: saveError } = await admin.from("refund_agreements")
+      .insert({ user_id: user.id, email: user.email, product: "cv_pro", wording: WORDING });
+    if (saveError) throw saveError;
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
