@@ -643,7 +643,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
       <div class="flex items-center justify-between gap-3 mb-4">
         <div>
           <h3 class="text-lg font-bold text-slate-900">Saved Jobs</h3>
-          <p id="savedJobsSummary" class="text-xs text-slate-500 mt-1">Your saved jobs are stored in this browser.</p>
+          <p id="savedJobsSummary" class="text-xs text-slate-500 mt-1">Your saved jobs are kept in your account.</p>
         </div>
         <button
           onclick="hideSavedJobs()"
@@ -717,29 +717,160 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
     let isLoadingJobs = false;
     const JOBS_PAGE_SIZE = 50;
 
-    const SAVED_JOBS_KEY = 'uk_it_jobs_saved_jobs';
+    // Saved jobs live in the person's account (saved_jobs table), so they show on every device.
+    // This is the copy the page works from.
+    let savedJobs = [];
+    let savedJobsUser = null;                 // id of the person savedJobs belongs to
+    let savedJobsState = 'loading';           // 'loading', 'ready' or 'failed'
+    let savedJobsQueue = Promise.resolve();   // one database step at a time, in the order of the clicks
+    const OLD_SAVED_JOBS_KEY = 'uk_it_jobs_saved_jobs'; // where they were kept before: this browser only
 
-    function getSavedJobs() {
-      try {
-        return JSON.parse(localStorage.getItem(SAVED_JOBS_KEY) || '[]');
-      } catch (error) {
-        console.error('Unable to read saved jobs:', error);
-        return [];
-      }
+    function queueSavedJobs(step) {
+      savedJobsQueue = savedJobsQueue.then(step).catch(error => console.error('Saved jobs:', error));
+      return savedJobsQueue;
     }
 
-    function saveSavedJobs(jobs) {
-      localStorage.setItem(SAVED_JOBS_KEY, JSON.stringify(jobs));
+    function setSavedJobsUser(user) {
+      savedJobs = [];
+      savedJobsUser = user ? user.id : null;
+      savedJobsState = 'loading';
+      hideSavedJobs();
       updateSavedCount();
+      if (user) loadSavedJobs();
+    }
+
+    function loadSavedJobs() {
+      const userId = savedJobsUser;
+      return queueSavedJobs(async () => {
+        if (userId !== savedJobsUser) return;
+        await moveOldSavedJobs(userId);
+        const { data, error } = await supabaseClient
+          .from('saved_jobs')
+          .select('job_key, job')
+          .eq('user_id', userId)
+          .order('saved_at', { ascending: false });
+        if (userId !== savedJobsUser) return; // someone else signed in meanwhile
+        if (error) {
+          console.error('Unable to load saved jobs:', error);
+          if (savedJobsState !== 'ready') savedJobsState = 'failed';
+        } else {
+          savedJobs = (data || []).map(row => ({ ...row.job, key: row.job_key }));
+          savedJobsState = 'ready';
+          await markClosedJobs(savedJobs);
+          if (userId !== savedJobsUser) return;
+        }
+        refreshSavedJobs();
+      });
+    }
+
+    // Moves jobs saved in this browser before accounts kept them. They stay in the browser if it fails.
+    async function moveOldSavedJobs(userId) {
+      let old = [];
+      try { old = JSON.parse(localStorage.getItem(OLD_SAVED_JOBS_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(old)) return;
+      old = old.filter(job => job && job.key);
+      if (!old.length) return;
+      const now = Date.now();
+      const { error } = await supabaseClient.from('saved_jobs').upsert(
+        old.map((job, i) => ({ ...savedJobRow(job, userId), saved_at: new Date(now - i * 1000).toISOString() })),
+        { onConflict: 'user_id,job_key', ignoreDuplicates: true }
+      );
+      if (error) return console.error('Unable to move saved jobs:', error);
+      localStorage.removeItem(OLD_SAVED_JOBS_KEY);
+    }
+
+    function savedJobRow(job, userId) {
+      return {
+        user_id: userId,
+        job_key: String(job.key),
+        job: {
+          id: job.id || null,
+          title: job.title || 'Untitled role',
+          company: job.company || 'Unknown company',
+          location: job.location || 'United Kingdom',
+          job_description: (job.job_description || '').slice(0, 3000),
+          apply_url: job.apply_url || '#',
+          created_at: job.created_at || null
+        }
+      };
+    }
+
+    // A saved job that is no longer on the site is marked closed. One that was listed again
+    // (same title and company) stays open and uses the new link.
+    async function markClosedJobs(jobs) {
+      const listed = [];
+      const find = async (column, values, size) => {
+        const wanted = [...new Set(values.filter(Boolean))];
+        for (let i = 0; i < wanted.length; i += size) {
+          const { data, error } = await supabaseClient
+            .from('jobs').select('id, title, company, apply_url').in(column, wanted.slice(i, i + size));
+          if (error) throw error;
+          listed.push(...(data || []));
+        }
+      };
+      const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+      try {
+        await find('id', jobs.map(job => job.id), 100);
+        const ids = new Set(listed.map(job => job.id));
+        await find('title', jobs.filter(job => !ids.has(job.id)).map(job => job.title), 40);
+      } catch (error) {
+        return console.error('Unable to check saved jobs:', error); // not sure, so nothing is called closed
+      }
+      jobs.forEach(job => {
+        const match = listed.find(item => item.id === job.id)
+          || listed.find(item => same(item.title, job.title) && same(item.company, job.company));
+        job.closed = !match;
+        if (match) {
+          job.id = match.id;
+          job.apply_url = match.apply_url || job.apply_url;
+        }
+      });
+    }
+
+    // Shows the change at once, then saves it. Puts it back if saving fails.
+    function changeSavedJob(job, save) {
+      const userId = savedJobsUser;
+      if (!userId) return;
+      const put = (on) => {
+        savedJobs = savedJobs.filter(item => item.key !== job.key);
+        if (on) savedJobs.unshift(job);
+        refreshSavedJobs();
+      };
+      put(save);
+      queueSavedJobs(async () => {
+        const table = supabaseClient.from('saved_jobs');
+        const { error } = save
+          ? await table.upsert(savedJobRow(job, userId), { onConflict: 'user_id,job_key', ignoreDuplicates: true })
+          : await table.delete().eq('user_id', userId).eq('job_key', job.key);
+        if (userId !== savedJobsUser) return;
+        if (error) {
+          console.error('Unable to change saved job:', error);
+          put(!save);
+          alert(save ? 'Could not save this job. Please try again.' : 'Could not remove this job. Please try again.');
+        } else if (savedJobs.some(item => item.key === job.key) !== save) {
+          put(save); // the list was still loading when the heart was pressed
+        }
+      });
+    }
+
+    function refreshSavedJobs() {
+      updateSavedCount();
+      if (allJobs.length) renderJobs(allJobs);
+      if (sharedJobShown) drawSharedJob(document.getElementById('sharedJob'), sharedJobShown);
+      if (!document.getElementById('savedJobsPanel').classList.contains('hidden')) renderSavedJobs();
     }
 
     function jobKey(job) {
       return job.apply_url || job.id || `${job.title || ''}|${job.company || ''}|${job.location || ''}`;
     }
 
-    function isJobSaved(job) {
+    function findSavedJob(job) {
       const key = jobKey(job);
-      return getSavedJobs().some(saved => saved.key === key);
+      return savedJobs.find(saved => saved.key === key || (saved.id && saved.id === job.id));
+    }
+
+    function isJobSaved(job) {
+      return !!findSavedJob(job);
     }
 
     function toggleSaveJob(event, applyUrl) {
@@ -749,39 +880,17 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
       const job = [...allJobs, sharedJobShown].find(item => item && (item.apply_url || '') === applyUrl);
       if (!job) return;
 
-      const key = jobKey(job);
-      const saved = getSavedJobs();
-      const existingIndex = saved.findIndex(item => item.key === key);
-
-      if (existingIndex >= 0) {
-        saved.splice(existingIndex, 1);
-      } else {
-        saved.unshift({
-          key,
-          id: job.id || null,
-          title: job.title || 'Untitled role',
-          company: job.company || 'Unknown company',
-          location: job.location || 'United Kingdom',
-          job_description: job.job_description || '',
-          apply_url: job.apply_url || '#',
-          created_at: job.created_at || null
-        });
-      }
-
-      saveSavedJobs(saved);
-      filterAndRender();
-
-      if (!document.getElementById('savedJobsPanel').classList.contains('hidden')) {
-        renderSavedJobs();
-      }
+      const saved = findSavedJob(job);
+      if (saved) changeSavedJob(saved, false);
+      else changeSavedJob({ ...job, key: jobKey(job) }, true);
     }
 
     function updateSavedCount() {
       const savedBadge = document.getElementById('savedCount');
-      savedBadge.innerText = getSavedJobs().length;
-      savedBadge.classList.toggle('hidden', getSavedJobs().length === 0);
+      savedBadge.innerText = savedJobs.length;
+      savedBadge.classList.toggle('hidden', savedJobs.length === 0);
       const mobileCount = document.getElementById('mobileSavedCount');
-      if (mobileCount) mobileCount.innerText = getSavedJobs().length;
+      if (mobileCount) mobileCount.innerText = savedJobs.length;
     }
 
     function showSavedJobs() {
@@ -789,6 +898,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
       document.getElementById('jobList').classList.add('hidden');
       document.getElementById('savedJobsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
       renderSavedJobs();
+      if (savedJobsUser) loadSavedJobs(); // picks up changes made on another device
     }
 
     function hideSavedJobs() {
@@ -800,18 +910,24 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
       event.preventDefault();
       event.stopPropagation();
 
-      const saved = getSavedJobs().filter(job => job.key !== key);
-      saveSavedJobs(saved);
-      renderSavedJobs();
-      filterAndRender();
+      const saved = savedJobs.find(job => job.key === key);
+      if (saved) changeSavedJob(saved, false);
     }
 
     function renderSavedJobs() {
       const container = document.getElementById('savedJobsList');
       const summary = document.getElementById('savedJobsSummary');
-      const saved = getSavedJobs();
+      const saved = savedJobs;
 
-      summary.innerText = `${saved.length} saved ${saved.length === 1 ? 'job' : 'jobs'} — stored in this browser`;
+      if (savedJobsState !== 'ready' && saved.length === 0) {
+        summary.innerText = '';
+        container.innerHTML = `<p class="col-span-full py-10 text-center text-sm text-slate-600">${savedJobsState === 'failed'
+          ? 'Your saved jobs could not be loaded. Please try again in a moment.'
+          : 'Loading your saved jobs…'}</p>`;
+        return;
+      }
+
+      summary.innerText = `${saved.length} saved ${saved.length === 1 ? 'job' : 'jobs'}, on all your devices`;
 
       if (saved.length === 0) {
         container.innerHTML = `
@@ -859,14 +975,14 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
               Remove
             </button>
 
-            <a
+            ${job.closed ? `<span class="flex-1 block text-center py-2 bg-slate-100 text-slate-600 text-xs font-medium rounded-lg">Closed</span>` : `<a
               href="${escapeHtml(job.apply_url || '#')}"
               target="_blank"
               rel="noopener noreferrer"
               class="flex-1 block text-center py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition"
             >
               Apply Now →
-            </a>
+            </a>`}
           </div>
         </div>
       `).join('');
@@ -1227,12 +1343,6 @@ const whatsappUrl =
       openJobDetails(card);
     }));
 
-    // Re-draws the jobs already loaded (used after saving or removing a saved job).
-    function filterAndRender() {
-      renderJobs(allJobs);
-      if (sharedJobShown) drawSharedJob(document.getElementById('sharedJob'), sharedJobShown);
-    }
-
     // Starts a new search in the database for the current search box and chip.
     let searchDebounceTimer = null;
     function runSearch(delay = 0) {
@@ -1472,7 +1582,7 @@ setupDropdownBehaviour();
         if (emailLabel) emailLabel.textContent = user.email || 'Signed in';
         const mobileEmailLabel = document.getElementById('mobileAccountEmailLabel');
         if (mobileEmailLabel) mobileEmailLabel.textContent = user.email || 'Signed in';
-        updateSavedCount();
+        setSavedJobsUser(user);
         fetchJobs();
         showSharedJob();
         openLinkedSection();
@@ -1487,6 +1597,7 @@ setupDropdownBehaviour();
         const mobileText = document.getElementById('mobileAuthButtonText');
         if (mobileText) mobileText.textContent = 'Account';
         allJobs = [];
+        setSavedJobsUser(null);
         sessionStorage.removeItem(PROMO_KEY);
       }
     }
