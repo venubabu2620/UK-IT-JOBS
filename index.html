@@ -72,7 +72,7 @@
   html.dark dialog{background:#111c2e;color:#e2e8f0}
   html.dark header{background-color:rgba(11,18,32,.92)}
   /* News panel: no browser focus ring around the whole panel, and scrolling stays inside it */
-  #newsListDialog,#newsDialog{outline:none;overscroll-behavior:contain}
+  #newsListDialog,#newsDialog,#jobDetailsDialog{outline:none;overscroll-behavior:contain}
   html.dark .shadow-sm,html.dark .shadow-md{box-shadow:0 1px 3px rgba(0,0,0,.5)}
   /* Dark mode: AI CV Studio (green) and CV Templates (navy) links share a glowing edge so they stand out. */
   html.dark a[href="./ai-cv-studio.html"]{background-image:linear-gradient(to right,#06281f,#065f46);color:#fff;box-shadow:inset 0 0 0 1.5px #34d399,0 0 16px rgba(16,185,129,.5)}
@@ -204,6 +204,7 @@
 @media (hover:hover) and (pointer:fine){.sponsor-badge:hover .sponsor-tip{display:block}}
 .sponsor-tip{pointer-events:none}
 article:has(.sponsor-tip){overflow:visible}
+.job-card{cursor:pointer}
 /* The pay note lines up with the card, not its tag, so it never runs off a phone screen. */
 .low-pay .sponsor-tip::after{display:none}
 /* Job cards: thin green edge all around (computers and tablets) */
@@ -411,6 +412,11 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
   </dialog>
   <dialog id="newsDialog" class="w-[min(94vw,640px)] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-900/60">
     <div id="newsDialogBody"></div>
+  </dialog>
+
+  <!-- Job details: opens when someone clicks a job card -->
+  <dialog id="jobDetailsDialog" aria-labelledby="jobDetailsTitle" class="w-[min(94vw,640px)] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-900/60">
+    <div id="jobDetailsBody"></div>
   </dialog>
 
   <!-- Welcome popup: once per visit after sign-in, promotes CV tools -->
@@ -1115,7 +1121,7 @@ const whatsappUrl =
         const saveUrl = applyUrl === '#' ? '' : applyUrl;
 
         return `
-          <article class="job-card group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg">
+          <article data-job-id="${escapeHtml(job.id || '')}" class="job-card group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg">
             <div class="flex flex-1 flex-col p-4 sm:pt-5">
               <div class="mb-2 flex items-start gap-3 sm:mb-3">
               <div class="relative hidden sm:flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-100 bg-emerald-50 text-base font-extrabold text-emerald-700">
@@ -1153,9 +1159,9 @@ const whatsappUrl =
                 ${postedAgo(job.created_at) ? `<span class="shrink-0 pt-0.5 text-xs text-slate-400" title="Date posted">${postedAgo(job.created_at)}</span>` : ''}
               </div>
 
-              <div class="relative mb-3 flex flex-wrap gap-1.5 text-xs">
+              <div class="job-tags relative mb-3 flex flex-wrap gap-1.5 text-xs">
                 <span class="sponsor-badge relative inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 font-semibold text-emerald-700" tabindex="0" onclick="toggleSponsorTip(event, this)"><span class="sponsor-tip" role="tooltip">On the Home Office list of approved visa sponsors. Check the advert says this role offers sponsorship.</span><svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1.5l6.5 2.6v5.2c0 4-2.7 7.6-6.5 9.2-3.8-1.6-6.5-5.2-6.5-9.2V4.1L10 1.5zm3.2 6.2a.75.75 0 00-1.1-1l-3 3.3-1.3-1.3a.75.75 0 10-1.1 1.1l1.9 1.9a.75.75 0 001.1 0l3.5-4z" clip-rule="evenodd"/></svg>Licensed sponsor</span>
-                <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-slate-600" title="${escapeHtml(allPlaces || location)}">📍 ${escapeHtml(location)}</span>
+                <span class="place-tag inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-slate-600" title="${escapeHtml(allPlaces || location)}">📍 ${escapeHtml(location)}</span>
                 ${CLEARANCE_COMPANIES.test(company) || CLEARANCE_WORDS.test(`${title} ${job.job_description || ''}`) ? `<span class="clearance-tag inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700" title="Defence and some government jobs need UK security clearance, which new visa holders usually can't get"><svg class="h-3.5 w-3.5 text-amber-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.3 2.9a2 2 0 013.4 0l6.1 10.6A2 2 0 0116.1 16.5H3.9a2 2 0 01-1.7-3L8.3 2.9zM10 7a1 1 0 00-1 1v3a1 1 0 102 0V8a1 1 0 00-1-1zm0 7.5a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>May need security clearance</span>` : ''}
                 ${isLowPay(job) ? `<span class="sponsor-badge low-pay clearance-tag inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700" tabindex="0" onclick="toggleSponsorTip(event, this)"><span class="sponsor-tip" role="tooltip">Most Skilled Worker visas need pay of £${VISA_MIN_PAY.toLocaleString('en-GB')}, or £${VISA_LOWEST_PAY.toLocaleString('en-GB')} for some people. Check the rules on GOV.UK.</span><svg class="h-3.5 w-3.5 text-amber-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.3 2.9a2 2 0 013.4 0l6.1 10.6A2 2 0 0116.1 16.5H3.9a2 2 0 01-1.7-3L8.3 2.9zM10 7a1 1 0 00-1 1v3a1 1 0 102 0V8a1 1 0 00-1-1zm0 7.5a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>Pay may be too low</span>` : ''}
                 ${workArrangement ? `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 font-medium text-emerald-700">🏠 ${workArrangement}</span>` : ''}
@@ -1166,7 +1172,8 @@ const whatsappUrl =
 
               <!-- Phones: Apply, Save and Share in one row. Larger screens: Apply on its own row. -->
               <div class="mt-auto flex items-center gap-2 pt-1">
-                <a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="block flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">Apply<span class="hidden sm:inline"> Now</span> <span aria-hidden="true">→</span></a>
+                <button type="button" data-job-details class="shrink-0 rounded-xl border border-emerald-600 bg-white px-2.5 py-2.5 text-sm font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">Details</button>
+                <a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="block flex-1 whitespace-nowrap rounded-xl bg-emerald-600 px-2 py-2.5 text-center text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">Apply <span aria-hidden="true">→</span></a>
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="toggleSaveJob(event, '${escapeJs(saveUrl)}')" aria-label="${saved ? 'Saved job' : 'Save job'}" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 ${saved ? 'text-amber-600' : 'text-slate-500 hover:bg-amber-50 hover:text-amber-700'}"><svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.3-8.7C1.2 8.2 3 4.8 6.3 4.8c2 0 3.6 1.1 4.6 2.7h2.2c1-1.6 2.6-2.7 4.6-2.7 3.3 0 5.1 3.4 3.6 6.5C19 15.6 12 20 12 20z"/></svg></button>
                   <button type="button" onclick='shareJob(${JSON.stringify(job).replace(/'/g, "&#39;")})' aria-label="Share job" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700" title="Share job"><svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
@@ -1175,6 +1182,50 @@ const whatsappUrl =
             </div>
           </article>`;
     }
+
+    // ---- Job details box: the start of the advert, without leaving the site ----
+    function openJobDetails(card) {
+      const job = [...allJobs, sharedJobShown].find(item => item && String(item.id) === card.dataset.jobId);
+      if (!job) return;
+      const posted = postedAgo(job.created_at);
+      const text = String(job.job_description || '').trim();
+      const applyUrl = job.apply_url || '';
+      document.getElementById('jobDetailsBody').innerHTML = `
+        <div class="p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 id="jobDetailsTitle" class="break-words text-lg font-extrabold leading-6 text-slate-900">${escapeHtml(job.title || 'Untitled role')}</h3>
+              <p class="mt-1 text-sm font-semibold text-emerald-700">${escapeHtml(job.company || 'Unknown company')}</p>
+              ${posted ? `<p class="mt-0.5 text-xs text-slate-500">Posted ${escapeHtml(posted.toLowerCase())}</p>` : ''}
+            </div>
+            <button type="button" data-news-close class="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="Close">✕</button>
+          </div>
+          <div id="jobDetailsTags" class="mt-3"></div>
+          <p class="text-sm text-slate-700">📍 ${escapeHtml(jobPlaces(job.location).join(', ') || 'United Kingdom')}</p>
+          <p class="mt-3 whitespace-pre-line break-words text-sm leading-6 text-slate-700">${escapeHtml(text || 'No description available.')}</p>
+          ${/(…|\.\.\.)$/.test(text) && applyUrl ? '<p class="mt-3 text-xs text-slate-500">This is the start of the advert. Press Apply to read all of it.</p>' : ''}
+          ${applyUrl ? `<a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="mt-4 block rounded-xl bg-emerald-600 px-4 py-3 text-center text-sm font-bold text-white hover:bg-emerald-700">Apply Now <span aria-hidden="true">→</span></a>` : ''}
+        </div>`;
+      // Same tags as on the card (sponsor, clearance, pay), minus the place, which is written in full.
+      const tags = card.querySelector('.job-tags').cloneNode(true);
+      tags.querySelector('.place-tag')?.remove();
+      tags.querySelectorAll('.tip-open').forEach(el => el.classList.remove('tip-open'));
+      document.getElementById('jobDetailsTags').append(tags);
+      const dialog = document.getElementById('jobDetailsDialog');
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    }
+    // A click anywhere on a card opens it, except on its links, its other buttons and its tags.
+    ['jobList', 'sharedJob'].forEach(id => document.getElementById(id).addEventListener('click', (event) => {
+      const card = event.target.closest('article[data-job-id]');
+      if (!card) return;
+      if (!event.target.closest('[data-job-details]')) {
+        if (event.target.closest('a, button, .sponsor-badge')) return;
+        const picked = window.getSelection();
+        if (String(picked) && picked.containsNode(card, true)) return; // the person is selecting text in this card
+      }
+      openJobDetails(card);
+    }));
 
     // Re-draws the jobs already loaded (used after saving or removing a saved job).
     function filterAndRender() {
@@ -1677,10 +1728,10 @@ setupDropdownBehaviour();
       const item = event.target.closest('[data-news]');
       if (item) openNews(Number(item.dataset.news));
     });
-    // Keep the page behind still while a news box is open (iPad and iPhone scroll it otherwise).
+    // Keep the page behind still while a news or job details box is open (iPad and iPhone scroll it otherwise).
     let newsLockedAt = null;
     function syncNewsScrollLock() {
-      const open = ['newsListDialog', 'newsDialog'].some(id => document.getElementById(id).open);
+      const open = ['newsListDialog', 'newsDialog', 'jobDetailsDialog'].some(id => document.getElementById(id).open);
       if (open === (newsLockedAt !== null)) return;
       const style = document.body.style;
       if (open) {
@@ -1692,7 +1743,7 @@ setupDropdownBehaviour();
         newsLockedAt = null;
       }
     }
-    ['newsListDialog', 'newsDialog'].forEach(id => {
+    ['newsListDialog', 'newsDialog', 'jobDetailsDialog'].forEach(id => {
       const dialog = document.getElementById(id);
       new MutationObserver(syncNewsScrollLock).observe(dialog, { attributes: true, attributeFilter: ['open'] });
       dialog.addEventListener('click', (event) => {
