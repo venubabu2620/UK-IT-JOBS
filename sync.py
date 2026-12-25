@@ -299,8 +299,10 @@ GENERIC_LOCATIONS = {"uk", "united kingdom", "england", "great britain", "gb"}
 
 
 def same_job_key(title, company):
-    """Same job = same title + company (ignoring case and spaces)."""
-    return "|".join(" ".join(str(v or "").split()).lower() for v in (title, company))
+    """Same job = same title + company, ignoring case, spaces and words like Ltd or Group,
+    so "Zenzero Solutions" and "Zenzero Solutions Ltd" count as one company."""
+    company = normalise_company(company) or " ".join(str(company or "").split()).lower()
+    return " ".join(str(title or "").split()).lower() + "|" + company
 
 
 def split_locations(location):
