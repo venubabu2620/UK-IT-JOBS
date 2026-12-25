@@ -473,6 +473,74 @@ def is_uk_job(location, description=""):
     return not BASED_ABROAD_PATTERN.search(description or "")
 
 
+# ---------------------------------------------------------------------------
+# Tech jobs only
+# Adzuna files some other work under "IT" (nannies, surveyors, sales...), so we
+# read the job title ourselves. To let a job in, add its word to TECH_TITLE. To
+# keep one out, add its word to NOT_TECH_TITLE.
+# ---------------------------------------------------------------------------
+
+TECH_TITLE = re.compile(
+    r"\b(software|develop(er|ers|ment)|programmer|coder|engineer(s|ing)?|data|database|"
+    r"dba|cloud|devops|devsecops|mlops|finops|sre|site reliability|cyber\w*|security|"
+    r"secops|soc|threat|red team|penetration|vulnerability|grc|it|i\.t|ict|qa|test(er|ers|ing)?|"
+    r"quality assurance|network\w*|telecom\w*|architect\w*|analysts?|analytics|sap|erp|"
+    r"oracle|java|javascript|python|php|react|node|golang|web|wordpress|front ?end|back ?end|"
+    r"full ?stack|systems?|technical|technolog\w*|tech|digital|products?|project|programmes?|"
+    r"program|scrum|agile|delivery (manager|lead|director|partner|specialist|analyst|consultant)|"
+    r"technical delivery|ai|artificial intelligence|machine learning|ml|llm|nlp|robotics|"
+    r"infrastructure|infraops|platforms?|salesforce|dynamics|workday|servicenow|sharepoint|"
+    r"power (bi|platform|apps)|sql|bi|business intelligence|automation|solutions?|comput\w*|"
+    r"silicon|js|ts|information officer|access management|enterprise service management|"
+    r"desktop|deskside|applications?|scientist|crm|saas|linux|windows|unix|azure|aws|"
+    r"gcp|kubernetes|mainframe|firmware|embedded|hardware|fpga|gpu|semiconductor|blockchain|"
+    r"service desk|help ?desk|service designer|ux|ui|user researcher|interaction designer|"
+    r"content designer|experience design|release manager|configuration|pmo|edi|gis|support (consultant|analyst|engineer|specialist|technician|officer|advisor|administrator|apprentice|team|intern)|"
+    r"(application|applications|product|production|technical|systems|desktop|digital|crm|line) support|"
+    r"incident|crowdstrike|falcon|fico|quant|integration|implementation|migration|cto|"
+    r"cio|ciso|deployment|mobile|ios|android|games?|bim|technician|technologist|specialist engineer|"
+    r"researcher|service manager|service delivery)\b|\.net|c#|c\+\+",
+    re.IGNORECASE,
+)
+
+# Sales, marketing, HR, legal and so on, even at a tech company or beside a tech word.
+NOT_TECH_TITLE = re.compile(
+    r"research participants|\b(marketing|counsel|attorney|solicitor|lawyer|recruit(er|ers|ing|ment)|"
+    r"talent (partner|pool|acquisition)|account (executive|director)|sales (executive|representative|director|manager|leader|specialist|development)|"
+    r"business development|nanny|nurse|physicist|psychologist|surveyor|housekeeper|personal trainer|"
+    r"receptionist|document controller|valuation|quantity|crew|ground ops|buyer|packaging|"
+    r"public realm|geopolitical|communications manager|project planner|project planning|"
+    r"commercial analyst|contracts analyst|energy transition|localization|critical environment|"
+    r"manufacturing plant|patient support|supplier support|practice support|vehicle expert|"
+    r"carbon|talent management|emerging talent)\b",
+    re.IGNORECASE,
+)
+# ...unless it is clearly a hands-on tech job ("Web Developer, Marketing").
+HANDS_ON_TITLE = re.compile(
+    r"\b(software|developer|programmer|architect|devops|data (engineer|scientist|analyst)|"
+    r"(backend|frontend|full ?stack|machine learning|ml|ai|security|systems|cloud|platform|network|test|qa) engineer|"
+    r"engineer|tester)\b",
+    re.IGNORECASE,
+)
+
+# Never tech: paid surveys and engineers who don't work with computers.
+NEVER_TECH_TITLE = re.compile(
+    r"research participants|\b(mechanical|electrical|civil|structural|highways?|geotechnical|"
+    r"hvac|building services|chemical|process|packaging|gas|water|fire|lng|manufacturing) (/ )?(\w+ )?engineer\b",
+    re.IGNORECASE,
+)
+
+
+def is_tech_job(title):
+    """True if the job title is a tech job."""
+    title = str(title or "")
+    if NEVER_TECH_TITLE.search(title):
+        return False
+    if NOT_TECH_TITLE.search(title) and not HANDS_ON_TITLE.search(title):
+        return False
+    return bool(TECH_TITLE.search(title))
+
+
 COMPANY_NOISE = re.compile(
     r"\b(limited|ltd|plc|llp|uk|inc|group|holdings|the|co|company|"
     r"corporation|corp|services|t a)\b"
@@ -542,7 +610,7 @@ def is_sponsor_job(company, description, sponsors, title=""):
 
 
 def remove_non_sponsor_jobs(sponsors):
-    """Delete saved jobs that are not visa sponsorship jobs.
+    """Delete saved jobs that are not tech jobs with a visa sponsor.
 
     Jobs added in the Team Portal are left alone: the team ticked that they
     checked the sponsor themselves (added_by_team).
@@ -562,7 +630,8 @@ def remove_non_sponsor_jobs(sponsors):
         for row in rows:
             if row.get("added_by_team"):
                 continue
-            if (not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors, row.get("title"))
+            if (not is_tech_job(row.get("title"))
+                    or not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors, row.get("title"))
                     or not is_uk_job(row.get("location"), row.get("job_description"))):
                 to_delete.append(row["id"])
         if len(rows) < 1000:
@@ -572,7 +641,7 @@ def remove_non_sponsor_jobs(sponsors):
     for i in range(0, len(to_delete), 200):
         supabase.table("jobs").delete().in_("id", to_delete[i:i + 200]).execute()
 
-    print(f"Removed {len(to_delete)} jobs that are not visa sponsorship jobs.")
+    print(f"Removed {len(to_delete)} jobs that are not tech jobs with a visa sponsor.")
 
 
 def hours_since_last_run():
@@ -620,6 +689,7 @@ def sync_high_volume_it_jobs():
     total_added = 0
     total_skipped = 0
     total_not_sponsor = 0
+    total_not_tech = 0
 
     sponsors = load_sponsor_register()
     if sponsors is None:
@@ -712,6 +782,10 @@ def sync_high_volume_it_jobs():
                 if posted:
                     record["created_at"] = posted
 
+                if not is_tech_job(record["title"]):
+                    total_not_tech += 1
+                    continue
+
                 if not is_sponsor_job(record["company"], record["job_description"], sponsors, record["title"]):
                     total_not_sponsor += 1
                     continue
@@ -755,7 +829,7 @@ def sync_high_volume_it_jobs():
     print(
         f"\nBatch complete! Added {total_added} new visa sponsorship jobs, "
         f"skipped {total_skipped} already saved, "
-        f"left out {total_not_sponsor} non-sponsor jobs."
+        f"left out {total_not_sponsor} non-sponsor jobs and {total_not_tech} jobs that are not tech."
     )
 
     # Run auto-cleanup at the end of each sync run
