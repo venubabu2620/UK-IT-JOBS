@@ -1321,7 +1321,11 @@ const whatsappUrl =
           <p class="mt-3 whitespace-pre-line break-words text-sm leading-6 text-slate-700">${escapeHtml(text || 'No description available.')}</p>
           ${/(…|\.\.\.)$/.test(text) && applyUrl ? '<p class="mt-3 text-xs text-slate-500">This is the start of the advert. Press Apply to read all of it.</p>' : ''}
           ${applyUrl ? `<a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener noreferrer" class="mt-4 block rounded-xl bg-emerald-600 px-4 py-3 text-center text-sm font-bold text-white hover:bg-emerald-700">Apply Now <span aria-hidden="true">→</span></a>` : ''}
+          <div class="mt-3 text-center">${reportedJobs.has(job.id)
+            ? '<p class="py-2 text-sm text-slate-600">You reported this job. Thank you.</p>'
+            : '<button type="button" data-report-job class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-900">Report this job</button>'}</div>
         </div>`;
+      document.querySelector('#jobDetailsBody [data-report-job]')?.addEventListener('click', () => openReportForm(job));
       // Same tags as on the card (sponsor, clearance, pay), minus the place, which is written in full.
       const tags = card.querySelector('.job-tags').cloneNode(true);
       tags.querySelector('.place-tag')?.remove();
@@ -1331,6 +1335,86 @@ const whatsappUrl =
       dialog.showModal();
       dialog.scrollTop = 0;
     }
+    // "Report this job": emails the site owner through the same form service as the Contact page.
+    const REPORT_REASONS = ['The job is closed', 'The link does not work', 'The company does not sponsor visas', 'It is not a tech job', 'Something else'];
+    const reportedJobs = new Set(); // ids reported since the page was opened
+
+    function openReportForm(job) {
+      const body = document.getElementById('jobDetailsBody');
+      body.innerHTML = `
+        <form class="p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 id="jobDetailsTitle" tabindex="-1" class="text-lg font-extrabold leading-6 text-slate-900 focus:outline-none">What is wrong with this job?</h3>
+              <p class="mt-1 break-words text-sm text-slate-600">${escapeHtml(job.title || 'Untitled role')}, ${escapeHtml(job.company || 'Unknown company')}</p>
+            </div>
+            <button type="button" data-news-close class="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="Close">✕</button>
+          </div>
+          <fieldset class="mt-4 space-y-2">
+            <legend class="sr-only">Reason</legend>
+            ${REPORT_REASONS.map(reason => `
+              <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-50">
+                <input type="radio" name="reason" value="${reason}" required class="h-4 w-4 shrink-0 accent-emerald-600">${reason}
+              </label>`).join('')}
+          </fieldset>
+          <textarea name="note" rows="2" maxlength="1000" aria-label="Anything to add? Optional" placeholder="Anything to add? (optional)" class="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 sm:text-sm"></textarea>
+          <p data-report-error role="alert" class="mt-2 hidden rounded-xl bg-red-50 p-3 text-sm text-red-800"></p>
+          <button type="submit" class="mt-3 w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">Send report</button>
+          <p class="mt-2 text-center text-xs text-slate-500">Your name and email are not sent.</p>
+        </form>`;
+      document.getElementById('jobDetailsDialog').scrollTop = 0;
+      document.getElementById('jobDetailsTitle').focus();
+      const form = body.querySelector('form');
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        sendReport(job, form);
+      });
+    }
+
+    async function sendReport(job, form) {
+      const button = form.querySelector('[type="submit"]');
+      const errorBox = form.querySelector('[data-report-error]');
+      const reason = form.elements.reason.value;
+      errorBox.classList.add('hidden');
+      button.disabled = true;
+      button.textContent = 'Sending…';
+      try {
+        const response = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            access_key: 'd626edd0-1626-48f0-b19f-d5d4f8898fe2',
+            from_name: 'UK IT Jobs Website',
+            subject: `Job reported: ${reason}`,
+            reason,
+            job: job.title || 'Untitled role',
+            company: job.company || 'Unknown company',
+            location: jobPlaces(job.location).join(', '),
+            note: form.elements.note.value.trim() || 'None',
+            job_on_site: `${window.location.origin}${window.location.pathname}?job=${encodeURIComponent(job.id)}`,
+            advert_link: job.apply_url || 'None'
+          })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Not sent');
+        reportedJobs.add(job.id);
+        if (!form.isConnected) return; // the box was closed or shows another job now
+        form.innerHTML = `
+          <div class="py-6 text-center" role="status">
+            <p class="text-lg font-extrabold text-slate-900">Thank you</p>
+            <p class="mt-1 text-sm text-slate-600">We got your report and will check this job.</p>
+            <button type="button" data-news-close class="mt-5 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">Close</button>
+          </div>`;
+        form.querySelector('[data-news-close]').focus();
+      } catch (error) {
+        console.error('Report not sent:', error);
+        errorBox.textContent = 'Your report could not be sent. Please try again in a moment.';
+        errorBox.classList.remove('hidden');
+        button.disabled = false;
+        button.textContent = 'Send report';
+      }
+    }
+
     // A click anywhere on a card opens it, except on its links, its other buttons and its tags.
     ['jobList', 'sharedJob'].forEach(id => document.getElementById(id).addEventListener('click', (event) => {
       const card = event.target.closest('article[data-job-id]');
