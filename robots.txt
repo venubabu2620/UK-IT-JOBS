@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://venubabu2620.github.io/UK-IT-JOBS/sitemap.xml
