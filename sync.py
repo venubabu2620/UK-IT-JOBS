@@ -301,8 +301,46 @@ GENERIC_LOCATIONS = {"uk", "united kingdom", "england", "great britain", "gb"}
 def same_job_key(title, company):
     """Same job = same title + company, ignoring case, spaces and words like Ltd or Group,
     so "Zenzero Solutions" and "Zenzero Solutions Ltd" count as one company."""
-    company = normalise_company(company) or " ".join(str(company or "").split()).lower()
-    return " ".join(str(title or "").split()).lower() + "|" + company
+    return " ".join(str(title or "").split()).lower() + "|" + company_key(company)
+
+
+def company_key(company):
+    """How companies are compared: "Zenzero Solutions Ltd" is the same as "Zenzero Solutions"."""
+    return normalise_company(company) or " ".join(str(company or "").split()).lower()
+
+
+def load_blocked():
+    """What the team blocked in the Team Portal: (single jobs, whole companies)."""
+    jobs, companies = set(), set()
+    start = 0
+    try:
+        while True:
+            rows = (
+                supabase.table("blocked_jobs")
+                .select("title,company")
+                .order("id")
+                .range(start, start + 999)
+                .execute()
+                .data
+                or []
+            )
+            for row in rows:
+                if row.get("title") is None:
+                    companies.add(company_key(row.get("company")))
+                else:
+                    jobs.add(same_job_key(row["title"], row.get("company")))
+            if len(rows) < 1000:
+                break
+            start += 1000
+    except Exception as e:
+        # A blocked job that gets in this time is removed again by the next run.
+        print(f"Could not load the blocked list, blocks may be off this run: {e}")
+    return jobs, companies
+
+
+def is_blocked(title, company, blocked):
+    jobs, companies = blocked
+    return company_key(company) in companies or same_job_key(title, company) in jobs
 
 
 def split_locations(location):
@@ -611,8 +649,8 @@ def is_sponsor_job(company, description, sponsors, title=""):
     return True
 
 
-def remove_non_sponsor_jobs(sponsors):
-    """Delete saved jobs that are not tech jobs with a visa sponsor.
+def remove_non_sponsor_jobs(sponsors, blocked=(frozenset(), frozenset())):
+    """Delete saved jobs that are not tech jobs with a visa sponsor, or that the team blocked.
 
     Jobs added in the Team Portal are left alone: the team ticked that they
     checked the sponsor themselves (added_by_team).
@@ -632,7 +670,8 @@ def remove_non_sponsor_jobs(sponsors):
         for row in rows:
             if row.get("added_by_team"):
                 continue
-            if (not is_tech_job(row.get("title"))
+            if (is_blocked(row.get("title"), row.get("company"), blocked)
+                    or not is_tech_job(row.get("title"))
                     or not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors, row.get("title"))
                     or not is_uk_job(row.get("location"), row.get("job_description"))):
                 to_delete.append(row["id"])
@@ -643,7 +682,7 @@ def remove_non_sponsor_jobs(sponsors):
     for i in range(0, len(to_delete), 200):
         supabase.table("jobs").delete().in_("id", to_delete[i:i + 200]).execute()
 
-    print(f"Removed {len(to_delete)} jobs that are not tech jobs with a visa sponsor.")
+    print(f"Removed {len(to_delete)} jobs that are blocked or are not tech jobs with a visa sponsor.")
 
 
 def hours_since_last_run():
@@ -692,6 +731,7 @@ def sync_high_volume_it_jobs():
     total_skipped = 0
     total_not_sponsor = 0
     total_not_tech = 0
+    total_blocked = 0
 
     sponsors = load_sponsor_register()
     if sponsors is None:
@@ -699,6 +739,7 @@ def sync_high_volume_it_jobs():
         send_job_alerts()
         return
 
+    blocked = load_blocked()
     page = adzuna_page_for_this_hour()
     # Adzuna gives the same job a slightly different link on each run, so
     # matching on apply_url alone saved the same job again and again.
@@ -784,6 +825,10 @@ def sync_high_volume_it_jobs():
                 if posted:
                     record["created_at"] = posted
 
+                if is_blocked(record["title"], record["company"], blocked):
+                    total_blocked += 1
+                    continue
+
                 if not is_tech_job(record["title"]):
                     total_not_tech += 1
                     continue
@@ -831,7 +876,8 @@ def sync_high_volume_it_jobs():
     print(
         f"\nBatch complete! Added {total_added} new visa sponsorship jobs, "
         f"skipped {total_skipped} already saved, "
-        f"left out {total_not_sponsor} non-sponsor jobs and {total_not_tech} jobs that are not tech."
+        f"left out {total_not_sponsor} non-sponsor jobs, {total_not_tech} jobs that are not tech "
+        f"and {total_blocked} blocked jobs."
     )
 
     # Run auto-cleanup at the end of each sync run
@@ -839,7 +885,7 @@ def sync_high_volume_it_jobs():
 
     # Keep only visa sponsorship jobs on the site
     try:
-        remove_non_sponsor_jobs(sponsors)
+        remove_non_sponsor_jobs(sponsors, blocked)
     except Exception as e:
         print(f"Non-sponsor cleanup skipped: {e}")
 
