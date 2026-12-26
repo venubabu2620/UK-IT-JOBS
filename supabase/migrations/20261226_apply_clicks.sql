@@ -55,24 +55,22 @@ begin
   ) then
     raise exception 'Not allowed';
   end if;
+  -- For each filter: the total and the 10 most clicked jobs.
   return (
-    select json_build_object(
-      'today', coalesce(sum(clicks) filter (where day = today), 0),
-      'week', coalesce(sum(clicks) filter (where day > today - 7), 0),
-      'month', coalesce(sum(clicks), 0),
+    select json_object_agg(p.name, json_build_object(
+      'total', (select coalesce(sum(clicks), 0) from public.apply_clicks where day > today - p.days),
       'top', (
         select coalesce(json_agg(t), '[]'::json) from (
           select max(job_title) as title, max(company) as company, max(location) as location, sum(clicks) as clicks
           from public.apply_clicks
-          where day > today - 7
+          where day > today - p.days
           group by job_id
           order by sum(clicks) desc, max(day) desc, max(job_title)
-          limit 5
+          limit 10
         ) t
       )
-    )
-    from public.apply_clicks
-    where day > today - 30
+    ))
+    from (values ('today', 1), ('week', 7), ('month', 30)) as p(name, days)
   );
 end $$;
 revoke all on function public.apply_click_summary() from public, anon;
