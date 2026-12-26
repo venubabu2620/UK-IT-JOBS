@@ -60,6 +60,159 @@ const giveBackFreeCheck = async (authorization: string) => {
   return false;
 };
 
+// ---- ATS score ----
+// The AI only lists what the job asks for. The score itself is counted here by
+// fixed rules, so the same CV and the same job always get the same score.
+// Points: job keywords 70 (must-haves count 3x), job title 10, sections 12,
+// email and phone 8.
+type Keyword = { term: string; must_have: boolean; same_as: string[] };
+type JobNeeds = { job_title: string; keywords: Keyword[] };
+
+const MAX_KEYWORDS = 20;
+
+// One spelling for everything, so "Data Visualization," finds "data visualisation".
+const tidy = (text: string) =>
+  ` ${
+    text.toLowerCase()
+      .replace(/&/g, " and ")
+      .replace(/[^a-z0-9+#.]+/g, " ")
+      .replace(/\.+(?=\s|$)/g, " ")
+      .replace(/ization/g, "isation")
+      .replace(/iz(e|ed|es|ing)\b/g, "is$1")
+      .replace(/yz(e|ed|es|ing)\b/g, "ys$1")
+      .replace(/\s+/g, " ").trim()
+  } `;
+
+// Whole words only ("Java" does not match "JavaScript"); a plural s is fine.
+const hasTerm = (tidyText: string, term: string) => {
+  const t = tidy(term).trim();
+  if (!t) return false;
+  const forms = [t, `${t}s`];
+  if (t.length > 4 && t.endsWith("s") && !t.endsWith("ss")) {
+    forms.push(t.slice(0, -1));
+  }
+  return forms.some((form) => tidyText.includes(` ${form} `));
+};
+
+const hasKeyword = (tidyText: string, keyword: Keyword) =>
+  [keyword.term, ...keyword.same_as].some((term) => hasTerm(tidyText, term));
+
+// Keeps only sensible keywords that really are in the job description.
+// deno-lint-ignore no-explicit-any
+const cleanJobNeeds = (raw: any, jobDescription: string): JobNeeds => {
+  const job = tidy(jobDescription);
+  const seen = new Set<string>();
+  const keywords: Keyword[] = [];
+  for (const item of Array.isArray(raw?.keywords) ? raw.keywords : []) {
+    const term = String(item?.term ?? "").trim().slice(0, 60);
+    const key = tidy(term).trim();
+    if (!key || seen.has(key) || !hasTerm(job, term)) continue;
+    seen.add(key);
+    keywords.push({
+      term,
+      must_have: item?.must_have === true,
+      same_as: (Array.isArray(item?.same_as) ? item.same_as : [])
+        .map((x: unknown) => String(x).trim().slice(0, 60))
+        .filter(Boolean).slice(0, 4),
+    });
+    if (keywords.length === MAX_KEYWORDS) break;
+  }
+  const title = String(raw?.job_title ?? "").trim().slice(0, 80);
+  return { job_title: hasTerm(job, title) ? title : "", keywords };
+};
+
+const SECTIONS = [
+  /\b(profile|summary|objective|personal statement)\b/i,
+  /\b(skills|competencies|tech stack)\b/i,
+  /\b(experience|employment|work history|career history)\b/i,
+  /\b(education|qualifications|degree|certifications?)\b/i,
+];
+
+const scoreCv = (cv: string, needs: JobNeeds) => {
+  const text = tidy(cv);
+  const weight = (k: Keyword) => k.must_have ? 3 : 1;
+  const matched = needs.keywords.filter((k) => hasKeyword(text, k));
+  const missing = needs.keywords.filter((k) => !hasKeyword(text, k));
+  const total = needs.keywords.reduce((sum, k) => sum + weight(k), 0);
+  const found = matched.reduce((sum, k) => sum + weight(k), 0);
+
+  let points = 0;
+  let outOf = 20;
+  if (total) {
+    points += 70 * found / total;
+    outOf += 70;
+  }
+  if (needs.job_title) {
+    points += hasTerm(text, needs.job_title) ? 10 : 0;
+    outOf += 10;
+  }
+  points += SECTIONS.filter((section) => section.test(cv)).length * 3;
+  if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(cv)) points += 4;
+  if (/(\+|\b0)[\d\s()-]{9,}\d/.test(cv)) points += 4;
+
+  // What one keyword is worth, so the page can take it off the score.
+  const worth: Record<string, number> = {};
+  for (const k of needs.keywords) {
+    worth[k.term] = 100 * 70 * weight(k) / total / outOf;
+  }
+
+  return {
+    score: Math.round(100 * points / outOf),
+    exact: 100 * points / outOf,
+    worth,
+    matched: matched.map((k) => k.term),
+    missing: missing.map((k) => k.term),
+  };
+};
+
+// Puts the keywords the CV does not show at the top of Key Skills, one per line.
+// The page lists them, so the candidate can take out any they do not have.
+const addToSkills = (cv: string, terms: string[]) => {
+  if (!terms.length) return cv;
+  const lines = cv.split(/\r?\n/);
+  const added = terms.map((term) => `- ${term}`);
+  const heading = lines.findIndex((line) =>
+    /^[#*\s]*((key|core|technical|professional|it)\s+)*(skills|competencies)(\s+(and|&)\s+[a-z ]+)?[:*\s]*$/i
+      .test(line)
+  );
+  if (heading >= 0) {
+    lines.splice(heading + 1, 0, ...added);
+    return lines.join("\n");
+  }
+  const jobs = lines.findIndex((line) =>
+    /^[#*\s]*((professional|work|relevant|career)\s+)*(experience|employment|history)(\s+history)?[:*\s]*$/i
+      .test(line)
+  );
+  lines.splice(jobs >= 0 ? jobs : lines.length, 0, "", "KEY SKILLS", ...added, "");
+  return lines.join("\n");
+};
+
+// Keywords the AI put in the new CV that were not in the original and have no
+// real quote from the original CV behind them.
+const unprovenKeywords = (
+  original: string,
+  updated: string,
+  needs: JobNeeds,
+  evidence: unknown,
+) => {
+  const before = tidy(original);
+  const after = tidy(updated);
+  const proven = new Set(
+    (Array.isArray(evidence) ? evidence : [])
+      .filter((e) => {
+        const quote = tidy(String(e?.quote ?? ""));
+        return quote.trim().length >= 8 && before.includes(quote);
+      })
+      .map((e) => tidy(String(e?.keyword ?? ""))),
+  );
+  return needs.keywords
+    .filter((k) =>
+      hasKeyword(after, k) && !hasKeyword(before, k) &&
+      !proven.has(tidy(k.term))
+    )
+    .map((k) => k.term);
+};
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: cors });
@@ -240,6 +393,8 @@ Return JSON containing:
 - matched_keywords: array
 - missing_keywords: array
 - improvement_suggestions: array
+- evidence: array of {"keyword", "quote"}, one for every job keyword you added,
+  where quote is copied exactly from the original CV and proves it
 - optimised_cv: complete rewritten CV in plain text
 
 Use professional UK CV formatting.
@@ -267,6 +422,8 @@ Return JSON containing:
 - matched_keywords: array
 - missing_keywords: array
 - improvement_suggestions: array
+- evidence: array of {"keyword", "quote"}, one for every job keyword you added,
+  where quote is copied exactly from the original CV and proves it
 - generated_cv: complete CV in plain text
 
 Use this UK CV structure:
@@ -304,6 +461,7 @@ Use placeholders for missing contact details.
           body: JSON.stringify({
             model: "gpt-4.1-mini",
             input: prompt,
+            temperature: 0,
             max_output_tokens: maxOutputTokens,
             text: {
               format: {
@@ -342,7 +500,51 @@ Use placeholders for missing contact details.
       return JSON.parse(output);
     };
 
+    // What the job asks for. The page sends back the list from an earlier check
+    // of the same job, so a second check is scored against the same list.
+    let needs = cleanJobNeeds(body.jobNeeds, jobDescription);
+    if (!needs.keywords.length) {
+      needs = cleanJobNeeds(
+        await callAI(
+          `
+List what this job description asks for, as an ATS would search for it.
+
+Return JSON only:
+
+{
+  "job_title": "the job title, exactly as written in the job description",
+  "keywords": [
+    { "term": "SQL", "must_have": true, "same_as": [] }
+  ]
+}
+
+Rules:
+
+- 10 to ${MAX_KEYWORDS} keywords, most important first.
+- term: 1 to 4 words, copied exactly from the job description.
+- Use skills, tools, technologies, methods, qualifications and certifications.
+- Leave out company names, places, pay, benefits, visa and general phrases
+  such as "team player" or "fast-paced".
+- must_have: true if the job says it is required or it is central to the role.
+- same_as: only other names for exactly the same thing, such as "JS" for
+  "JavaScript". Never related or similar skills.
+
+JOB DESCRIPTION:
+
+${jobDescription}
+`,
+          2000,
+        ),
+        jobDescription,
+      );
+    }
+
+    const originalScore = scoreCv(cvText, needs);
+
     // Main AI prompt
+    const makesCv = action === "optimise" || action === "generate";
+    const cvField = action === "optimise" ? "optimised_cv" : "generated_cv";
+
     const prompt = `
 You are an expert UK CV writer, ATS analyst
 and recruitment specialist.
@@ -357,6 +559,27 @@ Follow these feature instructions carefully:
 
 ${outputRequirements[action]}
 
+JOB KEYWORDS ALREADY IN THE CV: ${originalScore.matched.join(", ") || "none"}
+
+JOB KEYWORDS NOT FOUND IN THE CV: ${originalScore.missing.join(", ") || "none"}
+${
+      makesCv
+        ? `
+How to use the keywords:
+
+- Keep every keyword that is already in the CV, spelled as listed.
+- Optimise strongly. Go through every keyword not found. If anything in the
+  original CV shows the same thing in other words, use the exact keyword in the
+  job where it was done, and in the profile or skills, and add it to evidence.
+- If nothing in the original CV shows it, leave it out and do not mention it.
+  It is added to Key Skills afterwards for the candidate to confirm.
+- The profile may say the candidate is applying for this role: ${
+          needs.job_title || "not given"
+        }. Never change their past job titles.
+- Keep every job, date, number and contact detail from the original CV.
+`
+        : ""
+    }
 CANDIDATE CV:
 
 ${cvText}
@@ -369,99 +592,103 @@ Return valid JSON only.
 Do not include Markdown code fences.
 `;
 
-    const analysis = await callAI(prompt, 5000);
+    let analysis = await callAI(prompt, makesCv ? 10000 : 5000);
 
-    // Ensure expected arrays exist
-    const arrayFields = [
-      "strengths",
-      "weaknesses",
-      "matched_keywords",
-      "missing_keywords",
-      "improvement_suggestions",
-    ];
-
-    for (const field of arrayFields) {
-      if (!Array.isArray(analysis[field])) {
-        analysis[field] = [];
-      }
-    }
-
-    // ATS score comparison for CV Optimiser
-    // and AI CV Generator
-    if (
-      action === "optimise" ||
-      action === "generate"
-    ) {
-      const finalCv = String(
-        action === "optimise"
-          ? analysis.optimised_cv ?? ""
-          : analysis.generated_cv ?? "",
-      ).trim();
-
-      if (!finalCv) {
+    if (makesCv) {
+      if (!String(analysis[cvField] ?? "").trim()) {
         console.error("The AI returned no CV for:", action);
         return await aiFailed(502);
       }
 
-      // Independently evaluate a CV against the same job description.
-      const scoreCv = async (text: string) => {
-        const scored = await callAI(
-          `
-You are an objective UK CV ATS-readiness evaluator.
-
-Evaluate the following CV against the supplied job description.
-
-Use this consistent scoring rubric:
-
-1. Relevant skills and keywords: 35 points
-2. Relevant experience and evidence: 30 points
-3. Clarity and structure: 20 points
-4. Completeness and readability: 15 points
-
-Maximum score: 100.
-
-Do not reward unsupported claims.
-Do not assume the candidate has skills that are not demonstrated.
-
-Return JSON only:
-
-{
-  "ats_score": 0,
-  "summary": "Brief explanation of the score"
-}
-
-CV:
-
-${text}
-
-JOB DESCRIPTION:
-
-${jobDescription}
-`,
-          500,
-        );
-
-        const score = Number(scored.ats_score);
-
+      // Checks the new CV by fixed rules: what it lost, and what it added
+      // without proof.
+      const check = (cv: string, evidence: unknown) => {
+        const result = scoreCv(cv, needs);
         return {
-          ats_score: Number.isFinite(score)
-            ? Math.max(0, Math.min(100, Math.round(score)))
-            : 0,
-          summary: String(scored.summary ?? ""),
+          ...result,
+          lost: originalScore.matched.filter((t) =>
+            !result.matched.includes(t)
+          ),
+          unproven: unprovenKeywords(
+            cvText,
+            cv,
+            needs,
+            evidence,
+          ),
         };
       };
 
-      // Calculate both scores independently
-      const [originalScore, finalScore] = await Promise.all([
-        scoreCv(cvText),
-        scoreCv(finalCv),
-      ]);
+      let checked = check(analysis[cvField], analysis.evidence);
 
-      // Add comparison results
-      analysis.original_ats_score = originalScore.ats_score;
-      analysis.new_ats_score = finalScore.ats_score;
-      analysis.score_change = finalScore.ats_score - originalScore.ats_score;
-      analysis.new_score_summary = finalScore.summary;
+      // One more try if the AI broke the rules. Kept only if it is better.
+      if (checked.lost.length || checked.unproven.length) {
+        try {
+          const second = await callAI(
+            `${prompt}
+
+Your first version is below. Correct it and return the same JSON again.
+
+Put these back, exactly as written: ${checked.lost.join(", ") || "none"}
+Remove these, the original CV does not show them: ${
+              checked.unproven.join(", ") || "none"
+            }
+
+FIRST VERSION:
+
+${analysis[cvField]}
+`,
+            10000,
+          );
+          if (String(second[cvField] ?? "").trim()) {
+            const again = check(second[cvField], second.evidence);
+            if (
+              again.lost.length + again.unproven.length <
+                checked.lost.length + checked.unproven.length
+            ) {
+              analysis = second;
+              checked = again;
+            }
+          }
+        } catch (error) {
+          // The first version is still usable.
+          console.error("Second try failed:", error);
+        }
+      }
+
+      // Every keyword still missing goes into Key Skills.
+      const rewritten = checked;
+      analysis[cvField] = addToSkills(analysis[cvField], rewritten.missing);
+      checked = check(analysis[cvField], analysis.evidence);
+
+      analysis.original_ats_score = originalScore.score;
+      analysis.new_ats_score = checked.score;
+      analysis.ats_score = checked.score;
+      analysis.score_change = checked.score - originalScore.score;
+      analysis.matched_keywords = checked.matched;
+      analysis.missing_keywords = checked.missing;
+      analysis.exact_ats_score = checked.exact;
+      analysis.keyword_worth = checked.worth;
+      analysis.to_confirm = rewritten.missing;
+      analysis.added_keywords = rewritten.matched.filter((t) =>
+        !originalScore.matched.includes(t)
+      );
+      analysis.unproven_keywords = rewritten.unproven;
+      delete analysis.evidence;
+    } else {
+      analysis.ats_score = originalScore.score;
+      analysis.matched_keywords = originalScore.matched;
+      analysis.missing_keywords = originalScore.missing;
+    }
+
+    analysis.job_needs = needs;
+
+    // Ensure expected arrays exist
+    for (
+      const field of ["strengths", "weaknesses", "improvement_suggestions"]
+    ) {
+      if (!Array.isArray(analysis[field])) {
+        analysis[field] = [];
+      }
     }
 
     // Successful response
