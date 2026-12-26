@@ -1334,7 +1334,8 @@ const whatsappUrl =
       dialog.showModal();
       dialog.scrollTop = 0;
     }
-    // "Report this job": emails the site owner through the same form service as the Contact page.
+    // "Report this job": saved for the Team Portal's "Reported jobs" page, and emailed to the
+    // site owner through the same form service as the Contact page.
     const REPORT_REASONS = ['The job is closed', 'The link does not work', 'The company does not sponsor visas', 'It is not a tech job', 'Something else'];
     const reportedJobs = new Set(); // ids reported since the page was opened
 
@@ -1370,6 +1371,32 @@ const whatsappUrl =
       });
     }
 
+    async function saveReport(job, reason, note) {
+      const { error } = await supabaseClient.rpc('report_job', { p_job_id: String(job.id), p_reason: reason, p_note: note });
+      if (error) throw error;
+    }
+
+    async function emailReport(job, reason, note) {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: 'd626edd0-1626-48f0-b19f-d5d4f8898fe2',
+          from_name: 'UK IT Jobs Website',
+          subject: `Job reported: ${reason}`,
+          reason,
+          job: job.title || 'Untitled role',
+          company: job.company || 'Unknown company',
+          location: jobPlaces(job.location).join(', '),
+          note: note || 'None',
+          job_on_site: `${window.location.origin}${window.location.pathname}?job=${encodeURIComponent(job.id)}`,
+          advert_link: job.apply_url || 'None'
+        })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Not sent');
+    }
+
     async function sendReport(job, form) {
       const button = form.querySelector('[type="submit"]');
       const errorBox = form.querySelector('[data-report-error]');
@@ -1378,24 +1405,11 @@ const whatsappUrl =
       button.disabled = true;
       button.textContent = 'Sending…';
       try {
-        const response = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            access_key: 'd626edd0-1626-48f0-b19f-d5d4f8898fe2',
-            from_name: 'UK IT Jobs Website',
-            subject: `Job reported: ${reason}`,
-            reason,
-            job: job.title || 'Untitled role',
-            company: job.company || 'Unknown company',
-            location: jobPlaces(job.location).join(', '),
-            note: form.elements.note.value.trim() || 'None',
-            job_on_site: `${window.location.origin}${window.location.pathname}?job=${encodeURIComponent(job.id)}`,
-            advert_link: job.apply_url || 'None'
-          })
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.message || 'Not sent');
+        const note = form.elements.note.value.trim();
+        const sent = await Promise.allSettled([saveReport(job, reason, note), emailReport(job, reason, note)]);
+        sent.filter(result => result.status === 'rejected').forEach(result => console.error('Report:', result.reason));
+        // One of the two is enough for the report to reach the team.
+        if (sent.every(result => result.status === 'rejected')) throw new Error('Not saved or emailed');
         reportedJobs.add(job.id);
         if (!form.isConnected) return; // the box was closed or shows another job now
         form.innerHTML = `
