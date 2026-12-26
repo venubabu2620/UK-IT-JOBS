@@ -732,12 +732,13 @@ def sync_high_volume_it_jobs():
     total_not_sponsor = 0
     total_not_tech = 0
     total_blocked = 0
+    searches_done = 0
 
     sponsors = load_sponsor_register()
     if sponsors is None:
-        print("Sync stopped: sponsor register unavailable, nothing changed this run.")
         send_job_alerts()
-        return
+        # Ends with an error so GitHub and the Team Portal show this run as failed.
+        raise SystemExit("Sync stopped: sponsor register unavailable, nothing changed this run.")
 
     blocked = load_blocked()
     page = adzuna_page_for_this_hour()
@@ -867,6 +868,8 @@ def sync_high_volume_it_jobs():
                 existing_jobs[key] = {"id": saved[0].get("id"), "location": record["location"], "created_at": record.get("created_at")}
                 total_added += 1
 
+            searches_done += 1
+
             # Adzuna allows about 25 calls a minute.
             time.sleep(2.5 if catch_up else 0.5)
 
@@ -897,6 +900,9 @@ def sync_high_volume_it_jobs():
 
     # Send matching job alerts
     send_job_alerts()
+
+    if not searches_done:
+        raise SystemExit("Sync failed: not one job search worked this run.")
 
 
 if __name__ == "__main__":
