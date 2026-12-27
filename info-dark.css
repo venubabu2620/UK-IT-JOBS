@@ -17,3 +17,4 @@ html.dark .border-amber-200{border-color:#5b4513}
 html.dark input,html.dark select,html.dark textarea{background-color:#0b1220;color:#e2e8f0;border-color:#334155}
 html.dark .bg-red-50{background-color:rgba(239,68,68,.12)}
 html.dark .text-red-800{color:#fca5a5}
+html.dark .divide-slate-200>:not([hidden])~:not([hidden]){border-color:#263449}
