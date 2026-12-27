@@ -52,5 +52,5 @@ Razorpay may refuse pounds, even in Test Mode, until international payments are 
    update public.cv_plans set razorpay_subscription_id = null, pro_status = null, pro_until = null, pro_cancelling = false;
    ```
 
-7. Add the registered business name and address to the Terms page.
+7. Check that the business name and address on the Terms page match the registration.
 8. Delete the four old functions in Supabase: `create-checkout`, `buy-template`, `billing-portal`, `stripe-webhook`.
