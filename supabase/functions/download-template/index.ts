@@ -1,5 +1,5 @@
 // download-template: sends a CV template as a Word (.docx) file,
-// but only to a signed-in user who has bought that template (£3.99 each).
+// but only to a signed-in user who has bought that template (£4.99 each).
 // Called from cv-templates.html. Body: { template_id }. Returns the .docx file.
 // If you uploaded your own Word file to the private Storage bucket "cv-templates"
 // (named e.g. data-analyst.docx), buyers get that exact file. Otherwise they get

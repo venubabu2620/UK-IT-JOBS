@@ -1,6 +1,6 @@
 # AI CV Studio Pro – setup steps
 
-Plan 1: 3 free AI CV checks per account, then **£4.99 per month** for unlimited checks.
+Plan 1: 3 free AI CV checks per account, then **£5.99 per month** for unlimited checks.
 Do these steps once. Start in Stripe **test mode** (no real money), and switch to live mode when it all works.
 
 ## 1. Make a Stripe account (free)
@@ -8,7 +8,7 @@ Do these steps once. Start in Stripe **test mode** (no real money), and switch t
 1. Sign up at https://dashboard.stripe.com/register.
 2. Keep the **Test mode** switch ON (top right) while testing.
 
-## 2. Create the £4.99 monthly product in Stripe
+## 2. Create the £5.99 monthly product in Stripe
 
 1. Stripe → **Product catalogue** → **+ Add product**.
 2. Name: `AI CV Studio Pro`. Price: `4.99`, currency **GBP**, **Recurring**, **Monthly**. Save.
@@ -60,7 +60,7 @@ Supabase → **Edge Functions** → **cv-analyser** → **Code**. Replace all of
 ## 9. Test it (test mode)
 
 1. Sign in on the site and open AI CV Studio. You should see "3 of 3 free CV checks left".
-2. Run 3 checks. After the 3rd one, the £4.99 offer appears.
+2. Run 3 checks. After the 3rd one, the £5.99 offer appears.
 3. Click **Get AI CV Studio Pro** and pay with Stripe's test card `4242 4242 4242 4242`, any future date and any CVC.
 4. Back on the site, you should see **⭐ PRO**. **Manage plan** opens Stripe's page, where you can cancel.
 
@@ -70,7 +70,7 @@ Switch Stripe to live mode. Then repeat steps 2, 5 and 6 in live mode, and repla
 
 ---
 
-# Plan 2: CV templates (£3.99 each) – setup steps
+# Plan 2: CV templates (£4.99 each) – setup steps
 
 You don't need a new Stripe product, because the price is set in the code. Your 4 secrets from Plan 1 are enough.
 
@@ -79,7 +79,7 @@ You don't need a new Stripe product, because the price is set in the code. Your 
    - `buy-template`: paste `supabase/functions/buy-template/index.ts`. Leave JWT verification ON.
    - `download-template`: paste `supabase/functions/download-template/index.ts`. Leave JWT verification ON.
 3. **Update the webhook:** open **stripe-webhook** → **Code**. Replace all of it with the new `supabase/functions/stripe-webhook/index.ts` → **Deploy**. JWT verification must stay OFF.
-4. **Test:** open **CV Templates** on the site → **Buy £3.99** → pay with `4242 4242 4242 4242`. Back on the page, the card shows **✓ Yours** and a **Download** button.
+4. **Test:** open **CV Templates** on the site → **Buy £4.99** → pay with `4242 4242 4242 4242`. Back on the page, the card shows **✓ Yours** and a **Download** button.
 
 ## Use your own template files (optional)
 

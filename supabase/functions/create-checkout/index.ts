@@ -1,4 +1,4 @@
-// create-checkout: starts a Stripe Checkout page for "AI CV Studio Pro" (£4.99/month).
+// create-checkout: starts a Stripe Checkout page for "AI CV Studio Pro" (£5.99/month).
 // Called from ai-cv-studio.html with the user's login. Returns { url } to redirect to.
 // Secrets needed (Supabase > Edge Functions > Secrets):
 //   STRIPE_SECRET_KEY, STRIPE_PRICE_CV_PRO, SITE_URL
