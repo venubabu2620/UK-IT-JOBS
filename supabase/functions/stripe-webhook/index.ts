@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
-        // Plan 2: one CV template bought for £3.99
+        // Plan 2: one CV template bought for £4.99
         if (session.mode === "payment" && session.metadata?.plan === "template" && session.payment_status === "paid") {
           const userId = session.client_reference_id ?? session.metadata?.user_id;
           const templateId = session.metadata?.template_id;

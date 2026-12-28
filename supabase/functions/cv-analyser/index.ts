@@ -1,7 +1,7 @@
 // Supabase Edge Function: cv-analyser
 // Keep JWT verification enabled.
 // Store OPENAI_API_KEY in Supabase Function Secrets.
-// Free plan: 3 AI CV checks per account, then AI CV Studio Pro (£4.99/month).
+// Free plan: 3 AI CV checks per account, then AI CV Studio Pro (£5.99/month).
 // The count is kept in the cv_plans table by use_cv_check() (see supabase/migrations).
 // If the AI fails, the free check is given back.
 
@@ -334,7 +334,7 @@ serve(async (req) => {
     }
 
     if (!gate?.allowed) {
-      // Status 200 so the page can read the code and show the £4.99 offer.
+      // Status 200 so the page can read the code and show the £5.99 offer.
       return reply({
         success: false,
         code: "LIMIT_REACHED",

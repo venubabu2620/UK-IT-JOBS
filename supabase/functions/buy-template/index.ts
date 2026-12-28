@@ -1,4 +1,4 @@
-// buy-template: starts a Stripe Checkout page to buy ONE CV template for £3.99.
+// buy-template: starts a Stripe Checkout page to buy ONE CV template for £4.99.
 // Called from cv-templates.html with the user's login. Body: { template_id, agreed: true }.
 // Returns { url }. Payment is refused unless the "no refunds" box was ticked, and each
 // tick is saved in the refund_agreements table before Stripe opens.
@@ -8,7 +8,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Keep this the same as the tick box text in cv-templates.html.
 const WORDING = "Send my file now. I agree: no refunds, and I lose my 14-day right to cancel. Terms";
-const PRICE_PENCE = 399; // £3.99
+const PRICE_PENCE = 499; // £4.99
 const TEMPLATES: Record<string, string> = {
   "software-engineer": "Software Engineer CV template",
   "cloud-devops": "Cloud / DevOps Engineer CV template",
