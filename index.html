@@ -968,7 +968,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
             </p>
 
             <p class="text-xs text-slate-600 line-clamp-3 mb-4 leading-relaxed">
-              ${escapeHtml(job.job_description || 'No description available.')}
+              ${escapeHtml(advertText(job) || 'No description available.')}
             </p>
           </div>
 
@@ -992,6 +992,13 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
           </div>
         </div>
       `).join('');
+    }
+
+    // Some adverts arrive with codes such as &amp; or &pound; in them. Shows the real characters.
+    function advertText(job) {
+      const box = document.createElement('textarea');
+      box.innerHTML = String(job.job_description || '').replace(/</g, '&lt;');
+      return box.value;
     }
 
     function escapeHtml(value) {
@@ -1118,10 +1125,11 @@ const whatsappUrl =
 
       // "Others" = job titles that don't fit any of the role buttons above.
       if (activeFilter === 'others') {
-        Object.entries(CHIP_KEYWORDS)
+        // One combined check: a separate check per word is so slow that the database stops it.
+        const words = Object.entries(CHIP_KEYWORDS)
           .filter(([chip]) => chip !== 'remote')
-          .flatMap(([, words]) => words)
-          .forEach(word => { query = query.not('title', 'imatch', rolePattern(word)); });
+          .flatMap(([, words]) => words);
+        query = query.not('title', 'imatch', `(${words.map(rolePattern).join('|')})`);
       }
 
       const keywords = CHIP_KEYWORDS[activeFilter];
@@ -1310,7 +1318,7 @@ const whatsappUrl =
       const job = [...allJobs, sharedJobShown].find(item => item && String(item.id) === card.dataset.jobId);
       if (!job) return;
       const posted = postedAgo(job.created_at);
-      const text = String(job.job_description || '').trim();
+      const text = advertText(job).trim();
       const applyUrl = job.apply_url || '';
       document.getElementById('jobDetailsBody').innerHTML = `
         <div class="p-5 sm:p-6">
@@ -1679,6 +1687,12 @@ setupDropdownBehaviour();
       if (user && user.id === shownForUser) return;   // same person came back to the tab: leave the page as it is
       shownForUser = user ? user.id : null;
       if (user) {
+        // Came from a CV page while signed out: go back to that page.
+        try {
+          const page = sessionStorage.getItem('ukit_after_login');
+          sessionStorage.removeItem('ukit_after_login');
+          if (['ai-cv-studio.html', 'cv-templates.html'].includes(page)) { window.location.replace('./' + page); return; }
+        } catch (e) {}
         loginPage.classList.add('hidden');
         appContent.classList.remove('hidden');
         const displayName = user.email ? user.email.split('@')[0] : 'Account';
