@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://ukitjobs.co.uk/sitemap.xml
+Sitemap: https://ukitjobs.co.uk/sitemap-jobs.xml
