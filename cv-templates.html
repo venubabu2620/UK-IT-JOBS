@@ -58,7 +58,7 @@ body{background:#f8fafc}
     <div class="mt-5 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600"><span class="rounded-full border bg-white px-3 py-2">✓ UK CV style</span><span class="rounded-full border bg-white px-3 py-2">✓ ATS-friendly</span><span class="rounded-full border bg-white px-3 py-2">✓ Edit in Word or Google Docs</span><span class="rounded-full border bg-white px-3 py-2">✓ £4.99 each, pay once</span></div></section>
   <p id="status" class="mx-auto mt-6 max-w-3xl rounded-xl px-4 py-3 text-center text-sm empty:hidden" role="status" aria-live="polite"></p>
   <section id="grid" class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"></section>
-  <p class="mx-auto mt-10 max-w-3xl text-center text-xs leading-5 text-slate-400">Payments are handled securely by Stripe; we never see your card details. Each template is a one-off £4.99 payment, with no subscription. After buying, you can download it again at any time from this page while signed in.</p>
+  <p class="mx-auto mt-10 max-w-3xl text-center text-xs leading-5 text-slate-400">Payments are handled securely by Dodo Payments; we never see your card details. Each template is a one-off £4.99 payment, with no subscription. After buying, you can download it again at any time from this page while signed in.</p>
 </main>
 <div id="modal" class="modal-bg fixed inset-0 z-50 hidden items-center justify-center p-4"><div class="max-h-[92vh] w-full max-w-3xl overflow-auto rounded-2xl bg-white shadow-2xl"><div class="flex items-center justify-between border-b px-5 py-4"><h2 id="mTitle" class="font-bold"></h2><button id="mClose" class="rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><div class="grid gap-6 p-5 sm:grid-cols-2"><div id="mPaper"></div><div><p class="text-sm text-slate-500">Sections in this template</p><ol id="mSections" class="mt-2 list-decimal space-y-1 pl-5 text-sm"></ol><p id="mDesc" class="mt-4 text-sm leading-6 text-slate-600"></p><div id="mAction" class="mt-5"></div></div></div></div></div>
 <script>
@@ -102,7 +102,7 @@ function payBox(t){
   return `<label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-left text-xs leading-4 text-slate-700"><input type="checkbox" id="agreeBox" class="h-4 w-4 shrink-0 accent-emerald-700"><span>Send my file now. I agree: <b>no refunds</b>, and I lose my 14-day right to cancel. <a href="./terms-and-conditions.html" target="_blank" rel="noopener" class="font-semibold text-emerald-700 underline">Terms</a></span></label>
     <button id="payBtn" disabled class="mt-3 w-full rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">Pay ${PRICE}</button>
     <p id="payMsg" class="mt-2 hidden text-center text-sm text-red-600" role="alert"></p>
-    <p class="mt-2 text-center text-xs text-slate-500">One-off payment, secured by Stripe.</p>`;
+    <p class="mt-2 text-center text-xs text-slate-500">One-off payment, secured by Dodo Payments.</p>`;
 }
 function openModal(id,buying=false){const t=TEMPLATES.find(x=>x.id===id);$('mTitle').textContent=t.name+' CV template';$('mPaper').innerHTML=paper(t);$('mSections').innerHTML=t.sections.map(s=>`<li>${s}</li>`).join('');$('mDesc').textContent=t.desc+' Every section has example lines in [brackets] to replace with your own details.';$('mAction').innerHTML=owned.has(t.id)?actionBtn(t,true):payBox(t);wire($('mAction'));
   if(!owned.has(t.id)){$('agreeBox').onchange=()=>{$('payBtn').disabled=!$('agreeBox').checked;};$('payBtn').onclick=()=>buy(t.id);}
@@ -115,7 +115,7 @@ async function buy(id){
   const btn=$('payBtn'),box=$('agreeBox'),msg=$('payMsg');
   if(!box.checked)return;
   msg.classList.add('hidden');btn.disabled=box.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
-  try{const {data,error}=await sb.functions.invoke('buy-template',{body:{template_id:id,agreed:box.checked}});
+  try{const {data,error}=await sb.functions.invoke('dodo-checkout',{body:{product:'template',template_id:id,agreed:box.checked}});
     if(!data?.url)throw new Error(await fnError(error,data)||'Payments are not available yet. Please try again later.');
     location.href=data.url;}
   catch(err){msg.textContent=err.message;msg.classList.remove('hidden');btn.disabled=box.disabled=false;btn.textContent=label;}
@@ -140,6 +140,7 @@ async function afterCheckout(){
   const q=new URLSearchParams(location.search);const bought=q.get('bought');
   if(q.get('cancelled')){setStatus('Payment cancelled. You have not been charged.','error');history.replaceState(null,'',location.pathname);return;}
   if(!bought)return;
+  if(q.get('status')==='failed'){setStatus('Payment failed. Please try again.','error');history.replaceState(null,'',location.pathname);return;}
   const t=TEMPLATES.find(x=>x.id===bought);setStatus('Payment received. Unlocking your template...');
   for(let i=0;i<8&&!owned.has(bought);i++){await new Promise(r=>setTimeout(r,2000));await loadOwned();}
   setStatus(owned.has(bought)?`Thank you! Your ${t?t.name:''} template is ready. Click "Download Word file".`:'Payment received. Your template will unlock in a minute; refresh this page if it does not.');
