@@ -143,7 +143,7 @@ async function afterCheckout(){
   if(q.get('status')==='failed'){setStatus('Payment failed. Please try again.','error');history.replaceState(null,'',location.pathname);return;}
   const t=TEMPLATES.find(x=>x.id===bought);setStatus('Payment received. Unlocking your template...');
   for(let i=0;i<8&&!owned.has(bought);i++){await new Promise(r=>setTimeout(r,2000));await loadOwned();}
-  setStatus(owned.has(bought)?`Thank you! Your ${t?t.name:''} template is ready. Click "Download Word file".`:'Payment received. Your template will unlock in a minute; refresh this page if it does not.');
+  setStatus(owned.has(bought)?`Thank you! Your ${t?t.name:''} template is ready. Click "Download".`:'Payment received. Your template will unlock in a minute; refresh this page if it does not.');
   history.replaceState(null,'',location.pathname);
 }
 // Account button: shows the first letter; the full email is inside its menu.
