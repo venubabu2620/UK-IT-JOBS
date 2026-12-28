@@ -1,0 +1,514 @@
+/* Dark mode (switch in the header). Light is the default. */
+html.dark {
+  color-scheme: dark;
+}
+html.dark body {
+  background: #0b1220;
+  color: #e2e8f0;
+}
+html.dark .bg-white {
+  background-color: #111c2e;
+}
+html.dark .bg-slate-50 {
+  background-color: #0b1220;
+}
+html.dark .bg-slate-100 {
+  background-color: #1e293b;
+}
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.12);
+}
+html.dark .bg-emerald-50\/60 {
+  background-color: rgba(16, 185, 129, 0.1);
+}
+html.dark .keep-light {
+  background-color: #fff;
+  color: #065f46;
+}
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.12);
+}
+html.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.12);
+}
+html.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.18);
+}
+html.dark .bg-sky-100 {
+  background-color: rgba(56, 189, 248, 0.18);
+}
+html.dark .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.2);
+}
+html.dark .text-sky-800 {
+  color: #7dd3fc;
+}
+html.dark .text-rose-800 {
+  color: #fda4af;
+}
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.2);
+}
+html.dark .bg-red-100 {
+  background-color: rgba(239, 68, 68, 0.2);
+}
+html.dark .bg-slate-900 {
+  background-color: #1e293b;
+}
+html.dark .from-emerald-50 {
+  --tw-gradient-from: #0f2a24 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgba(15, 42, 36, 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+html.dark .via-emerald-50\/60 {
+  --tw-gradient-to: rgba(15, 42, 36, 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), #10241f var(--tw-gradient-via-position), var(--tw-gradient-to);
+}
+html.dark .to-white {
+  --tw-gradient-to: #111c2e var(--tw-gradient-to-position);
+}
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9;
+}
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1;
+}
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8;
+}
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-600 {
+  color: #34d399;
+}
+html.dark .text-amber-800 {
+  color: #fbbf24;
+}
+html.dark .text-red-700,
+html.dark .text-red-600 {
+  color: #f87171;
+}
+html.dark .border-slate-200,
+html.dark .border-slate-100,
+html.dark .border-slate-300 {
+  border-color: #263449;
+}
+html.dark .border-emerald-100,
+html.dark .border-emerald-200 {
+  border-color: #1f4d3f;
+}
+html.dark .bg-slate-200 {
+  background-color: #263449;
+}
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #1e293b;
+}
+html.dark .hover\:bg-emerald-50:hover {
+  background-color: rgba(16, 185, 129, 0.15);
+}
+html.dark .hover\:bg-amber-50:hover {
+  background-color: rgba(245, 158, 11, 0.15);
+}
+html.dark .hover\:bg-red-50:hover {
+  background-color: rgba(239, 68, 68, 0.15);
+}
+html.dark .hover\:text-slate-900:hover,
+html.dark .hover\:text-slate-800:hover {
+  color: #fff;
+}
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0b1220;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+html.dark input::placeholder {
+  color: #64748b;
+}
+html.dark dialog {
+  background: #111c2e;
+  color: #e2e8f0;
+}
+html.dark header {
+  background-color: rgba(11, 18, 32, 0.92);
+}
+/* News panel: no browser focus ring around the whole panel, and scrolling stays inside it */
+#newsListDialog,
+#newsDialog,
+#jobDetailsDialog {
+  outline: none;
+  overscroll-behavior: contain;
+}
+html.dark .shadow-sm,
+html.dark .shadow-md {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+/* Dark mode: AI CV Studio (green) and CV Templates (navy) links share a glowing edge so they stand out. */
+html.dark a[href='./ai-cv-studio.html'] {
+  background-image: linear-gradient(to right, #06281f, #065f46);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1.5px #34d399,
+    0 0 16px rgba(16, 185, 129, 0.5);
+}
+html.dark a[href='./cv-templates.html'] {
+  background-image: linear-gradient(to right, #0f1f4a, #1e3a8a);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1.5px #60a5fa,
+    0 0 16px rgba(59, 130, 246, 0.55);
+}
+html.dark a[href='./ai-cv-studio.html']:hover {
+  box-shadow:
+    inset 0 0 0 1.5px #6ee7b7,
+    0 0 22px rgba(16, 185, 129, 0.75);
+}
+html.dark a[href='./cv-templates.html']:hover {
+  box-shadow:
+    inset 0 0 0 1.5px #93c5fd,
+    0 0 22px rgba(59, 130, 246, 0.8);
+}
+html.dark a[href='./ai-cv-studio.html'] .bg-white {
+  background-color: #fff;
+  color: #065f46;
+}
+.theme-sun {
+  display: none;
+}
+html.dark .theme-sun {
+  display: block;
+}
+html.dark .theme-moon {
+  display: none;
+}
+
+/* Sign-in page: London photo across the whole page, login card on the right and what the
+     website offers on the left (below the card on phones). The dark tint keeps the white words easy to read.
+     Smaller image files load faster: about 0.5 MB on computers, 0.15 MB on phones. */
+#loginPage {
+  /* First layer: slightly darker bottom edge, so the small links stay easy to read */
+  --login-tint:
+    linear-gradient(to top, rgba(8, 20, 38, 0.55), rgba(8, 20, 38, 0) 24%),
+    linear-gradient(to left, rgba(8, 20, 38, 0.3), rgba(8, 20, 38, 0.66) 45%);
+  --login-photo: url('https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1920&q=60');
+  background-color: #0f1f33;
+  background-image: var(--login-tint), var(--login-photo);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  color: #fff;
+}
+html.dark #loginPage {
+  --login-tint:
+    linear-gradient(to top, rgba(2, 6, 23, 0.55), rgba(2, 6, 23, 0) 24%),
+    linear-gradient(to left, rgba(2, 6, 23, 0.38), rgba(2, 6, 23, 0.74) 45%);
+}
+@media (max-width: 1023px) {
+  #loginPage {
+    --login-tint: linear-gradient(to bottom, rgba(8, 20, 38, 0.66), rgba(8, 20, 38, 0.68));
+  }
+  html.dark #loginPage {
+    --login-tint: linear-gradient(to bottom, rgba(2, 6, 23, 0.74), rgba(2, 6, 23, 0.76));
+  }
+}
+@media (max-width: 640px) {
+  #loginPage {
+    --login-photo: url('https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1000&q=65');
+    background-position: 57% center;
+  }
+}
+#loginPage.hidden {
+  display: none;
+} /* stays hidden after sign-in, also on wide screens */
+#authLoading {
+  display: none;
+}
+html.checking #loginPage {
+  display: none;
+}
+html.checking #authLoading {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 14px;
+}
+html.dark.checking #authLoading {
+  background: #0b1220;
+  color: #cbd5e1;
+}
+#authLoading i {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #a7f3d0;
+  border-top-color: #059669;
+  border-radius: 50%;
+  animation: authSpin 0.8s linear infinite;
+}
+@keyframes authSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #authLoading i {
+    animation-duration: 3s;
+  }
+}
+#loginPage h2,
+#loginPage p {
+  text-wrap: balance;
+}
+
+#loginPage .login-card {
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+html.dark #loginPage .login-card {
+  background: #0b1220;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 20px 50px rgba(0, 0, 0, 0.5);
+}
+html.dark #googleLoginButton {
+  background-color: #fff;
+  color: #1e293b;
+  border-color: #fff;
+}
+html.dark #googleLoginButton:hover {
+  background-color: #f1f5f9;
+}
+
+.login-info p {
+  color: #d5dee9;
+}
+.login-info .login-price {
+  color: #6ee7b7;
+}
+.login-info ul li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+/* Mobile responsive layout */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Keep search and main content within the screen */
+main {
+  width: 100%;
+  min-width: 0;
+}
+
+#searchInput {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Improve the layout on mobile phones */
+@media (max-width: 640px) {
+  header > div {
+    gap: 10px;
+  }
+
+  header > div > div {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  main {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  main h2 {
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+
+  #jobList,
+  #savedJobsList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #jobList article {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+.sponsor-tip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: 15rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.6rem;
+  background: #0f172a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+  white-space: normal;
+}
+.sponsor-tip::after {
+  content: '';
+  position: absolute;
+  left: 1rem;
+  bottom: 100%;
+  border: 6px solid transparent;
+  border-bottom-color: #0f172a;
+}
+.sponsor-badge:focus-visible .sponsor-tip,
+.sponsor-badge.tip-open .sponsor-tip {
+  display: block;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sponsor-badge:hover .sponsor-tip {
+    display: block;
+  }
+}
+.sponsor-tip {
+  pointer-events: none;
+}
+article:has(.sponsor-tip) {
+  overflow: visible;
+}
+/* The pay note lines up with the card, not its tag, so it never runs off a phone screen. */
+.low-pay .sponsor-tip::after {
+  display: none;
+}
+/* Job cards: thin green edge all around (computers and tablets) */
+@media (min-width: 640px) {
+  html article.job-card.job-card {
+    border: 1.5px solid #34d399;
+  }
+  html article.job-card.job-card:hover {
+    border-color: #059669;
+  }
+}
+html.dark .sponsor-tip {
+  background: #f8fafc;
+  color: #0f172a;
+}
+html.dark .sponsor-tip::after {
+  border-bottom-color: #f8fafc;
+}
+html.dark .clearance-tag {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.3);
+  color: #e2e8f0;
+}
+html.dark .clearance-tag svg {
+  color: #fbbf24;
+}
+.posted-btn {
+  display: block;
+  width: 100%;
+  min-width: 9.25rem;
+  height: 100%;
+  text-align: left;
+  white-space: nowrap;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath d='M5.3 7.3a1 1 0 011.4 0L10 10.6l3.3-3.3a1 1 0 111.4 1.4l-4 4a1 1 0 01-1.4 0l-4-4a1 1 0 010-1.4z'/%3E%3C/svg%3E")
+    no-repeat right 0.7rem center/16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  padding: 0.65rem 2.1rem 0.65rem 0.9rem;
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+}
+.posted-btn:focus-visible,
+.posted-dd.open .posted-btn {
+  outline: none;
+  box-shadow: 0 0 0 2px #10b981;
+}
+.posted-menu {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+.posted-dd.open .posted-menu {
+  display: block;
+}
+.posted-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  padding: 0.45rem 0.6rem 0.45rem 1.7rem;
+  border-radius: 0.5rem;
+  font-size: 13px;
+  color: #334155;
+}
+.posted-menu button:hover {
+  background: #ecfdf5;
+}
+.posted-menu button[aria-selected='true'] {
+  color: #047857;
+  font-weight: 600;
+  background: #ecfdf5
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23059669'%3E%3Cpath fill-rule='evenodd' d='M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z' clip-rule='evenodd'/%3E%3C/svg%3E")
+    no-repeat 0.5rem center/14px;
+}
+html.dark .posted-btn {
+  background-color: #111c2e;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+html.dark .posted-menu {
+  background: #0f172a;
+  border-color: #334155;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+}
+html.dark .posted-menu button {
+  color: #cbd5e1;
+}
+html.dark .posted-menu button:hover,
+html.dark .posted-menu button[aria-selected='true'] {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+}
