@@ -117,42 +117,40 @@
   html.dark a[href="./ai-cv-studio.html"] .bg-white{background-color:#fff;color:#065f46}
   .theme-sun{display:none}html.dark .theme-sun{display:block}html.dark .theme-moon{display:none}
 
-  /* Sign-in page: login on the left, what the website offers on the right (below it on phones). */
-  #loginPage { background-color: #fff; }
+  /* Sign-in page: London photo across the whole page, login card on the left and what the
+     website offers on the right (below it on phones). The dark tint keeps the white words easy to read.
+     Smaller image files load faster: about 0.5 MB on computers, 0.15 MB on phones. */
+  #loginPage {
+    --login-tint: linear-gradient(to right, rgba(8, 20, 38, 0.50), rgba(8, 20, 38, 0.84) 45%);
+    --login-photo: url("https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1920&q=60");
+    background: #0f1f33 var(--login-tint) center / cover no-repeat;
+    background-image: var(--login-tint), var(--login-photo);
+    color: #fff;
+  }
+  html.dark #loginPage {
+    --login-tint: linear-gradient(to right, rgba(2, 6, 23, 0.66), rgba(2, 6, 23, 0.89) 45%);
+  }
+  @media (max-width: 1023px) {
+    #loginPage { --login-tint: linear-gradient(to bottom, rgba(8, 20, 38, 0.80), rgba(8, 20, 38, 0.86)); }
+    html.dark #loginPage { --login-tint: linear-gradient(to bottom, rgba(2, 6, 23, 0.84), rgba(2, 6, 23, 0.90)); }
+  }
+  @media (max-width: 640px) {
+    #loginPage {
+      --login-photo: url("https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1000&q=65");
+      background-position: 57% center;
+    }
+  }
   #loginPage.hidden { display: none; }   /* stays hidden after sign-in, also on wide screens */
-  html.dark #loginPage { background-color: #0b1220; }
+  #loginPage h2, #loginPage p { text-wrap: balance; }
+
+  #loginPage .login-card { background: #fff; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.30); }
+  html.dark #loginPage .login-card { background: #0b1220; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 20px 50px rgba(0, 0, 0, 0.50); }
   html.dark #googleLoginButton { background-color: #fff; color: #1e293b; border-color: #fff; }
   html.dark #googleLoginButton:hover { background-color: #f1f5f9; }
 
-  /* London skyline behind the right side, with a dark tint so the white words are easy to read.
-     Smaller image files load faster: about 0.5 MB on computers, 0.15 MB on phones. */
-  .login-info {
-    --login-tint: linear-gradient(to bottom, rgba(8, 20, 38, 0.72), rgba(8, 20, 38, 0.86));
-    color: #fff;
-    background-color: #0f1f33;
-    background-image:
-      var(--login-tint),
-      url("https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1920&q=60");
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
-  }
-  html.dark .login-info {
-    --login-tint: linear-gradient(to bottom, rgba(2, 6, 23, 0.84), rgba(2, 6, 23, 0.92));
-  }
-  #loginPage h2, #loginPage p { text-wrap: balance; }
   .login-info p { color: #d5dee9; }
   .login-info .login-price { color: #6ee7b7; }
-  .login-info ul li + li { border-top: 1px solid rgba(255, 255, 255, 0.16); }
-
-  @media (max-width: 640px) {
-    .login-info {
-      background-position: 57% center;
-      background-image:
-        var(--login-tint),
-        url("https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1000&q=65");
-    }
-  }
+  .login-info ul li + li { border-top: 1px solid rgba(255, 255, 255, 0.20); }
     /* Mobile responsive layout */
   *,
   *::before,
@@ -254,7 +252,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
   <!-- Google-only login screen: login on the left, services on the right -->
   <section id="loginPage" class="fixed inset-0 z-[100] flex flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(24rem,5fr)_7fr]">
     <div class="flex shrink-0 flex-col items-center px-6 py-8 text-center lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
-      <div class="my-auto w-full max-w-sm">
+      <div class="login-card my-auto w-full max-w-sm rounded-2xl px-6 py-8">
       <!-- UK flag as an image: the flag emoji shows as the letters "GB" on Windows -->
       <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50">
         <svg viewBox="0 0 60 30" width="44" height="22" role="img" aria-label="UK flag">
@@ -287,14 +285,14 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
       <p class="mt-3 text-xs text-slate-500">Free. We only use your email to sign you in.</p>
       <p id="loginPageMessage" role="status" aria-live="polite" class="mt-3 text-center text-sm"></p>
       </div>
-      <p class="mt-6 max-w-sm text-xs leading-6 text-slate-500">
-          <a class="underline hover:text-emerald-700" href="./about.html">About us</a>&nbsp;·
-          <a class="underline hover:text-emerald-700" href="./pricing.html">Pricing</a>&nbsp;·
-          <a class="underline hover:text-emerald-700" href="./how-we-pick-jobs.html">How we pick jobs</a>&nbsp;·
-          <a class="underline hover:text-emerald-700" href="./privacy-policy.html">Privacy</a>&nbsp;·
-          <a class="underline hover:text-emerald-700" href="./terms-and-conditions.html">Terms</a>&nbsp;·
-          <a class="underline hover:text-emerald-700" href="./refund-policy.html">Refunds</a>&nbsp;·
-          <a class="underline hover:text-emerald-700" href="./contact.html">Contact</a>
+      <p class="mt-6 max-w-sm text-xs leading-6 text-white">
+          <a class="underline hover:text-emerald-200" href="./about.html">About us</a>&nbsp;·
+          <a class="underline hover:text-emerald-200" href="./pricing.html">Pricing</a>&nbsp;·
+          <a class="underline hover:text-emerald-200" href="./how-we-pick-jobs.html">How we pick jobs</a>&nbsp;·
+          <a class="underline hover:text-emerald-200" href="./privacy-policy.html">Privacy</a>&nbsp;·
+          <a class="underline hover:text-emerald-200" href="./terms-and-conditions.html">Terms</a>&nbsp;·
+          <a class="underline hover:text-emerald-200" href="./refund-policy.html">Refunds</a>&nbsp;·
+          <a class="underline hover:text-emerald-200" href="./contact.html">Contact</a>
       </p>
     </div>
 
