@@ -450,17 +450,8 @@ def merge_repeat_jobs():
 # ---------------------------------------------------------------------------
 
 JOB_PAGE_HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<!-- Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-HHZFJVE5LM"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-HHZFJVE5LM');</script>
-<!-- Microsoft Clarity -->
-<script type="text/javascript">
-    (function(c,l,a,r,i,t,y){
-        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", "1009icnskdq");
-</script>
+<!-- Cookie choice; loads the statistics only after Accept -->
+<script src="/consent.js" defer></script>
 <meta name="referrer" content="strict-origin-when-cross-origin"><script>if(top!==self)top.location=self.location;</script><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#059669">"""
 
 JOB_PAGE_TAIL = """<script src="https://cdn.tailwindcss.com"></script><style>body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}</style><link rel="stylesheet" href="../info-dark.css"><script>try{if(localStorage.getItem('ukit_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script></head><body class="min-h-screen bg-slate-50 text-slate-800"><header class="border-b border-slate-200 bg-white"><div class="mx-auto flex max-w-4xl items-center justify-between px-5 py-5"><a href="/" class="text-xl font-extrabold text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a><a href="/" class="text-sm font-semibold text-emerald-700 hover:underline">&#8592; Back to all jobs</a></div></header><main class="mx-auto max-w-4xl px-5 py-10"><article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
