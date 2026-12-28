@@ -510,13 +510,13 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
         </svg>
       </div>
-        <div class="posted-dd relative shrink-0 hidden xl:block"><button type="button" class="posted-btn shadow-sm" aria-haspopup="listbox" aria-expanded="false" aria-label="Posted" onclick="togglePostedMenu(event, this)"><span class="posted-label">Any time</span></button><ul class="posted-menu" role="listbox" aria-label="Posted"><li><button type="button" role="option" data-days="0" aria-selected="true" onclick="pickPosted(event, 0)">Any time</button></li><li><button type="button" role="option" data-days="1" aria-selected="false" onclick="pickPosted(event, 1)">Last 24 hours</button></li><li><button type="button" role="option" data-days="3" aria-selected="false" onclick="pickPosted(event, 3)">Last 3 days</button></li><li><button type="button" role="option" data-days="7" aria-selected="false" onclick="pickPosted(event, 7)">Last 7 days</button></li><li><button type="button" role="option" data-days="14" aria-selected="false" onclick="pickPosted(event, 14)">Last 14 days</button></li></ul></div>
+        <div class="posted-dd relative shrink-0 hidden min-[1080px]:block"><button type="button" class="posted-btn shadow-sm" aria-haspopup="listbox" aria-expanded="false" aria-label="Posted" onclick="togglePostedMenu(event, this)"><span class="posted-label">Any time</span></button><ul class="posted-menu" role="listbox" aria-label="Posted"><li><button type="button" role="option" data-days="0" aria-selected="true" onclick="pickPosted(event, 0)">Any time</button></li><li><button type="button" role="option" data-days="1" aria-selected="false" onclick="pickPosted(event, 1)">Last 24 hours</button></li><li><button type="button" role="option" data-days="3" aria-selected="false" onclick="pickPosted(event, 3)">Last 3 days</button></li><li><button type="button" role="option" data-days="7" aria-selected="false" onclick="pickPosted(event, 7)">Last 7 days</button></li><li><button type="button" role="option" data-days="14" aria-selected="false" onclick="pickPosted(event, 14)">Last 14 days</button></li></ul></div>
       </div>
 
       <!-- Category Filters -->
       <!-- Phone: a tidy drop-down. Wide screens: two neat rows of buttons. -->
       <div id="categories" class="scroll-mt-24"></div>
-      <div class="xl:hidden max-w-xl mx-auto mb-3 text-left">
+      <div class="min-[1080px]:hidden max-w-xl mx-auto mb-3 text-left">
         <label for="roleSelect" class="sr-only">Job role</label>
         <!-- Phone: roles and Posted side by side -->
         <div class="flex gap-2"><div class="relative flex-1">
@@ -542,7 +542,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
         </div><div class="posted-dd relative shrink-0"><button type="button" class="posted-btn shadow-sm" aria-haspopup="listbox" aria-expanded="false" aria-label="Posted" onclick="togglePostedMenu(event, this)"><span class="posted-label">Any time</span></button><ul class="posted-menu" role="listbox" aria-label="Posted"><li><button type="button" role="option" data-days="0" aria-selected="true" onclick="pickPosted(event, 0)">Any time</button></li><li><button type="button" role="option" data-days="1" aria-selected="false" onclick="pickPosted(event, 1)">Last 24 hours</button></li><li><button type="button" role="option" data-days="3" aria-selected="false" onclick="pickPosted(event, 3)">Last 3 days</button></li><li><button type="button" role="option" data-days="7" aria-selected="false" onclick="pickPosted(event, 7)">Last 7 days</button></li><li><button type="button" role="option" data-days="14" aria-selected="false" onclick="pickPosted(event, 14)">Last 14 days</button></li></ul></div></div>
       </div>
 
-      <div class="chip-row hidden xl:flex flex-wrap justify-center gap-1.5 text-xs mb-3 mx-auto max-w-5xl">
+      <div class="chip-row hidden min-[1080px]:flex flex-wrap justify-center gap-1.5 text-xs mb-3 mx-auto max-w-5xl">
 
         <button onclick="applyChipFilter('all', this)" data-chip="all" class="filter-chip shrink-0 whitespace-nowrap active-chip px-3 py-1.5 rounded-full border border-emerald-600 bg-emerald-600 text-white font-medium transition">
           All Roles
