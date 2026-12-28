@@ -1,7 +1,10 @@
 import csv
+import html
 import io
+import json
 import os
 import re
+import shutil
 import time
 from datetime import datetime, timedelta, timezone
 import requests
@@ -437,6 +440,171 @@ def merge_repeat_jobs():
         supabase.table("jobs").delete().in_("id", to_delete[i:i + 200]).execute()
 
     print(f"Merged {merged} repeated jobs (removed {len(to_delete)} extra copies).")
+
+
+# ---------------------------------------------------------------------------
+# Static job pages (one HTML page per job, so Google can index and show
+# individual jobs, not just the homepage). Rebuilt from scratch every run:
+# the job/ folder always mirrors exactly the jobs currently on the site, so
+# a job that is removed loses its page automatically.
+# ---------------------------------------------------------------------------
+
+JOB_PAGE_HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HHZFJVE5LM"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-HHZFJVE5LM');</script>
+<!-- Microsoft Clarity -->
+<script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "1009icnskdq");
+</script>
+<meta name="referrer" content="strict-origin-when-cross-origin"><script>if(top!==self)top.location=self.location;</script><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#059669">"""
+
+JOB_PAGE_TAIL = """<script src="https://cdn.tailwindcss.com"></script><style>body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}</style><link rel="stylesheet" href="../info-dark.css"><script>try{if(localStorage.getItem('ukit_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script></head><body class="min-h-screen bg-slate-50 text-slate-800"><header class="border-b border-slate-200 bg-white"><div class="mx-auto flex max-w-4xl items-center justify-between px-5 py-5"><a href="/" class="text-xl font-extrabold text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a><a href="/" class="text-sm font-semibold text-emerald-700 hover:underline">&#8592; Back to all jobs</a></div></header><main class="mx-auto max-w-4xl px-5 py-10"><article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+{body}
+</article></main><footer class="mt-8 border-t border-slate-200 bg-white px-5 py-6 text-center text-xs text-slate-500">&copy; <span id="year">2026</span> UK IT Jobs. All rights reserved. <script>document.getElementById('year').textContent=new Date().getFullYear()</script></footer></body></html>"""
+
+
+def _job_page_filename(job_id):
+    return f"{job_id}.html"
+
+
+def _schema_safe_json(data):
+    """JSON for a <script> tag: never let a '</' in the data close the tag early."""
+    return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+
+def generate_job_pages():
+    """Write one static HTML page per live job, each with Google's JobPosting
+    markup, so individual jobs can be found and indexed directly (not just
+    through the homepage's JavaScript-loaded list)."""
+    jobs = []
+    start = 0
+    while True:
+        rows = (
+            supabase.table("jobs")
+            .select("id,title,company,location,job_description,apply_url,created_at")
+            .order("id")
+            .range(start, start + 999)
+            .execute()
+            .data
+            or []
+        )
+        jobs.extend(rows)
+        if len(rows) < 1000:
+            break
+        start += 1000
+
+    job_dir = "job"
+    if os.path.isdir(job_dir):
+        shutil.rmtree(job_dir)
+    os.makedirs(job_dir, exist_ok=True)
+
+    sitemap_urls = []
+
+    for job in jobs:
+        job_id = job.get("id")
+        if not job_id or not job.get("title") or not job.get("apply_url"):
+            continue
+
+        title = job["title"]
+        company = job.get("company") or "Confidential"
+        locations = split_locations(job.get("location") or "United Kingdom")
+        description_text = job.get("job_description") or ""
+        apply_url = job["apply_url"]
+        page_url = f"https://ukitjobs.co.uk/job/{_job_page_filename(job_id)}"
+
+        posted_at = parse_time(job.get("created_at")) or datetime.now(timezone.utc)
+        posted_iso = posted_at.strftime("%Y-%m-%d")
+        valid_through_iso = (posted_at + timedelta(days=30)).strftime("%Y-%m-%d")
+
+        page_title = f"{html.escape(title)} at {html.escape(company)} | UK IT Jobs"
+        location_display = " / ".join(locations)
+        description_html = "".join(
+            f"<p>{html.escape(p)}</p>" for p in description_text.split("\n") if p.strip()
+        ) or f"<p>{html.escape(title)} at {html.escape(company)}.</p>"
+        meta_description = html.escape(
+            f"{title} at {company} ({location_display}). UK visa sponsor job, from UK IT Jobs."[:160]
+        )
+
+        schema = {
+            "@context": "https://schema.org/",
+            "@type": "JobPosting",
+            "title": title,
+            "description": "".join(f"<p>{html.escape(p)}</p>" for p in description_text.split("\n") if p.strip()) or title,
+            "identifier": {
+                "@type": "PropertyValue",
+                "name": "UK IT Jobs",
+                "value": str(job_id),
+            },
+            "datePosted": posted_iso,
+            "validThrough": f"{valid_through_iso}T00:00:00Z",
+            "employmentType": "FULL_TIME",
+            "hiringOrganization": {
+                "@type": "Organization",
+                "name": company,
+            },
+            "jobLocation": [
+                {
+                    "@type": "Place",
+                    "address": {
+                        "@type": "PostalAddress",
+                        "addressLocality": loc,
+                        "addressCountry": "GB",
+                    },
+                }
+                for loc in locations
+            ],
+            "directApply": False,
+        }
+
+        head = (
+            JOB_PAGE_HEAD
+            + f"<title>{page_title}</title>"
+            + f'<meta name="description" content="{meta_description}">'
+            + f'<link rel="canonical" href="{page_url}">'
+            + f'<meta property="og:site_name" content="UK IT Jobs">'
+            + f'<meta property="og:type" content="website">'
+            + f'<meta property="og:url" content="{page_url}">'
+            + f'<meta property="og:title" content="{page_title}">'
+            + f'<meta property="og:description" content="{meta_description}">'
+            + f'<meta property="og:locale" content="en_GB">'
+            + f'<meta name="twitter:card" content="summary">'
+            + f'<meta name="twitter:title" content="{page_title}">'
+            + f'<meta name="twitter:description" content="{meta_description}">'
+            + f'<script type="application/ld+json">{_schema_safe_json(schema)}</script>'
+        )
+
+        body = f"""<p class="text-xs font-bold uppercase tracking-widest text-emerald-700">{html.escape(location_display)} &middot; Licensed visa sponsor</p>
+<h1 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{html.escape(title)}</h1>
+<p class="mt-1 text-base font-semibold text-slate-600">{html.escape(company)}</p>
+<a href="{html.escape(apply_url)}" rel="nofollow sponsored noopener" target="_blank" class="mt-6 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700">Apply on employer's site &#8594;</a>
+<div class="mt-8 space-y-3 text-sm leading-7 text-slate-600">{description_html}</div>
+<p class="mt-8 text-xs text-slate-400">This job is listed from a company on the UK Home Office register of licensed Skilled Worker sponsors. UK IT Jobs is not the employer; you apply on the employer's or job board's own page. See <a class="font-semibold text-emerald-700 underline" href="/how-we-pick-jobs.html">how we pick jobs</a>.</p>"""
+
+        page_html = head + JOB_PAGE_TAIL.replace("{body}", body)
+
+        with open(os.path.join(job_dir, _job_page_filename(job_id)), "w", encoding="utf-8") as f:
+            f.write(page_html)
+
+        sitemap_urls.append((page_url, posted_at.strftime("%Y-%m-%d")))
+
+    sitemap_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(
+            f"<url><loc>{loc}</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq></url>\n"
+            for loc, lastmod in sitemap_urls
+        )
+        + "</urlset>\n"
+    )
+    with open("sitemap-jobs.xml", "w", encoding="utf-8") as f:
+        f.write(sitemap_xml)
+
+    print(f"Generated {len(sitemap_urls)} static job pages.")
 
 
 # ---------------------------------------------------------------------------
@@ -897,6 +1065,12 @@ def sync_high_volume_it_jobs():
         merge_repeat_jobs()
     except Exception as e:
         print(f"Repeat-job merge skipped: {e}")
+
+    # One static, indexable page per job (SEO: lets Google show jobs directly)
+    try:
+        generate_job_pages()
+    except Exception as e:
+        print(f"Job page generation skipped: {e}")
 
     # Send matching job alerts
     send_job_alerts()
