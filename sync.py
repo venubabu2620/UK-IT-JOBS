@@ -468,6 +468,28 @@ def _schema_safe_json(data):
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 
 
+def employment_type(title, description):
+    """Google's employmentType, only when the advert says it. Returns None when it does not."""
+    found = []
+    if re.search(r"\b(intern|internship|placement)\b", title, re.I):
+        found.append("INTERN")
+    elif re.search(r"\bIR35\b|\bcontractor\b", title, re.I):
+        found.append("CONTRACTOR")
+    elif re.search(
+        r"\bFTC\b|\bfix(?:ed)?[ -]term\b|\btemporary\b|\bsecondment\b|\bmaternity cover\b|\binterim\b"
+        r"|\d+ ?-?months?\b|\bcontract$|- contract\b|\(contract\)", title, re.I
+    ) or re.search(
+        r"\b(?:contract|employment|job)(?: type)?\s*[:\-]\s*(?:\d+[ -]?months?,? )?(?:fixed[ -]term|FTC\b|temporary)",
+        description, re.I
+    ):
+        found.append("TEMPORARY")
+    if re.search(r"\b(?:hours|pattern|permanent|type)\W+part[ -]time\b", description, re.I):
+        found.append("PART_TIME")
+    elif re.search(r"\bfull[ -]time\b", description, re.I) and not re.search(r"\bpart[ -]time\b", description, re.I):
+        found.append("FULL_TIME")
+    return found or None
+
+
 def generate_job_pages():
     """Write one static HTML page per live job, each with Google's JobPosting
     markup, so individual jobs can be found and indexed directly (not just
@@ -501,11 +523,14 @@ def generate_job_pages():
         if not job_id or not job.get("title") or not job.get("apply_url"):
             continue
 
-        title = job["title"]
-        company = job.get("company") or "Confidential"
-        locations = split_locations(job.get("location") or "United Kingdom")
-        description_text = job.get("job_description") or ""
+        # Some adverts arrive with codes such as &amp; already in the text; turn them into normal signs first.
+        title = html.unescape(job["title"])
+        company = html.unescape(job.get("company") or "Confidential")
+        locations = split_locations(html.unescape(job.get("location") or "United Kingdom"))
+        description_text = html.unescape(job.get("job_description") or "")
         apply_url = job["apply_url"]
+        on_adzuna = re.match(r"https?://(?:[\w-]+\.)*adzuna\.", apply_url, re.I)
+        apply_label = "Apply on Adzuna" if on_adzuna else "Apply now"
         page_url = f"https://ukitjobs.co.uk/job/{_job_page_filename(job_id)}"
 
         posted_at = parse_time(job.get("created_at")) or datetime.now(timezone.utc)
@@ -533,7 +558,6 @@ def generate_job_pages():
             },
             "datePosted": posted_iso,
             "validThrough": f"{valid_through_iso}T00:00:00Z",
-            "employmentType": "FULL_TIME",
             "hiringOrganization": {
                 "@type": "Organization",
                 "name": company,
@@ -551,6 +575,9 @@ def generate_job_pages():
             ],
             "directApply": False,
         }
+        job_type = employment_type(title, description_text)
+        if job_type:
+            schema["employmentType"] = job_type
 
         head = (
             JOB_PAGE_HEAD
@@ -572,7 +599,7 @@ def generate_job_pages():
         body = f"""<p class="text-xs font-bold uppercase tracking-widest text-emerald-700">{html.escape(location_display)} &middot; Licensed visa sponsor</p>
 <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{html.escape(title)}</h1>
 <p class="mt-1 text-base font-semibold text-slate-600">{html.escape(company)}</p>
-<a href="{html.escape(apply_url)}" rel="nofollow sponsored noopener" target="_blank" class="mt-6 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700">Apply on employer's site &#8594;</a>
+<a href="{html.escape(apply_url)}" rel="nofollow sponsored noopener" target="_blank" class="mt-6 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700">{apply_label} &#8594;</a>
 <div class="mt-8 space-y-3 text-sm leading-7 text-slate-600">{description_html}</div>
 <p class="mt-8 text-xs text-slate-400">This job is listed from a company on the UK Home Office register of licensed Skilled Worker sponsors. UK IT Jobs is not the employer; you apply on the employer's or job board's own page. See <a class="font-semibold text-emerald-700 underline" href="/how-we-pick-jobs.html">how we pick jobs</a>.</p>"""
 
