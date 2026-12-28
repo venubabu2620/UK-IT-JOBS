@@ -54,7 +54,7 @@
     box.id = 'cookieChoice';
     box.setAttribute('aria-label', 'Cookie choice');
     box.innerHTML = `<style>
-      #cookieChoice{position:fixed;z-index:2147483000;left:12px;right:12px;bottom:12px;max-width:420px;box-sizing:border-box;padding:16px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;color:#334155;box-shadow:0 12px 32px rgba(15,23,42,.22);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+      #cookieChoice{position:fixed;z-index:2147483000;right:12px;bottom:12px;width:calc(100% - 24px);max-width:420px;box-sizing:border-box;padding:16px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;color:#334155;box-shadow:0 12px 32px rgba(15,23,42,.22);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
       #cookieChoice b{color:#0f172a}
       #cookieChoice p{margin:4px 0 12px}
       #cookieChoice a{color:#047857;text-decoration:underline}
