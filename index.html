@@ -1044,7 +1044,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
                 ${escapeHtml(job.title)}
               </h3>
               <button
-                onclick="removeSavedJob(event, '${escapeJs(job.key)}')"
+                data-key="${escapeHtml(job.key)}" onclick="removeSavedJob(event, this.dataset.key)"
                 class="text-amber-600 hover:text-red-600 text-lg shrink-0"
                 title="Remove saved job"
               >♥</button>
@@ -1065,7 +1065,7 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
 
           <div class="flex gap-2">
             <button
-              onclick="removeSavedJob(event, '${escapeJs(job.key)}')"
+              data-key="${escapeHtml(job.key)}" onclick="removeSavedJob(event, this.dataset.key)"
               class="flex-1 py-2 bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium rounded-lg border border-slate-200 transition"
             >
               Remove
@@ -1100,14 +1100,6 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
     }
-
-    function escapeJs(value) {
-      return String(value ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/\n/g, '\\n')
-        .replace(/\r/g, '\\r');
-    }
 // Defence / government employers whose IT jobs usually need UK security clearance.
 const CLEARANCE_COMPANIES = /\b(BAE Systems|Thales|Leonardo|Leidos|QinetiQ|MBDA|Babcock|Raytheon|Lockheed|Northrop|General Dynamics|Roke|Chemring|AWE)\b/i;
 // Lowest yearly pay for a Skilled Worker visa in most cases (gov.uk/skilled-worker-visa,
@@ -1141,6 +1133,12 @@ function placeLabel(location, fallback = 'United Kingdom') {
   const places = jobPlaces(location);
   if (!places.length) return fallback;
   return places.length > 1 ? `${places[0]} +${places.length - 1} more` : places[0];
+}
+// Finds the job by the id on its card. Advert text must never be put inside an onclick.
+function shareJobCard(button) {
+  const id = button.closest('article[data-job-id]').dataset.jobId;
+  const job = [...allJobs, sharedJobShown].find(item => item && String(item.id) === id);
+  if (job) shareJob(job);
 }
 function shareJob(job) {
   const title = job.title || 'UK IT Job';
@@ -1396,8 +1394,8 @@ const whatsappUrl =
                 <button type="button" data-job-details class="shrink-0 rounded-xl border border-emerald-600 bg-white px-2.5 py-2.5 text-sm font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">Details</button>
                 <a href="${escapeHtml(applyUrl)}" data-apply-job="${escapeHtml(job.id || '')}" target="_blank" rel="noopener noreferrer" class="block flex-1 whitespace-nowrap rounded-xl bg-emerald-600 px-2 py-2.5 text-center text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">Apply <span aria-hidden="true">→</span></a>
                 <div class="flex items-center gap-2">
-                  <button type="button" onclick="toggleSaveJob(event, '${escapeJs(saveUrl)}')" aria-label="${saved ? 'Saved job' : 'Save job'}" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 ${saved ? 'text-amber-600' : 'text-slate-500 hover:bg-amber-50 hover:text-amber-700'}"><svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.3-8.7C1.2 8.2 3 4.8 6.3 4.8c2 0 3.6 1.1 4.6 2.7h2.2c1-1.6 2.6-2.7 4.6-2.7 3.3 0 5.1 3.4 3.6 6.5C19 15.6 12 20 12 20z"/></svg></button>
-                  <button type="button" onclick='shareJob(${JSON.stringify(job).replace(/'/g, "&#39;")})' aria-label="Share job" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700" title="Share job"><svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+                  <button type="button" data-apply-url="${escapeHtml(saveUrl)}" onclick="toggleSaveJob(event, this.dataset.applyUrl)" aria-label="${saved ? 'Saved job' : 'Save job'}" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 ${saved ? 'text-amber-600' : 'text-slate-500 hover:bg-amber-50 hover:text-amber-700'}"><svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.3-8.7C1.2 8.2 3 4.8 6.3 4.8c2 0 3.6 1.1 4.6 2.7h2.2c1-1.6 2.6-2.7 4.6-2.7 3.3 0 5.1 3.4 3.6 6.5C19 15.6 12 20 12 20z"/></svg></button>
+                  <button type="button" onclick="shareJobCard(this)" aria-label="Share job" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700" title="Share job"><svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
                 </div>
               </div>
             </div>
