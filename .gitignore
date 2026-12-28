@@ -1,0 +1,7 @@
+# Python build artifacts
+__pycache__/
+*.pyc
+
+# Local env files (never commit real secrets)
+.env
+.env.*
