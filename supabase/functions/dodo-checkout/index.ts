@@ -14,7 +14,7 @@ const TEMPLATE_WORDING = "Send my file now. I agree: no refunds, and I lose my 1
 const TEMPLATES = ["software-engineer", "cloud-devops", "data-analyst", "cyber-security", "it-support"];
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://ukitjobs.co.uk",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
