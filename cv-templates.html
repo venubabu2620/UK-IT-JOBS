@@ -112,6 +112,7 @@ function closeModal(){$('modal').classList.add('hidden');$('modal').classList.re
 $('mClose').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 async function fnError(error,data){let msg=data?.error;if(error){try{msg=(await error.context.json()).error;}catch(_){}}return msg;}
 async function buy(id){
+  if(!currentUser){location.href='./index.html';return;}
   const btn=$('payBtn'),box=$('agreeBox'),msg=$('payMsg');
   if(!box.checked)return;
   msg.classList.add('hidden');btn.disabled=box.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
@@ -150,9 +151,12 @@ async function afterCheckout(){
 function showAccount(user){$('userLabel').textContent=user.email||'Signed in';$('userAvatar').textContent=(user.email||'A').slice(0,1).toUpperCase();}
 document.addEventListener('click',e=>{if(!$('accountMenu').contains(e.target))$('accountMenu').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('accountMenu').open=false;});
-async function requireSession(){const {data}=await sb.auth.getSession();if(!data.session){location.replace('./index.html');return false;}currentUser=data.session.user;showAccount(currentUser);return true;}
-sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)location.replace('./index.html');});
-$('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.replace('./index.html');};
+// A visitor who is not signed in still sees this page (so Google can index it);
+// signing in is only required to actually buy or download a template.
+function showGuest(){$('userLabel').textContent='Not signed in';$('userAvatar').textContent='?';$('signOutBtn').textContent='Sign in';}
+async function requireSession(){const {data}=await sb.auth.getSession();if(!data.session){showGuest();return false;}currentUser=data.session.user;showAccount(currentUser);return true;}
+sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.replace('./index.html');else if(session){currentUser=session.user;showAccount(currentUser);}});
+$('signOutBtn').onclick=async()=>{if(!currentUser){location.href='./index.html';return;}await sb.auth.signOut();location.replace('./index.html');};
 render();
 requireSession().then(ok=>{if(ok)loadOwned().then(afterCheckout);});
 </script>
