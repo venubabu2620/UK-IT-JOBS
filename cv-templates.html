@@ -150,10 +150,8 @@ async function afterCheckout(){
 function showAccount(user){$('userLabel').textContent=user.email||'Signed in';$('userAvatar').textContent=(user.email||'A').slice(0,1).toUpperCase();}
 document.addEventListener('click',e=>{if(!$('accountMenu').contains(e.target))$('accountMenu').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('accountMenu').open=false;});
-// Signed out: the homepage brings the visitor back here after sign-in.
-function rememberPage(){try{sessionStorage.setItem('ukit_after_login','cv-templates.html');}catch(e){}}
-async function requireSession(){const {data}=await sb.auth.getSession();if(!data.session){rememberPage();location.replace('./index.html');return false;}currentUser=data.session.user;showAccount(currentUser);return true;}
-sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session){if(event!=='SIGNED_OUT')rememberPage();location.replace('./index.html');}});
+async function requireSession(){const {data}=await sb.auth.getSession();if(!data.session){location.replace('./index.html');return false;}currentUser=data.session.user;showAccount(currentUser);return true;}
+sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)location.replace('./index.html');});
 $('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.replace('./index.html');};
 render();
 requireSession().then(ok=>{if(ok)loadOwned().then(afterCheckout);});

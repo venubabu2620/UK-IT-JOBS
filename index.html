@@ -1687,12 +1687,6 @@ setupDropdownBehaviour();
       if (user && user.id === shownForUser) return;   // same person came back to the tab: leave the page as it is
       shownForUser = user ? user.id : null;
       if (user) {
-        // Came from a CV page while signed out: go back to that page.
-        try {
-          const page = sessionStorage.getItem('ukit_after_login');
-          sessionStorage.removeItem('ukit_after_login');
-          if (['ai-cv-studio.html', 'cv-templates.html'].includes(page)) { window.location.replace('./' + page); return; }
-        } catch (e) {}
         loginPage.classList.add('hidden');
         appContent.classList.remove('hidden');
         const displayName = user.email ? user.email.split('@')[0] : 'Account';
