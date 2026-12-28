@@ -1,0 +1,33 @@
+name: Tests
+
+# Runs on every pull request, so a mistake shows as a red cross before it goes live.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ['job/**', 'sitemap-jobs.xml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - name: Job update rules
+        run: python -m unittest discover tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pages and buttons
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm test
