@@ -65,12 +65,19 @@
       html.dark #cookieChoice{background:#111c2e;border-color:#334155;color:#cbd5e1}
       html.dark #cookieChoice b{color:#f1f5f9}
       html.dark #cookieChoice a{color:#34d399}
+      /* Room under the page, so the box never hides the last links. Goes away with the box. */
+      body{padding-bottom:var(--cookie-room)}
+      @media (max-width:1023.98px){#loginPage{padding-bottom:var(--cookie-room)}}
+      @media (min-width:1024px){#loginPage>div:first-child{padding-bottom:var(--cookie-room)}}
     </style>
     <b>Can we use statistics cookies?</b>
     <p>Google Analytics and Microsoft Clarity show us how the site is used, including recordings of visits. <a href="/cookies-policy.html">Cookies Policy</a></p>
     <div><button type="button" data-choice="no">Reject</button><button type="button" data-choice="yes">Accept</button></div>`;
     box.addEventListener('click', e => { const v = e.target.dataset?.choice; if (v) choose(v); });
     document.body.append(box);
+    const makeRoom = () => document.documentElement.style.setProperty('--cookie-room', box.offsetHeight + 28 + 'px');
+    makeRoom();
+    if (window.ResizeObserver) new ResizeObserver(makeRoom).observe(box); // the text wraps when the screen turns
   }
 
   function ready() {
