@@ -572,12 +572,12 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
       <!-- Phone: a tidy drop-down. Wide screens: two neat rows of buttons. -->
       <div id="categories" class="scroll-mt-24"></div>
       <div class="min-[1080px]:hidden max-w-xl mx-auto mb-3 text-left">
-        <label for="roleSelect" class="sr-only">Job role</label>
+        <label for="roleSelect" class="sr-only">Job title</label>
         <!-- Phone: roles and Posted side by side -->
         <div class="flex gap-2"><div class="relative flex-1">
           <select id="roleSelect" onchange="applyChipFilter(this.value, document.querySelector(`.filter-chip[data-chip='${this.value}']`))"
             class="w-full appearance-none rounded-xl border border-slate-300 bg-white pl-4 pr-10 py-2.5 text-sm font-medium text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          <option value="all">All roles</option>
+          <option value="all">Job title: All</option>
           <option value="remote">Remote</option>
           <option value="developer">Software / Dev</option>
           <option value="devops">Cloud / DevOps</option>
