@@ -56,6 +56,7 @@
   <section id="planBar" class="mx-auto mt-6 hidden max-w-3xl rounded-2xl border bg-white p-4 shadow-sm" aria-live="polite">
     <div id="planFree" class="hidden flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div class="flex-1"><p class="text-sm font-bold"><span id="checksLeft">3</span> of 3 free CV checks left</p><div class="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200"><div id="checksBar" class="h-full rounded-full bg-emerald-600" style="width:100%"></div></div></div><button type="button" class="get-pro-btn rounded-xl border border-emerald-700 px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Go Pro · £5.99/month</button></div>
     <div id="planPro" class="hidden flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><p class="text-sm"><span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">⭐ PRO</span> <b class="ml-1">Unlimited AI CV checks</b> <span id="proUntil" class="text-slate-500"></span></p><button type="button" id="managePlanBtn" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">Manage plan</button></div>
+    <p id="failedPlan" class="mt-2 hidden text-sm text-red-600">Your Pro plan has stopped. <button type="button" id="failedPlanBtn" class="font-semibold underline">Manage plan</button></p>
     <p id="planMsg" class="mt-2 hidden text-sm text-red-600 sm:text-right" role="alert"></p>
   </section>
   <section class="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -75,13 +76,13 @@
     </div>
     <div class="rounded-2xl border bg-white p-5 shadow-sm sm:p-6"><div class="flex items-center justify-between"><div><h2 class="text-lg font-bold">2. Your results</h2><p class="mt-1 text-sm text-slate-500">Your analysis and recommendations will appear here.</p></div><span class="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-500">AI review</span></div>
       <div id="emptyState" class="mt-8 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center"><div class="text-4xl">📈</div><p class="mt-3 font-semibold">Ready when you are</p><p class="mt-1 text-sm text-slate-500">Upload your CV, add a job description and run an analysis.</p></div>
-      <div id="paywall" class="mt-6 hidden rounded-2xl border-2 border-emerald-700 bg-emerald-50 p-5"><p class="font-bold">You've used your 3 free CV checks</p><p class="mt-2 text-4xl font-extrabold text-emerald-800">£5.99 <span class="text-base font-normal text-slate-500">per month</span></p><ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700"><li>Unlimited AI CV checks</li><li>CV optimiser, missing keywords and CV generator</li><li>Cancel any time</li></ul><button type="button" class="get-pro-btn mt-4 w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:opacity-50">Get AI CV Studio Pro</button><p class="mt-2 text-center text-xs text-slate-500">Secure card payment by Stripe. We never see your card details.</p></div>
+      <div id="paywall" class="mt-6 hidden rounded-2xl border-2 border-emerald-700 bg-emerald-50 p-5"><p class="font-bold">You've used your 3 free CV checks</p><p class="mt-2 text-4xl font-extrabold text-emerald-800">£5.99 <span class="text-base font-normal text-slate-500">per month</span></p><ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700"><li>Unlimited AI CV checks</li><li>CV optimiser, missing keywords and CV generator</li><li>Cancel any time</li></ul><button type="button" class="get-pro-btn mt-4 w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:opacity-50">Get AI CV Studio Pro</button><p class="mt-2 text-center text-xs text-slate-500">Secure card payment by Dodo Payments. We never see your card details.</p></div>
       <div id="results" class="mt-6 hidden space-y-5"></div>
     </div>
   </section>
   <p class="mx-auto mt-7 max-w-4xl text-center text-xs leading-5 text-slate-400">AI suggestions are guidance, not a hiring guarantee. Always check the final CV carefully. The tool must not add skills, qualifications or experience you do not have. Do not upload sensitive information you do not want processed.</p>
 </main>
-<dialog id="proDialog" aria-labelledby="proTitle" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border bg-white p-0 text-slate-800 shadow-2xl"><div class="p-5"><div class="flex items-start justify-between gap-3"><h2 id="proTitle" class="text-lg font-bold">AI CV Studio Pro</h2><button type="button" id="proClose" class="-mt-1 rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><p class="mt-1 text-3xl font-extrabold text-emerald-800">£5.99 <span class="text-base font-normal text-slate-500">per month</span></p><p class="mb-4 mt-2 text-sm text-slate-600">Unlimited AI CV checks. Renews every month until you cancel. Cancel any time.</p><label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-left text-xs leading-4 text-slate-700"><input type="checkbox" id="agreeBox" class="h-4 w-4 shrink-0 accent-emerald-700"><span>Start Pro now. I agree: <b>no refunds</b>, except by UK law. <a href="./terms-and-conditions.html" target="_blank" rel="noopener" class="font-semibold text-emerald-700 underline">Terms</a></span></label><button type="button" id="payBtn" disabled class="mt-3 w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">Pay £5.99 a month</button><p id="payMsg" class="mt-2 hidden text-center text-sm text-red-600" role="alert"></p><p class="mt-2 text-center text-xs text-slate-500">Secured by Stripe.</p></div></dialog>
+<dialog id="proDialog" aria-labelledby="proTitle" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border bg-white p-0 text-slate-800 shadow-2xl"><div class="p-5"><div class="flex items-start justify-between gap-3"><h2 id="proTitle" class="text-lg font-bold">AI CV Studio Pro</h2><button type="button" id="proClose" class="-mt-1 rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><p class="mt-1 text-3xl font-extrabold text-emerald-800">£5.99 <span class="text-base font-normal text-slate-500">per month</span></p><p class="mb-4 mt-2 text-sm text-slate-600">Unlimited AI CV checks. Renews every month until you cancel. Cancel any time.</p><label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-left text-xs leading-4 text-slate-700"><input type="checkbox" id="agreeBox" class="h-4 w-4 shrink-0 accent-emerald-700"><span>Start Pro now. I agree: <b>no refunds</b>, except by UK law. <a href="./terms-and-conditions.html" target="_blank" rel="noopener" class="font-semibold text-emerald-700 underline">Terms</a></span></label><button type="button" id="payBtn" disabled class="mt-3 w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">Pay £5.99 a month</button><p id="payMsg" class="mt-2 hidden text-center text-sm text-red-600" role="alert"></p><p class="mt-2 text-center text-xs text-slate-500">Secured by Dodo Payments.</p></div></dialog>
 <script>
 const SUPABASE_URL='https://mjmbpjulosdywzperdhe.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_voOWFppdSdr1LJPcelmGSQ_74FqLmKK';
@@ -249,7 +250,7 @@ async function downloadWord(btn,name,blocks){
 }
 $('runBtn').addEventListener('click',async()=>{const action=activeTab;const cvText=$('cvText').value.trim();const jobDescription=$('jobDescription').value.trim();if(!cvText){setStatus('Please upload your CV or paste your CV text.',true);return;}if(!jobDescription){setStatus('Please paste the job description so the CV can be assessed against the role.',true);return;}if(cvText.length>30000||jobDescription.length>20000){setStatus('CV or job description is longer than the supported limit.',true);return;}if(outOfChecks()){showPaywall();return;}$('paywall').classList.add('hidden');const btn=$('runBtn');btn.disabled=true;btn.textContent='Working...';setStatus('AI is processing your request. This may take a few moments.');try{const {data,error}=await supabaseClient.functions.invoke(FUNCTION_NAME,{body:{cvText,jobDescription,action,jobNeeds:savedNeeds(jobDescription)}});if(error){let msg='';try{msg=(await error.context.json()).error;}catch(_){}throw new Error(msg||'Something went wrong. Please try again.');} if(data?.code==='LIMIT_REACHED'){plan.used=FREE_LIMIT;applyPlan();showPaywall();return;} if(!data?.success)throw new Error(data?.error||'Analysis failed. Please try again.');const result=data.analysis||data.result||{};const successMessages={analyse:'ATS analysis complete.',optimise:result.optimised_cv?'CV optimisation complete. Review your updated CV below.':'The analysis completed, but no optimised CV was returned. Please check the deployed Edge Function code.',keywords:'Keyword analysis complete. Review the matched and missing keywords below.',generate:result.generated_cv?'Your ATS-friendly CV has been generated. Review it below.':'The request completed, but no generated CV was returned. Please check the deployed Edge Function code.'};setStatus(successMessages[action]||'Processing complete.',!((action==='optimise'&&result.optimised_cv)||(action==='generate'&&result.generated_cv)||action==='analyse'||action==='keywords'));saveNeeds(jobDescription,result.job_needs);renderResults(result,action);loadPlan();}catch(err){console.error(err);setStatus(err.message||'Something went wrong. Please try again.',true);loadPlan();}finally{btn.disabled=false;const labels={analyse:'Analyse my CV',optimise:'Optimise my CV',keywords:'Find missing keywords',generate:'Generate ATS-friendly CV'};btn.textContent=labels[activeTab];}});
 // ---- AI CV Studio Pro: free checks + £5.99/month plan ----
-const FREE_LIMIT=3; let plan={used:0,isPro:false,until:null};
+const FREE_LIMIT=3; let plan={used:0,isPro:false,until:null,cancelling:false,stopped:false};
 function applyPlan(){
   $('planBar').classList.remove('hidden');
   $('planFree').classList.toggle('hidden',plan.isPro);$('planFree').classList.toggle('flex',!plan.isPro);
@@ -257,20 +258,23 @@ function applyPlan(){
   const left=Math.max(0,FREE_LIMIT-plan.used);
   $('checksLeft').textContent=left;$('checksBar').style.width=(left/FREE_LIMIT*100)+'%';
   $('checksBar').className='h-full rounded-full '+(left===0?'bg-red-500':'bg-emerald-600');
-  $('proUntil').textContent=plan.until?'· renews '+new Date(plan.until).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+  $('failedPlan').classList.toggle('hidden',!plan.stopped);
+  $('proUntil').textContent=plan.until?(plan.cancelling?'· ends ':'· renews ')+new Date(plan.until).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
 }
 async function loadPlan(){
   if(!currentUser)return;
-  const {data,error}=await supabaseClient.from('cv_plans').select('free_checks_used,pro_status,pro_until').eq('user_id',currentUser.id).maybeSingle();
+  const {data,error}=await supabaseClient.from('cv_plans').select('free_checks_used,pro_status,pro_until,pro_cancelling').eq('user_id',currentUser.id).maybeSingle();
   if(error){console.warn('Plan status unavailable',error);return;}
-  plan={used:data?.free_checks_used||0,isPro:!!data&&['active','trialing'].includes(data.pro_status)&&!!data.pro_until&&new Date(data.pro_until)>new Date(),until:data?.pro_until||null};
+  // One spare day while Dodo takes the renewal (same rule as use_cv_check).
+  const spare=data?.pro_cancelling?0:864e5;
+  plan={used:data?.free_checks_used||0,isPro:!!data&&['active','trialing'].includes(data.pro_status)&&!!data.pro_until&&new Date(data.pro_until).getTime()+spare>Date.now(),until:data?.pro_until||null,cancelling:!!data?.pro_cancelling,stopped:['on_hold','past_due','paused'].includes(data?.pro_status)};
   applyPlan();
 }
 function outOfChecks(){return !plan.isPro&&plan.used>=FREE_LIMIT;}
 function showPaywall(){$('emptyState').classList.add('hidden');$('results').classList.add('hidden');$('paywall').classList.remove('hidden');setStatus("You've used your 3 free checks. Go Pro for unlimited checks.",true);}
 // Show payment errors right under the button that was pressed.
 function setPayError(btn,message){const el=$(btn.id==='payBtn'?'payMsg':'planMsg');el.textContent=message;el.classList.toggle('hidden',!message);}
-async function openStripe(fn,btn,body={}){
+async function openCheckout(fn,btn,body={}){
   setPayError(btn,'');
   btn.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
   try{const {data,error}=await supabaseClient.functions.invoke(fn,{body});let msg=data?.error;
@@ -283,15 +287,16 @@ async function openStripe(fn,btn,body={}){
 const agreeBox=$('agreeBox'),payBtn=$('payBtn');
 document.querySelectorAll('.get-pro-btn').forEach(b=>b.addEventListener('click',()=>{agreeBox.checked=false;payBtn.disabled=true;setPayError(payBtn,'');$('proDialog').showModal();}));
 agreeBox.addEventListener('change',()=>{payBtn.disabled=!agreeBox.checked;});
-payBtn.addEventListener('click',()=>{if(agreeBox.checked)openStripe('create-checkout',payBtn,{agreed:true});});
+payBtn.addEventListener('click',()=>{if(agreeBox.checked)openCheckout('dodo-checkout',payBtn,{product:'cv_pro',agreed:true});});
 $('proClose').addEventListener('click',()=>$('proDialog').close());
 $('proDialog').addEventListener('click',e=>{if(e.target===$('proDialog'))$('proDialog').close();});
-$('managePlanBtn').addEventListener('click',()=>openStripe('billing-portal',$('managePlanBtn')));
-// Back from Stripe: Stripe tells our back-end a few seconds later, so check again a few times.
-const proParam=new URLSearchParams(location.search).get('pro');
+['managePlanBtn','failedPlanBtn'].forEach(id=>$(id).addEventListener('click',()=>openCheckout('dodo-portal',$(id))));
+// Back from Dodo Payments: Dodo tells our back-end a few seconds later, so check again a few times.
+const query=new URLSearchParams(location.search),proParam=query.get('pro');
 async function afterCheckout(){
   if(proParam==='cancelled'){setStatus('Payment cancelled. You have not been charged.',true);}
   if(proParam!=='success')return;
+  if(query.get('status')==='failed'){setStatus('Payment failed. Please try again.',true);history.replaceState(null,'',location.pathname);return;}
   setStatus('Payment received. Turning on Pro...');
   for(let i=0;i<8&&!plan.isPro;i++){await new Promise(r=>setTimeout(r,2000));await loadPlan();}
   setStatus(plan.isPro?'Welcome to Pro! You now have unlimited AI CV checks.':'Payment received. Pro will switch on in a minute; refresh this page if it does not.');
