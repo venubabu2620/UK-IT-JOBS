@@ -121,18 +121,26 @@
      website offers on the left (below the card on phones). The dark tint keeps the white words easy to read.
      Smaller image files load faster: about 0.5 MB on computers, 0.15 MB on phones. */
   #loginPage {
-    --login-tint: linear-gradient(to left, rgba(8, 20, 38, 0.50), rgba(8, 20, 38, 0.84) 45%);
+    /* First layer: slightly darker bottom edge, so the small links stay easy to read */
+    --login-tint:
+      linear-gradient(to top, rgba(8, 20, 38, 0.55), rgba(8, 20, 38, 0) 24%),
+      linear-gradient(to left, rgba(8, 20, 38, 0.30), rgba(8, 20, 38, 0.66) 45%);
     --login-photo: url("https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1920&q=60");
-    background: #0f1f33 var(--login-tint) center / cover no-repeat;
+    background-color: #0f1f33;
     background-image: var(--login-tint), var(--login-photo);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
     color: #fff;
   }
   html.dark #loginPage {
-    --login-tint: linear-gradient(to left, rgba(2, 6, 23, 0.66), rgba(2, 6, 23, 0.89) 45%);
+    --login-tint:
+      linear-gradient(to top, rgba(2, 6, 23, 0.55), rgba(2, 6, 23, 0) 24%),
+      linear-gradient(to left, rgba(2, 6, 23, 0.38), rgba(2, 6, 23, 0.74) 45%);
   }
   @media (max-width: 1023px) {
-    #loginPage { --login-tint: linear-gradient(to bottom, rgba(8, 20, 38, 0.80), rgba(8, 20, 38, 0.86)); }
-    html.dark #loginPage { --login-tint: linear-gradient(to bottom, rgba(2, 6, 23, 0.84), rgba(2, 6, 23, 0.90)); }
+    #loginPage { --login-tint: linear-gradient(to bottom, rgba(8, 20, 38, 0.66), rgba(8, 20, 38, 0.68)); }
+    html.dark #loginPage { --login-tint: linear-gradient(to bottom, rgba(2, 6, 23, 0.74), rgba(2, 6, 23, 0.76)); }
   }
   @media (max-width: 640px) {
     #loginPage {
