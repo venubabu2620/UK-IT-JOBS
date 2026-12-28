@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://venubabu2620.github.io/UK-IT-JOBS/</loc><changefreq>hourly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://venubabu2620.github.io/UK-IT-JOBS/cv-templates.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://venubabu2620.github.io/UK-IT-JOBS/about.html</loc><changefreq>yearly</changefreq></url>
-  <url><loc>https://venubabu2620.github.io/UK-IT-JOBS/pricing.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://venubabu2620.github.io/UK-IT-JOBS/how-we-pick-jobs.html</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://venubabu2620.github.io/UK-IT-JOBS/contact.html</loc><changefreq>yearly</changefreq></url>
-  <url><loc>https://venubabu2620.github.io/UK-IT-JOBS/privacy-policy.html</loc><changefreq>yearly</changefreq></url>
-  <url><loc>https://venubabu2620.github.io/UK-IT-JOBS/terms-and-conditions.html</loc><changefreq>yearly</changefreq></url>
-  <url><loc>https://venubabu2620.github.io/UK-IT-JOBS/cookies-policy.html</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://ukitjobs.co.uk/</loc><changefreq>hourly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://ukitjobs.co.uk/cv-templates.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://ukitjobs.co.uk/about.html</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://ukitjobs.co.uk/pricing.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://ukitjobs.co.uk/how-we-pick-jobs.html</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://ukitjobs.co.uk/contact.html</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://ukitjobs.co.uk/privacy-policy.html</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://ukitjobs.co.uk/terms-and-conditions.html</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://ukitjobs.co.uk/refund-policy.html</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://ukitjobs.co.uk/cookies-policy.html</loc><changefreq>yearly</changefreq></url>
 </urlset>
