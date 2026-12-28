@@ -622,7 +622,10 @@ AGENCY_PATTERN = re.compile(
     r"akkodis|fruition|nigel wright|io associates|gold group|tenth revolution|"
     r"mason frank|ashdown|cbsbutler|x people|\btxp\b|square one|kennedy pearce|"
     r"newto|back to work|online learning|job board|postify|lifelancer|hireful|"
-    r"digital waffle|mthree|fdm group|sparta global|office angels|blue arrow|^qa$",
+    r"digital waffle|mthree|fdm group|sparta global|office angels|blue arrow|^qa$|"
+    r"^oliver james|^the huntsmith|^focus cloud|^sthree|^vallum assoc|^gazelle global|"
+    r"^henderson scott|^damia group|^keystream group|^networking people|^synergize consulting|"
+    r"^dcv technologies|^ecs$",
     re.IGNORECASE,
 )
 
@@ -636,6 +639,14 @@ NOT_AGENCY_PATTERN = re.compile(
 )
 # ...unless the name also has one of these words ("X Research Recruitment").
 SURE_AGENCY_PATTERN = re.compile(r"recruit|staffing|talent|headhunt|executive search|resourcing", re.IGNORECASE)
+
+
+# Adverts written by a recruiter, whatever the company name says.
+AGENCY_ADVERT_PATTERN = re.compile(
+    r"\bmy client\b|\bis an? [^.]{0,40}recruitment (organisation|agency|business|consultancy|company)\b|"
+    r"\bacting as an employment (agency|business)\b",
+    re.IGNORECASE,
+)
 
 
 def is_agency(company):
@@ -711,7 +722,9 @@ NOT_TECH_TITLE = re.compile(
     r"public realm|geopolitical|communications manager|project planner|project planning|"
     r"commercial analyst|contracts analyst|energy transition|localization|critical environment|"
     r"manufacturing plant|patient support|supplier support|practice support|vehicle expert|"
-    r"carbon|talent management|emerging talent)\b",
+    r"carbon|talent management|emerging talent|claims evaluation|legal operations|"
+    r"lead security officer|security guard|(?<!technical excellence, )physical security|"
+    r"data centre construction)\b",
     re.IGNORECASE,
 )
 # ...unless it is clearly a hands-on tech job ("Web Developer, Marketing").
@@ -803,7 +816,7 @@ def is_sponsor_job(company, description, sponsors, title=""):
         return False
     # Adverts often use a curly apostrophe ("can\u2019t"), so make them all straight first.
     advert = f"{title or ''} {description or ''}".replace("\u2019", "'")
-    if NO_SPONSOR_PATTERN.search(advert):
+    if NO_SPONSOR_PATTERN.search(advert) or AGENCY_ADVERT_PATTERN.search(advert):
         return False
     return True
 
