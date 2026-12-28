@@ -43,6 +43,13 @@ const statusBox = document.getElementById('formStatus');
 const submitButton = document.getElementById('submitButton');
 form.addEventListener('submit', async function(event) {
   event.preventDefault(); statusBox.className = 'hidden rounded-xl p-4 text-sm'; statusBox.textContent = '';
+  // "required" lets spaces through, so check for real words
+  const empty = ['name', 'message'].map(id => document.getElementById(id)).filter(box => !box.value.trim());
+  if (empty.length) {
+    statusBox.className = 'rounded-xl bg-red-50 p-4 text-sm text-red-800';
+    statusBox.textContent = `Please write your ${empty.map(box => box.id).join(' and your ')}.`;
+    empty[0].focus(); return;
+  }
   submitButton.disabled = true; submitButton.textContent = 'Sending…';
   try {
     const response = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: new FormData(form) });
