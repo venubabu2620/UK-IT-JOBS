@@ -22,7 +22,8 @@ The code for [ukitjobs.co.uk](https://ukitjobs.co.uk): UK tech jobs from compani
 | `supabase/functions/` | Server code: AI CV check, payments (Dodo), template download |
 | `supabase/migrations/` | Database changes, oldest first |
 | `docs/dodo-setup.md` | How payments were set up |
-| `.github/workflows/` | The hourly update |
+| `tests/` | Automatic tests with made-up data. How to run them is at the top of each file |
+| `.github/workflows/` | The hourly update, and the tests that run on every pull request |
 
 ## Changing something
 
