@@ -63,6 +63,9 @@
 
   <!-- Tailwind & Supabase Scripts -->
   <script>try{if(localStorage.getItem('ukit_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+  <!-- Signed in on this browser, or just back from Google: show a short loading screen, not the sign-in page,
+       until the session is checked. updateAuthUI removes it; after 8 seconds the sign-in page shows anyway. -->
+  <script>try{if(localStorage.getItem('sb-mjmbpjulosdywzperdhe-auth-token')||/access_token=|[?&]code=/.test(location.href)){document.documentElement.classList.add('checking');setTimeout(()=>document.documentElement.classList.remove('checking'),8000)}}catch(e){}</script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -149,6 +152,13 @@
     }
   }
   #loginPage.hidden { display: none; }   /* stays hidden after sign-in, also on wide screens */
+  #authLoading { display: none; }
+  html.checking #loginPage { display: none; }
+  html.checking #authLoading { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f8fafc; color: #475569; font-size: 14px; }
+  html.dark.checking #authLoading { background: #0b1220; color: #cbd5e1; }
+  #authLoading i { width: 28px; height: 28px; border: 3px solid #a7f3d0; border-top-color: #059669; border-radius: 50%; animation: authSpin .8s linear infinite; }
+  @keyframes authSpin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #authLoading i { animation-duration: 3s; } }
   #loginPage h2, #loginPage p { text-wrap: balance; }
 
   #loginPage .login-card { background: #fff; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.30); }
@@ -256,6 +266,12 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
 </head>
 
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
+
+  <div id="authLoading" role="status">
+    <strong class="text-2xl font-extrabold text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</strong>
+    <i aria-hidden="true"></i>
+    <span>Loading jobs...</span>
+  </div>
 
   <!-- Google-only login screen: login on the right, services on the left (login first on phones) -->
   <section id="loginPage" class="fixed inset-0 z-[100] flex flex-col overflow-y-auto lg:grid lg:grid-cols-[7fr_minmax(24rem,5fr)]">
@@ -1768,6 +1784,7 @@ setupDropdownBehaviour();
       const button = document.getElementById('authButton');
       const text = document.getElementById('authButtonText');
 
+      document.documentElement.classList.remove('checking');
       if (user && user.id === shownForUser) return;   // same person came back to the tab: leave the page as it is
       shownForUser = user ? user.id : null;
       if (user) {
