@@ -644,7 +644,7 @@ SURE_AGENCY_PATTERN = re.compile(r"recruit|staffing|talent|headhunt|executive se
 # Adverts written by a recruiter, whatever the company name says.
 AGENCY_ADVERT_PATTERN = re.compile(
     r"\bmy client\b|\bis an? [^.]{0,40}recruitment (organisation|agency|business|consultancy|company)\b|"
-    r"\bacting as an employment (agency|business)\b",
+    r"\bacting as an employment (agency|business)\b|\bour client\s*:",
     re.IGNORECASE,
 )
 
@@ -660,7 +660,7 @@ NO_SPONSOR_PATTERN = re.compile(
     r"sponsorship (is )?not|"
     r"\b(permanent|existing|unrestricted|indefinite) right to work\b|"
     r"\b(e?sc|e?dv|nppv)\b[^.]{0,20}(clear|vetting)|security clearance|"
-    r"clearance (is )?required|british (citizen|national)|uk nationals? only",
+    r"\bsecurity check clearance|\bnv ?[12] clearance|clearance (is )?required|british (citizen|national)|uk nationals? only",
     re.IGNORECASE,
 )
 
