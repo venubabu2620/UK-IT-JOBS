@@ -117,18 +117,18 @@
   html.dark a[href="./ai-cv-studio.html"] .bg-white{background-color:#fff;color:#065f46}
   .theme-sun{display:none}html.dark .theme-sun{display:block}html.dark .theme-moon{display:none}
 
-  /* Sign-in page: London photo across the whole page, login card on the left and what the
-     website offers on the right (below it on phones). The dark tint keeps the white words easy to read.
+  /* Sign-in page: London photo across the whole page, login card on the right and what the
+     website offers on the left (below the card on phones). The dark tint keeps the white words easy to read.
      Smaller image files load faster: about 0.5 MB on computers, 0.15 MB on phones. */
   #loginPage {
-    --login-tint: linear-gradient(to right, rgba(8, 20, 38, 0.50), rgba(8, 20, 38, 0.84) 45%);
+    --login-tint: linear-gradient(to left, rgba(8, 20, 38, 0.50), rgba(8, 20, 38, 0.84) 45%);
     --login-photo: url("https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1920&q=60");
     background: #0f1f33 var(--login-tint) center / cover no-repeat;
     background-image: var(--login-tint), var(--login-photo);
     color: #fff;
   }
   html.dark #loginPage {
-    --login-tint: linear-gradient(to right, rgba(2, 6, 23, 0.66), rgba(2, 6, 23, 0.89) 45%);
+    --login-tint: linear-gradient(to left, rgba(2, 6, 23, 0.66), rgba(2, 6, 23, 0.89) 45%);
   }
   @media (max-width: 1023px) {
     #loginPage { --login-tint: linear-gradient(to bottom, rgba(8, 20, 38, 0.80), rgba(8, 20, 38, 0.86)); }
@@ -249,9 +249,9 @@ html.dark .posted-menu button:hover,html.dark .posted-menu button[aria-selected=
 
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
 
-  <!-- Google-only login screen: login on the left, services on the right -->
-  <section id="loginPage" class="fixed inset-0 z-[100] flex flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(24rem,5fr)_7fr]">
-    <div class="flex shrink-0 flex-col items-center px-6 py-8 text-center lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+  <!-- Google-only login screen: login on the right, services on the left (login first on phones) -->
+  <section id="loginPage" class="fixed inset-0 z-[100] flex flex-col overflow-y-auto lg:grid lg:grid-cols-[7fr_minmax(24rem,5fr)]">
+    <div class="flex shrink-0 flex-col items-center px-6 py-8 text-center lg:order-2 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
       <div class="login-card my-auto w-full max-w-sm rounded-2xl px-6 py-8">
       <!-- UK flag as an image: the flag emoji shows as the letters "GB" on Windows -->
       <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50">
