@@ -1,0 +1,9 @@
+# GitHub Pages (Jekyll) publishes every file in the repo by default.
+# These are kept in the repo for development but should not be served
+# as live pages on the website; they hold no secrets, just make it
+# easier for a stranger to map out how the site and its database work.
+exclude:
+  - sync.py
+  - docs
+  - supabase
+  - .github
