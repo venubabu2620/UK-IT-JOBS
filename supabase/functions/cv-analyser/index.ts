@@ -334,6 +334,12 @@ serve(async (req) => {
     }
 
     if (!gate?.allowed) {
+      if (gate?.reason === "rate_limited") {
+        return reply(
+          { success: false, code: "RATE_LIMITED", error: "Please wait a few seconds before checking again." },
+          429,
+        );
+      }
       // Status 200 so the page can read the code and show the £5.99 offer.
       return reply({
         success: false,
