@@ -5,7 +5,7 @@
 
 Dodo sells to the customer for us, takes care of UK VAT, and pays us the rest.
 
-**Do steps 1 to 6 before merging the pull request.** Until it is merged, the website keeps using the old Stripe functions.
+The pull request can be merged at any point. Until steps 1 to 6 are done and Dodo has approved the account, the Pay buttons say payments are not available.
 
 1. **Products.** In Dodo, make two products in GBP, both with **Tax inclusive pricing** ticked:
    - `AI CV Studio Pro`: subscription, £5.99 every month
@@ -34,7 +34,7 @@ Dodo sells to the customer for us, takes care of UK VAT, and pays us the rest.
    | `dodo-portal` | ON |
    | `dodo-webhook` | **OFF** (Dodo has no Supabase login) |
 6. **Cancelling.** Dodo → **Settings → Subscriptions → Customer Portal**: turn **Allow Immediate Cancellation** off and leave **Allow Cancellation at Next Billing Date** on. Our Terms say members keep Pro until the end of the paid month.
-7. **Merge** once Dodo has approved the account. Live payments do not work before that.
+7. **Wait for Dodo's approval.** Live payments do not work before that.
 8. Clear the old Stripe test sales **once, before the first real sale**. This deletes every template purchase and Pro plan saved so far:
 
    ```sql
