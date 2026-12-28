@@ -2063,8 +2063,17 @@ setupDropdownBehaviour();
         newsLockedAt = null;
       }
     }
+    // Closing a pop-up puts the focus ring back on the button that opened it. That helps keyboard users;
+    // after opening with a mouse or a finger it looks as if the button is still selected, so remove it.
+    let openedByPointer = false;
+    document.addEventListener('click', (event) => {
+      if (!document.querySelector('dialog[open]')) openedByPointer = event.detail > 0;
+    }, true);
     ['newsListDialog', 'newsDialog', 'jobDetailsDialog'].forEach(id => {
       const dialog = document.getElementById(id);
+      dialog.addEventListener('close', () => {
+        if (openedByPointer && !document.querySelector('dialog[open]')) document.activeElement?.blur();
+      });
       new MutationObserver(syncNewsScrollLock).observe(dialog, { attributes: true, attributeFilter: ['open'] });
       dialog.addEventListener('click', (event) => {
         if (event.target === dialog || event.target.closest('[data-news-close]')) dialog.close();
