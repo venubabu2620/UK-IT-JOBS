@@ -1,7 +1,7 @@
 # Payments with Razorpay: setup steps
 
-- **AI CV Studio Pro:** 3 free checks, then £4.99 every month.
-- **CV templates:** £3.99 each, paid once.
+- **AI CV Studio Pro:** 3 free checks, then £5.99 every month.
+- **CV templates:** £4.99 each, paid once.
 
 Do part A in Razorpay **Test Mode** (no real money). Part B needs a registered Indian business.
 
@@ -34,7 +34,7 @@ Do part A in Razorpay **Test Mode** (no real money). Part B needs a registered I
 
 5. **Merge the pull request**, then buy one template and one Pro plan with Razorpay's [test cards](https://razorpay.com/docs/payments/payments/test-card-details). Try **Manage plan → Cancel my plan** too.
 
-The £4.99 plan is made in Razorpay automatically the first time someone clicks Pay.
+The £5.99 plan is made in Razorpay automatically the first time someone clicks Pay.
 Razorpay may refuse pounds, even in Test Mode, until international payments are switched on for the account.
 
 ## B. Go live (after the business is registered)

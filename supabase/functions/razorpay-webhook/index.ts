@@ -1,5 +1,5 @@
 // razorpay-webhook: Razorpay calls this after a payment, renewal or cancel.
-// Plan 1: saves Pro status in cv_plans, and each £4.99 payment in cv_pro_payments.
+// Plan 1: saves Pro status in cv_plans, and each £5.99 payment in cv_pro_payments.
 // Plan 2: saves bought templates in cv_template_purchases.
 // Events to tick in Razorpay: order.paid, and every "subscription." event.
 // IMPORTANT: turn OFF "Enforce JWT verification" for this function (Razorpay has no Supabase login).
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
   try {
     const event = JSON.parse(body);
     if (event.event === "order.paid") {
-      // Plan 2: one CV template bought for £3.99
+      // Plan 2: one CV template bought for £4.99
       const order = event.payload.order.entity;
       const { user_id, plan, template_id } = order.notes ?? {};
       if (plan === "template" && user_id && template_id) {

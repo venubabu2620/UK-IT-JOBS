@@ -1,15 +1,15 @@
 // razorpay-checkout: gets a Razorpay payment ready. The page then opens Razorpay's pay window.
 // Called with the user's login from:
-//   ai-cv-studio.html  { product: "cv_pro", agreed: true }                 £4.99 every month
-//   cv-templates.html  { product: "template", template_id, agreed: true }  £3.99 once
+//   ai-cv-studio.html  { product: "cv_pro", agreed: true }                 £5.99 every month
+//   cv-templates.html  { product: "template", template_id, agreed: true }  £4.99 once
 // Payment is refused unless the "no refunds" box was ticked, and each tick is saved in
 // the refund_agreements table before the pay window opens.
 // Leave "Enforce JWT verification" ON.
 // Secrets needed: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const PRO_PENCE = 499; // £4.99 a month
-const TEMPLATE_PENCE = 399; // £3.99
+const PRO_PENCE = 599; // £5.99 a month
+const TEMPLATE_PENCE = 499; // £4.99
 const MONTHS = 120; // Razorpay needs an end date, so the plan runs for up to 10 years.
 
 // Keep these the same as the tick box texts in ai-cv-studio.html and cv-templates.html.
@@ -56,7 +56,7 @@ async function razorpay(method: string, path: string, body?: unknown) {
   return data;
 }
 
-// Finds our £4.99 monthly plan in Razorpay, or makes it the first time.
+// Finds our £5.99 monthly plan in Razorpay, or makes it the first time.
 async function proPlanId(): Promise<string> {
   const { items = [] } = await razorpay("GET", "plans?count=100");
   // deno-lint-ignore no-explicit-any
@@ -163,7 +163,7 @@ Deno.serve(async (req) => {
       });
       if (error) throw error;
     }
-    return json({ success: true, checkout: { key, subscription_id: subscriptionId, description: "AI CV Studio Pro, £4.99 a month" } });
+    return json({ success: true, checkout: { key, subscription_id: subscriptionId, description: "AI CV Studio Pro, £5.99 a month" } });
   } catch (err) {
     console.error(err);
     return json({ success: false, error: "Could not start payment. Please try again." }, 500);

@@ -1,4 +1,4 @@
--- Payments move from Stripe to Razorpay. Prices stay in pounds: £4.99/month and £3.99.
+-- Payments move from Stripe to Razorpay. Prices stay in pounds: £5.99/month and £4.99.
 -- Run once in Supabase: SQL Editor > New query > paste > Run. Safe to run again.
 -- The old stripe_ columns stay, so nothing already saved is lost.
 
