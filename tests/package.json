@@ -1,6 +1,6 @@
 {
   "name": "uk-it-jobs-tests",
   "private": true,
-  "scripts": { "test": "node --test site.test.js" },
+  "scripts": { "test": "node --test site.test.js cv-analyser.test.js" },
   "devDependencies": { "playwright": "1.66.1" }
 }
