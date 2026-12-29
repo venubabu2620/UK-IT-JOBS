@@ -622,7 +622,7 @@ def generate_job_pages():
         body = f"""<p class="text-xs font-bold uppercase tracking-widest text-emerald-700">{html.escape(location_display)} &middot; Licensed visa sponsor</p>
 <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{html.escape(title)}</h1>
 <p class="mt-1 text-base font-semibold text-slate-600">{html.escape(company)}</p>
-<a href="{html.escape(apply_url)}" rel="nofollow sponsored noopener" target="_blank" class="mt-6 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700">Apply on employer's site &#8594;</a>
+<a href="{html.escape(apply_url)}" rel="nofollow sponsored noopener" target="_blank" class="mt-6 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700">Apply now &#8594;</a>
 <div class="mt-8 space-y-3 text-sm leading-7 text-slate-600">{description_html}</div>
 <p class="mt-8 text-xs text-slate-400">This job is listed from a company on the UK Home Office register of licensed Skilled Worker sponsors. UK IT Jobs is not the employer; you apply on the employer's or job board's own page. See <a class="font-semibold text-emerald-700 underline" href="/how-we-pick-jobs.html">how we pick jobs</a>.</p>"""
 

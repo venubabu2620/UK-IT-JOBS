@@ -99,10 +99,19 @@ Deno.serve(async (req) => {
         name: user.user_metadata?.full_name || user.email,
         metadata: { user_id: user.id },
       });
-      customerId = customer.customer_id as string;
-      const { error } = await admin.from("cv_plans")
-        .upsert({ user_id: user.id, dodo_customer_id: customerId, updated_at: new Date().toISOString() });
-      if (error) throw error;
+      // Two payment pages opened at once both get here. Only the first one saves its customer
+      // (the "is null" check), and both then use the saved one, so no payment gets lost.
+      const { error: rowError } = await admin.from("cv_plans")
+        .upsert({ user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (rowError) throw rowError;
+      const { error: saveError } = await admin.from("cv_plans")
+        .update({ dodo_customer_id: customer.customer_id, updated_at: new Date().toISOString() })
+        .eq("user_id", user.id).is("dodo_customer_id", null);
+      if (saveError) throw saveError;
+      const { data: saved, error: readError } = await admin.from("cv_plans")
+        .select("dodo_customer_id").eq("user_id", user.id).single();
+      if (readError) throw readError;
+      customerId = saved.dodo_customer_id as string;
     }
 
     // Save the tick. If it cannot be saved, the payment does not start.

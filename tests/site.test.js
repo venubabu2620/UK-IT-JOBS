@@ -207,6 +207,21 @@ test('Team Portal: Clean-up only says "Deleted" when jobs are really gone', asyn
   }
 });
 
+test('Team Portal: a Super Admin cannot change their own role', async () => {
+  const { page } = await open('admin.html', signedIn);
+  await page.evaluate(() => document.querySelector('[data-page="admins"]').click());
+  const add = async (email, role) => {
+    await page.fill('#newAdminEmail', email);
+    await page.selectOption('#newAdminRole', role);
+    await page.click('#addAdminBtn');
+    await page.waitForTimeout(100);
+    return page.locator('#addAdminMsg').textContent();
+  };
+  assert.match(await add('Sam@example.com', 'editor'), /^This is your own account/);
+  assert.match(await add('jo@example.com', 'admin'), /jo@example\.com added as Admin/);
+  await page.close();
+});
+
 test('Team Portal: Add job asks for the Apply link', async () => {
   const { page } = await open('admin.html', signedIn);
   await page.evaluate(() => document.querySelector('[data-page="jobs"]').click());
