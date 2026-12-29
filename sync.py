@@ -395,6 +395,11 @@ def mend_codes(text):
                   str(text or ""), flags=re.IGNORECASE)
 
 
+def readable_text(text):
+    """Advert text for a job page, with every code (&x27; &pound; &rsquo; ...) as its real character."""
+    return re.sub(r"&#?\w+;", lambda m: html.unescape(m.group(0)), mend_codes(text)).replace("\xa0", " ")
+
+
 def posted_date(item):
     """The date the company posted the job (Adzuna "created"), never in the future."""
     posted = parse_time(item.get("created"))
@@ -556,7 +561,7 @@ def generate_job_pages():
         title = job["title"]
         company = job.get("company") or "Confidential"
         locations = split_locations(job.get("location") or "United Kingdom")
-        description_text = mend_codes(job.get("job_description"))
+        description_text = readable_text(job.get("job_description"))
         apply_url = job["apply_url"]
         page_url = f"https://ukitjobs.co.uk/job/{_job_page_filename(job_id)}"
 
