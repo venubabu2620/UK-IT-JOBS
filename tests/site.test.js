@@ -102,6 +102,17 @@ test('jobs page: list, Load more, search and role buttons', async () => {
   await page.close();
 });
 
+test('job cards: IT support jobs say that a visa is unlikely, other jobs do not', async () => {
+  const { page } = await open('index.html', signedIn);
+  const unlikely = await page.evaluate(() => ['IT Support Technician', '2nd Line Service Desk Engineer', 'ICT Technician',
+    'Service Desk Manager', 'Database Administrator', 'Data Analyst', 'Application Support Engineer', 'Python Developer'].filter(isVisaUnlikely));
+  assert.deepEqual(unlikely, ['IT Support Technician', '2nd Line Service Desk Engineer', 'ICT Technician']);
+  const tagged = await page.$$eval('#jobList article', (cards) =>
+    cards.filter((card) => card.innerText.includes('May not get a visa')).map((card) => card.querySelector('h3').textContent));
+  assert.ok(tagged.length > 0 && tagged.every((title) => title.startsWith('IT Support Analyst')));
+  await page.close();
+});
+
 test('job cards: Details, Share, Save and Remove work, even with nasty adverts', async () => {
   const { page, errors } = await open('index.html', signedIn);
   const result = await page.evaluate(async () => {
