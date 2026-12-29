@@ -15,6 +15,56 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+// The AI model. OpenAI stops old models from time to time: see
+// https://developers.openai.com/api/docs/deprecations
+// "Thinking" stays off (effort "none"): it costs more and does not allow temperature 0,
+// which keeps the answers steady.
+const AI_MODEL = "gpt-6-luna";
+
+// The exact shape of each answer. OpenAI makes the AI stick to it.
+const text = { type: "string" };
+const list = (items: unknown) => ({ type: "array", items });
+const shape = (properties: Record<string, unknown>) => ({
+  type: "object",
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+
+const KEYWORDS_SHAPE = shape({
+  job_title: text,
+  keywords: list(
+    shape({ term: text, must_have: { type: "boolean" }, same_as: list(text) }),
+  ),
+});
+
+const REVIEW = {
+  summary: text,
+  strengths: list(text),
+  weaknesses: list(text),
+  matched_keywords: list(text),
+  missing_keywords: list(text),
+  improvement_suggestions: list(text),
+};
+const EVIDENCE = list(shape({ keyword: text, quote: text }));
+
+const ANSWER_SHAPES: Record<string, unknown> = {
+  analyse: shape({ ats_score: { type: "integer" }, ...REVIEW }),
+  keywords: shape(REVIEW),
+  optimise: shape({
+    ats_score: { type: "integer" },
+    ...REVIEW,
+    evidence: EVIDENCE,
+    optimised_cv: text,
+  }),
+  generate: shape({
+    ats_score: { type: "integer" },
+    ...REVIEW,
+    evidence: EVIDENCE,
+    generated_cv: text,
+  }),
+};
+
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -454,6 +504,7 @@ Use placeholders for missing contact details.
     // OpenAI API helper
     const callAI = async (
       prompt: string,
+      answerShape: unknown,
       maxOutputTokens = 5000,
     ) => {
       const response = await fetch(
@@ -465,13 +516,17 @@ Use placeholders for missing contact details.
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            model: "gpt-4.1-mini",
+            model: AI_MODEL,
             input: prompt,
+            reasoning: { effort: "none" },
             temperature: 0,
             max_output_tokens: maxOutputTokens,
             text: {
               format: {
-                type: "json_object",
+                type: "json_schema",
+                name: "answer",
+                strict: true,
+                schema: answerShape,
               },
             },
           }),
@@ -539,6 +594,7 @@ JOB DESCRIPTION:
 
 ${jobDescription}
 `,
+          KEYWORDS_SHAPE,
           2000,
         ),
         jobDescription,
@@ -598,7 +654,11 @@ Return valid JSON only.
 Do not include Markdown code fences.
 `;
 
-    let analysis = await callAI(prompt, makesCv ? 10000 : 5000);
+    let analysis = await callAI(
+      prompt,
+      ANSWER_SHAPES[action],
+      makesCv ? 10000 : 5000,
+    );
 
     if (makesCv) {
       if (!String(analysis[cvField] ?? "").trim()) {
@@ -643,6 +703,7 @@ FIRST VERSION:
 
 ${analysis[cvField]}
 `,
+            ANSWER_SHAPES[action],
             10000,
           );
           if (String(second[cvField] ?? "").trim()) {
