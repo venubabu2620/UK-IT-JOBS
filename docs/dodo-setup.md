@@ -35,16 +35,8 @@ The pull request can be merged at any point. Until steps 1 to 6 are done and Dod
    | `dodo-webhook` | **OFF** (Dodo has no Supabase login) |
 6. **Cancelling.** Dodo → **Settings → Subscriptions → Customer Portal**: turn **Allow Immediate Cancellation** off and leave **Allow Cancellation at Next Billing Date** on. Our Terms say members keep Pro until the end of the paid month.
 7. **Wait for Dodo's approval.** Live payments do not work before that.
-8. Clear the old Stripe test sales **once, before the first real sale**. This deletes every template purchase and Pro plan saved so far:
-
-   ```sql
-   delete from public.cv_template_purchases;
-   delete from public.cv_pro_payments;
-   update public.cv_plans set pro_status = null, pro_until = null, pro_cancelling = false;
-   ```
-
-9. Buy one template and one Pro plan, and cancel the plan with **Manage plan**. Before you pay, go back once and press Pay again: the same payment page must open. Then refund the template in Dodo: it must be locked again on the website.
-10. Delete the old functions in Supabase: `create-checkout`, `buy-template`, `billing-portal`, `stripe-webhook`.
+8. Buy one template and one Pro plan, and cancel the plan with **Manage plan**. Before you pay, go back once and press Pay again: a new payment page must open. Then refund the template in Dodo: it must be locked again on the website.
+9. Delete the old functions in Supabase: `create-checkout`, `buy-template`, `billing-portal`, `stripe-webhook`.
 
 ## Refunds
 
