@@ -53,8 +53,10 @@ CATCH_UP_PAGES = 8
 
 def keywords_for_this_hour():
     """Same number of Adzuna calls each run (10), rotating through all keywords."""
+    # The page changes every hour (see adzuna_page_for_this_hour), so the start moves every 2 hours.
+    # Then each keyword gets its newest page about equally often: 5 or 6 times a day.
     hour = datetime.now(timezone.utc).hour
-    start = (hour * KEYWORDS_PER_RUN) % len(IT_KEYWORDS)
+    start = (hour // 2 * KEYWORDS_PER_RUN) % len(IT_KEYWORDS)
     return [IT_KEYWORDS[(start + i) % len(IT_KEYWORDS)] for i in range(KEYWORDS_PER_RUN)]
 
 def clean_expired_jobs(days=30):
@@ -67,8 +69,11 @@ def clean_expired_jobs(days=30):
     except Exception as e:
         print(f"Cleanup notice/skipped: {e}")
 
-def send_job_alerts():
-    """Send matching jobs to active job-alert subscribers."""
+def send_job_alerts(new_ids):
+    """Email the jobs added in this run to the people whose alert they match."""
+    if not new_ids:
+        print("Job alerts skipped: no new jobs in this run.")
+        return
     if not RESEND_API_KEY or not ALERT_FROM_EMAIL:
         print("Job alerts skipped: Resend configuration is missing.")
         return
@@ -94,8 +99,8 @@ def send_job_alerts():
             supabase
             .table("jobs")
             .select("*")
+            .in_("id", new_ids[:200])
             .order("created_at", desc=True)
-            .limit(100)
             .execute()
         )
 
@@ -147,17 +152,18 @@ def send_job_alerts():
             job_rows = ""
 
             for job in matching_jobs:
-                title = job.get("title") or "IT Job"
-                company = job.get("company") or "Company"
-                job_location = job.get("location") or "United Kingdom"
-                apply_url = job.get("apply_url") or "#"
+                # Advert text comes from outside, so it must never become part of the email's code.
+                title = html.escape(job.get("title") or "IT Job")
+                company = html.escape(job.get("company") or "Company")
+                job_location = html.escape(job.get("location") or "United Kingdom")
+                apply_url = html.escape(job.get("apply_url") or "#")
 
                 job_rows += f"""
                 <li style="margin-bottom: 18px;">
                     <strong>{title}</strong><br>
                     {company}<br>
                     {job_location}<br>
-                    <a href="{apply_url}">View & Apply</a>
+                    <a href="{apply_url}">View and apply</a>
                 </li>
                 """
 
@@ -168,7 +174,7 @@ def send_job_alerts():
                 f"?token={alert.get('unsubscribe_token', '')}"
             )
 
-            html = f"""
+            message = f"""
             <html>
             <body style="font-family: Arial, sans-serif; color: #0f172a;">
                 <h2>New UK IT Jobs matching your alert</h2>
@@ -206,11 +212,11 @@ def send_job_alerts():
                     "from": ALERT_FROM_EMAIL,
                     "to": [email],
                     "subject": "New UK IT jobs matching your alert",
-                    "html": html,
+                    "html": message,
                 })
 
                 print(
-                    f"Alert email sent to {email} "
+                    f"Alert email sent "
                     f"({len(matching_jobs)} matching jobs)."
                 )
 
@@ -221,72 +227,56 @@ def send_job_alerts():
                     }).eq("id", alert["id"]).execute()
 
             except Exception as e:
-                print(f"Failed to send alert to {email}: {e}")
+                print(f"Failed to send one alert: {type(e).__name__}")
 
     except Exception as e:
         print(f"Job alert processing failed: {e}")
 
-def extract_salary(description):
-    import re
+MAX_PAY = 2_000_000  # above this it is not someone's pay, and the database column has a limit
+# Money in an advert that is not the pay: "£15,000 training budget", "£5k sign-on bonus", "£2m funding".
+NOT_PAY_AFTER = re.compile(
+    r"\s*(?:(?!(?:plus|and|with|per|pa|doe|basic|base|depending|dependent)\b)[\w'/-]+\s+){0,3}?"
+    r"(?:budget|bonus|allowance|funding|funded|revenue|turnover|investment|contributions?|vouchers?|grants?|referral"
+    r"|relocation\s+(?:package|support|assistance)|relocation(?=\s*(?:[.,;)]|$)))", re.IGNORECASE)
+NOT_PAY_BEFORE = re.compile(
+    r"\b(?:(?:budgets?|allowance|funding|revenue|turnover|investment)"
+    r"|(?:bonus(?:es)?|relocation(?:\s+package)?|contracts?|projects?)(?:\s*:|\s+(?:of|worth|up|valued)\b))"
+    r"(?:\s+(?:of|worth|up|over|to|is|at|circa|around|valued))*[\s:(]*$", re.IGNORECASE)
+AMOUNT = r"£\s*(\d+(?:\.\d+)?)(\s*k(?:pa)?\b)?"
 
+
+def extract_salary(description):
+    """The pay in an advert as (lowest, highest), or None where it does not say."""
     if not description:
         return None, None
 
-    text = description.replace(",", "")
-    text_lower = text.lower()
-
-    # Ignore clearly competitive / undisclosed salaries
-    if "competitive" in text_lower and not re.search(r"£\s*\d", text):
+    text = re.sub(r"(?<=\d),(?=\d)", "", description)
+    if "competitive" in text.lower() and not re.search(r"£\s*\d", text):
         return None, None
 
-    # £50k - £60k / £50,000 - £60,000 / £50k to £60k
-    match = re.search(
-        r"£\s*(\d+(?:\.\d+)?)\s*(k)?\s*(?:-|–|to)\s*£?\s*(\d+(?:\.\d+)?)\s*(k)?",
-        text,
-        re.IGNORECASE
+    # "£50k - £60k", "£50,000 to £60,000", "£50-60k" (both are thousands), "up to £65k", "£50,000", "Salary: 50000"
+    patterns = (
+        ("range", AMOUNT + r"\s*(?:-|–|—|to)\s*£?\s*(\d+(?:\.\d+)?)(\s*k(?:pa)?\b)?"),
+        ("up to", r"\bup\s+to\s+" + AMOUNT),
+        ("one", AMOUNT),
+        ("one", r"\b(?:circa|salary|pay|package)\s*:?\s*(\d{4,6}|\d{2,3}(?=\s*k(?:pa)?\b))(\s*k(?:pa)?\b)?"),
     )
-
-    if match:
-        low = float(match.group(1))
-        high = float(match.group(3))
-
-        if match.group(2):
-            low *= 1000
-
-        if match.group(4):
-            high *= 1000
-
-        return int(low), int(high)
-
-    # Up to £65,000 / up to £65k
-    match = re.search(
-        r"\bup\s+to\s+£\s*(\d+(?:\.\d+)?)\s*(k)?",
-        text_lower,
-        re.IGNORECASE
-    )
-
-    if match:
-        high = float(match.group(1))
-
-        if match.group(2):
-            high *= 1000
-
-        return None, int(high)
-
-    # Circa £50,000 / Salary: £50,000 / Salary £50k
-    match = re.search(
-        r"(?:circa|salary|pay|package|£)\s*:?\s*£?\s*(\d+(?:\.\d+)?)\s*(k)?",
-        text_lower,
-        re.IGNORECASE
-    )
-
-    if match:
-        value = float(match.group(1))
-
-        if match.group(2):
-            value *= 1000
-
-        return int(value), int(value)
+    for kind, pattern in patterns:
+        for match in re.finditer(pattern, text, re.IGNORECASE):
+            after = text[match.end():match.end() + 60]
+            if re.match(r"\s*(m|mn|million|bn|b|billion)\b", after, re.IGNORECASE):
+                continue
+            if NOT_PAY_AFTER.match(after) or NOT_PAY_BEFORE.search(text[max(0, match.start() - 60):match.start()]):
+                continue
+            low = float(match.group(1)) * (1000 if match.group(2) else 1)
+            high = low
+            if kind == "range":
+                high = float(match.group(3)) * (1000 if match.group(4) else 1)
+                if match.group(4) and not match.group(2) and low < 1000:
+                    low *= 1000
+            if max(low, high) > MAX_PAY or low > high:
+                continue
+            return (None if kind == "up to" else int(low)), int(high)
 
     return None, None
 
@@ -468,7 +458,7 @@ JOB_PAGE_HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <script src="/consent.js" defer></script>
 <meta name="referrer" content="strict-origin-when-cross-origin"><script>if(top!==self)top.location=self.location;</script><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#059669">"""
 
-JOB_PAGE_TAIL = """<script src="https://cdn.tailwindcss.com"></script><style>body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}</style><link rel="stylesheet" href="../info-dark.css"><script>try{if(localStorage.getItem('ukit_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script></head><body class="min-h-screen bg-slate-50 text-slate-800"><header class="border-b border-slate-200 bg-white"><div class="mx-auto flex max-w-4xl items-center justify-between px-5 py-5"><a href="/" class="text-xl font-extrabold text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a><a href="/" class="text-sm font-semibold text-emerald-700 hover:underline">&#8592; Back to all jobs</a></div></header><main class="mx-auto max-w-4xl px-5 py-10"><article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+JOB_PAGE_TAIL = """<script src="https://cdn.tailwindcss.com/3.4.17"></script><style>body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}</style><link rel="stylesheet" href="../info-dark.css"><script>try{if(localStorage.getItem('ukit_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script></head><body class="min-h-screen bg-slate-50 text-slate-800"><header class="border-b border-slate-200 bg-white"><div class="mx-auto flex max-w-4xl items-center justify-between px-5 py-5"><a href="/" class="text-xl font-extrabold text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a><a href="/" class="text-sm font-semibold text-emerald-700 hover:underline">&#8592; Back to all jobs</a></div></header><main class="mx-auto max-w-4xl px-5 py-10"><article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
 {body}
 </article></main><footer class="mt-8 border-t border-slate-200 bg-white px-5 py-6 text-center text-xs text-slate-500">&copy; <span id="year">2026</span> UK IT Jobs. All rights reserved. <script>document.getElementById('year').textContent=new Date().getFullYear()</script></footer></body></html>"""
 
@@ -973,17 +963,44 @@ def adzuna_page_for_this_hour():
     return 2 + (hour // 2) % 4
 
 
+def record_from_advert(item):
+    """One Adzuna advert as a row for the jobs table. None when it has no title, company or link."""
+    name = lambda part: ((item.get(part) or {}).get("display_name") or "").strip()
+    title = re.sub(r"</?strong>", "", item.get("title") or "").strip()
+    link = item.get("redirect_url")
+    if not title or not name("company") or not link:
+        return None
+    description = mend_codes(item.get("description"))
+    salary_min, salary_max = extract_salary(description)
+    record = {
+        "title": title,
+        "company": name("company"),
+        "location": name("location") or "United Kingdom",
+        "job_description": description,
+        "apply_url": link,
+        "salary_min": salary_min,
+        "salary_max": salary_max,
+    }
+    # created_at = the date the company posted the job, so the
+    # site's "3h ago" and Posted filter are honest.
+    posted = posted_date(item)
+    if posted:
+        record["created_at"] = posted
+    return record
+
+
 def sync_high_volume_it_jobs():
     total_added = 0
     total_skipped = 0
     total_not_sponsor = 0
     total_not_tech = 0
     total_blocked = 0
+    total_broken = 0
+    new_ids = []
     searches_done = 0
 
     sponsors = load_sponsor_register()
     if sponsors is None:
-        send_job_alerts()
         # Ends with an error so GitHub and the Team Portal show this run as failed.
         raise SystemExit("Sync stopped: sponsor register unavailable, nothing changed this run.")
 
@@ -1041,79 +1058,64 @@ def sync_high_volume_it_jobs():
             if len(results) < 50:
                 finished.add(query)  # last page for this keyword
 
+            failed = 0
             for item in results:
-                title = (
-                    item.get("title", "")
-                    .replace("<strong>", "")
-                    .replace("</strong>", "")
-                )
+                # One broken advert must not stop the rest of this search.
+                try:
+                    record = record_from_advert(item)
+                    if not record:
+                        total_broken += 1
+                        continue
 
-                salary_min, salary_max = extract_salary(
-                    item.get("description", "")
-                )
+                    if is_blocked(record["title"], record["company"], blocked):
+                        total_blocked += 1
+                        continue
 
-                record = {
-                    "title": title,
-                    "company": item.get("company", {}).get(
-                        "display_name",
-                        "Confidential"
-                    ),
-                    "location": item.get("location", {}).get(
-                        "display_name",
-                        "United Kingdom"
-                    ),
-                    "job_description": mend_codes(item.get("description")),
-                    "apply_url": item.get("redirect_url"),
-                    "salary_min": salary_min,
-                    "salary_max": salary_max
-                    }
-                # created_at = the date the company posted the job, so the
-                # site's "3h ago" and Posted filter are honest.
-                posted = posted_date(item)
-                if posted:
-                    record["created_at"] = posted
+                    if not is_tech_job(record["title"], record["company"]):
+                        total_not_tech += 1
+                        continue
 
-                if is_blocked(record["title"], record["company"], blocked):
-                    total_blocked += 1
-                    continue
+                    if not is_sponsor_job(record["company"], record["job_description"], sponsors, record["title"]):
+                        total_not_sponsor += 1
+                        continue
 
-                if not is_tech_job(record["title"], record["company"]):
-                    total_not_tech += 1
-                    continue
+                    if not is_uk_job(record["location"], record["job_description"]):
+                        total_not_sponsor += 1
+                        continue
 
-                if not is_sponsor_job(record["company"], record["job_description"], sponsors, record["title"]):
-                    total_not_sponsor += 1
-                    continue
+                    key = same_job_key(record["title"], record["company"])
+                    existing = existing_jobs.get(key)
+                    if existing:
+                        # Same job again: add any new city, and fix the date if we
+                        # saved the day we found it rather than the day it was posted.
+                        changes = {}
+                        location = merge_locations(existing.get("location"), record["location"])
+                        if location != existing.get("location"):
+                            changes["location"] = location
+                        saved_at, posted_at = parse_time(existing.get("created_at")), parse_time(record.get("created_at"))
+                        if saved_at and posted_at and posted_at < saved_at - timedelta(hours=1):
+                            changes["created_at"] = record["created_at"]
+                        if existing.get("id") and changes:
+                            supabase.table("jobs").update(changes).eq("id", existing["id"]).execute()
+                            existing.update(changes)
+                        total_skipped += 1
+                        continue
 
-                if not is_uk_job(record["location"], record["job_description"]):
-                    total_not_sponsor += 1
-                    continue
+                    saved = supabase.table("jobs").upsert(
+                        record,
+                        on_conflict="apply_url"
+                    ).execute().data or [{}]
 
-                key = same_job_key(record["title"], record["company"])
-                existing = existing_jobs.get(key)
-                if existing:
-                    # Same job again: add any new city, and fix the date if we
-                    # saved the day we found it rather than the day it was posted.
-                    changes = {}
-                    location = merge_locations(existing.get("location"), record["location"])
-                    if location != existing.get("location"):
-                        changes["location"] = location
-                    saved_at, posted_at = parse_time(existing.get("created_at")), parse_time(record.get("created_at"))
-                    if saved_at and posted_at and posted_at < saved_at - timedelta(hours=1):
-                        changes["created_at"] = record["created_at"]
-                    if existing.get("id") and changes:
-                        supabase.table("jobs").update(changes).eq("id", existing["id"]).execute()
-                        existing.update(changes)
-                    total_skipped += 1
-                    continue
-
-                saved = supabase.table("jobs").upsert(
-                    record,
-                    on_conflict="apply_url"
-                ).execute().data or [{}]
-
-                existing_jobs[key] = {"id": saved[0].get("id"), "location": record["location"], "created_at": record.get("created_at")}
-                total_added += 1
+                    existing_jobs[key] = {"id": saved[0].get("id"), "location": record["location"], "created_at": record.get("created_at")}
+                    total_added += 1
+                    if saved[0].get("id"):
+                        new_ids.append(saved[0]["id"])
+                except Exception as e:
+                    failed += 1
+                    if failed == 5:
+                        raise  # not a broken advert: the database is probably down
+                    total_broken += 1
+                    print(f"Skipped one advert: {e}")
 
             searches_done += 1
 
@@ -1127,7 +1129,7 @@ def sync_high_volume_it_jobs():
         f"\nBatch complete! Added {total_added} new visa sponsorship jobs, "
         f"skipped {total_skipped} already saved, "
         f"left out {total_not_sponsor} non-sponsor jobs, {total_not_tech} jobs that are not tech "
-        f"and {total_blocked} blocked jobs."
+        f"and {total_blocked} blocked jobs. {total_broken} broken adverts."
     )
 
     # Run auto-cleanup at the end of each sync run
@@ -1152,7 +1154,7 @@ def sync_high_volume_it_jobs():
         print(f"Job page generation skipped: {e}")
 
     # Send matching job alerts
-    send_job_alerts()
+    send_job_alerts(new_ids)
 
     if not searches_done:
         raise SystemExit("Sync failed: not one job search worked this run.")

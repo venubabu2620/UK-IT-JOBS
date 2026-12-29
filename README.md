@@ -15,6 +15,7 @@ The code for [ukitjobs.co.uk](https://ukitjobs.co.uk): UK tech jobs from compani
 | `index.html`, `home.css`, `home.js` | Jobs page and sign-in page |
 | `admin.html`, `admin.css`, `admin.js` | Team Portal |
 | `ai-cv-studio.html`, `cv-templates.html` | The two CV pages |
+| `offline.js` | Finds out who is signed in; shows "No internet connection" instead of the sign-in page |
 | `consent.js` | Cookie box; loads Google Analytics and Clarity only after Accept |
 | `info-dark.css` | Dark mode for the information and job pages |
 | `requirements.txt` | The exact versions of the Python tools `sync.py` uses. Change them in a pull request, so the tests run first |
@@ -30,7 +31,7 @@ The code for [ukitjobs.co.uk](https://ukitjobs.co.uk): UK tech jobs from compani
 ## Changing something
 
 1. Make a branch, change the files and open a pull request. Nothing is live until it is merged into `main`.
-2. **After changing `home.js`, `home.css`, `admin.js` or `admin.css`**, raise the number after `?v=` in the page that loads it. Otherwise returning visitors can keep the old file for a few minutes.
+2. **After changing `home.js`, `home.css`, `offline.js`, `admin.js` or `admin.css`**, raise the number after `?v=` in the page that loads it. Otherwise returning visitors can keep the old file for a few minutes.
 3. Never put text from a job advert inside an `onclick`. Use `escapeHtml()` for text on the page, and find the job by its id.
 4. Changes in `supabase/` do **not** go live by merging. Paste the SQL into the Supabase SQL Editor, or the function code into Edge Functions. Keep `schema.sql` up to date with it.
 

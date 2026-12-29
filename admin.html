@@ -10,14 +10,14 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>UK IT Jobs — Team Portal</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script>
       tailwind.config={darkMode:'class'}
     </script>
     <script>
       try{const m=localStorage.getItem('ukit_admin_theme');if(m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="./admin.css?v=1" />
   </head>
   <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -773,7 +773,7 @@
                   id="jobSearch"
                   placeholder="Search title or company…"
                   class="min-w-[200px] flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm"
-                /><select id="jobLoc" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                /><select id="jobLoc" aria-label="Location" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
                   <option value="">📍 All locations</option></select
                 ><button id="searchJobsBtn" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Search</button
                 ><button id="refreshJobs" class="rounded-xl border px-4 py-2 text-sm font-semibold">↻ Refresh</button>
@@ -852,7 +852,7 @@
                   type="email"
                   placeholder="Their Google email, e.g. sam@gmail.com"
                   class="rounded-xl border p-3 text-sm md:col-span-2"
-                /><select id="newAdminRole" class="rounded-xl border p-3 text-sm">
+                /><select id="newAdminRole" aria-label="Role" class="rounded-xl border p-3 text-sm">
                   <option value="admin">Admin</option>
                   <option value="editor">Editor (limited)</option>
                   <option value="super_admin">Super Admin</option>
@@ -1118,7 +1118,7 @@
                 <b>Old jobs</b>
                 <p class="muted mt-2 text-sm">Find jobs older than:</p>
                 <div class="mt-3 flex gap-2">
-                  <select id="oldDays" class="flex-1 rounded-xl border p-2 text-sm">
+                  <select id="oldDays" aria-label="Older than" class="flex-1 rounded-xl border p-2 text-sm">
                     <option value="7">7 days</option>
                     <option value="14">14 days</option>
                     <option value="21" selected>21 days</option>
@@ -1137,7 +1137,7 @@
                 id="actSearch"
                 placeholder="Search details or admin email…"
                 class="min-w-[200px] flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm"
-              /><select id="actType" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+              /><select id="actType" aria-label="Kind of action" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
                 <option value="">All actions</option>
                 <option value="jobs">Jobs</option>
                 <option value="posts">News</option>
@@ -1145,7 +1145,7 @@
                 <option value="admins">Admins</option>
                 <option value="users">Users</option>
                 <option value="files">Imports &amp; exports</option></select
-              ><select id="actDays" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+              ><select id="actDays" aria-label="Time" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
                 <option value="0">All time</option>
                 <option value="1">Last 24 hours</option>
                 <option value="7">Last 7 days</option>
@@ -1208,7 +1208,7 @@
                 Import job records from a CSV file with columns: title, company, location, apply_url, salary_min, salary_max,
                 job_description. Title, company and apply_url are needed.
               </p>
-              <input id="csvFile" type="file" accept=".csv,text/csv" class="mt-4 block text-sm" /><label
+              <input id="csvFile" aria-label="CSV file with jobs" type="file" accept=".csv,text/csv" class="mt-4 block text-sm" /><label
                 id="csvSponsorBox"
                 class="mt-4 flex max-w-xl cursor-pointer items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100"
                 ><input id="csvSponsorOk" type="checkbox" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600" /><span
@@ -1472,6 +1472,6 @@
         </div>
       </form>
     </dialog>
-    <script src="./admin.js?v=5"></script>
+    <script src="./admin.js?v=6"></script>
   </body>
 </html>

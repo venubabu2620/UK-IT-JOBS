@@ -2,6 +2,7 @@
 
 Run:  python -m unittest discover tests
 """
+import contextlib
 import json
 import os
 import re
@@ -144,6 +145,105 @@ class JobPages(unittest.TestCase):
         self.assertEqual(data["validThrough"], "2026-12-31T00:00:00Z")
         self.assertNotIn("employmentType", data)
         self.assertIn("/job/abc.html</loc>", sitemap)
+
+
+class Pay(unittest.TestCase):
+    def test_pay_is_read(self):
+        for text, pay in {
+            "£50-60k": (50000, 60000), "£50k - £60k + bonus": (50000, 60000), "£50,000 plus bonus": (50000, 50000),
+            "Salary: Circa £40kpa": (40000, 40000), "up to £65k": (None, 65000), "Salary: 50000": (50000, 50000),
+            "£15,000 training budget. Salary £45,000": (45000, 45000), "£45,000 (training provided)": (45000, 45000),
+        }.items():
+            self.assertEqual(sync.extract_salary(text), pay, text)
+
+    def test_other_money_is_not_pay(self):
+        for text in ("£1,000 annual training budget", "a bonus of up to £5k", "Competitive salary, £5k sign-on bonus",
+                     "a £100M consultancy", "turnover over £4.5 billion", "budgets of £500,000", "£99,999,999,999",
+                     "£8k relocation package", "Competitive", "", None):
+            self.assertEqual(sync.extract_salary(text), (None, None), text)
+
+
+class Searches(unittest.TestCase):
+    def test_every_keyword_gets_its_newest_page(self):
+        seen = dict.fromkeys(sync.IT_KEYWORDS, 0)
+        with mock.patch.object(sync, "datetime") as clock:
+            for hour in range(24):
+                clock.now.return_value.hour = hour
+                if sync.adzuna_page_for_this_hour() == 1:
+                    for keyword in sync.keywords_for_this_hour():
+                        seen[keyword] += 1
+        self.assertGreaterEqual(min(seen.values()), 5)
+
+    def run_with(self, adverts, save=None):
+        """Runs one update with these adverts for the first search. Returns the saved rows and the ids to email about."""
+        sync.supabase.reset_mock()
+        saved = []
+
+        def upsert(row, **_):
+            if save:
+                save()
+            saved.append(row)
+            answer = mock.MagicMock()
+            answer.execute.return_value.data = [{"id": f"id-{len(saved)}"}]
+            return answer
+        sync.supabase.table.return_value.upsert.side_effect = upsert
+        answers = [adverts] + [[]] * 30
+        page = lambda url: types.SimpleNamespace(status_code=200, json=lambda: {"results": answers.pop(0)})
+        quiet = dict(load_sponsor_register=SPONSORS, load_blocked=(set(), set()), load_existing_jobs={}, hours_since_last_run=1)
+        with contextlib.ExitStack() as stack:
+            for name, value in quiet.items():
+                stack.enter_context(mock.patch.object(sync, name, return_value=value))
+            for name in ("clean_expired_jobs", "remove_non_sponsor_jobs", "merge_repeat_jobs", "generate_job_pages"):
+                stack.enter_context(mock.patch.object(sync, name))
+            stack.enter_context(mock.patch.object(sync, "adzuna_get", side_effect=page))
+            stack.enter_context(mock.patch.object(sync.time, "sleep"))
+            alerts = stack.enter_context(mock.patch.object(sync, "send_job_alerts"))
+            sync.sync_high_volume_it_jobs()
+        return saved, alerts.call_args.args[0]
+
+    def advert(self, number, **changes):
+        return {"title": f"Developer {number}", "company": {"display_name": "Acme"}, "location": {"display_name": "Leeds"},
+                "description": "Python", "redirect_url": f"https://x.test/{number}", **changes}
+
+    def test_a_broken_advert_does_not_stop_the_others(self):
+        saved, new_ids = self.run_with([
+            self.advert(1), self.advert(2, title=None), self.advert(3, company=None), self.advert(4, redirect_url=None),
+            self.advert(5, company={}), self.advert(6, location=None, description=None), "not an advert", self.advert(7),
+        ])
+        self.assertEqual([row["title"] for row in saved], ["Developer 1", "Developer 6", "Developer 7"])
+        self.assertEqual(saved[1]["location"], "United Kingdom")
+        self.assertEqual(len(new_ids), 3)
+
+    def test_a_database_that_is_down_is_noticed(self):
+        def down():
+            raise RuntimeError("database down")
+        with self.assertRaises(RuntimeError):
+            # One search only, so nothing else hides that it failed.
+            with mock.patch.object(sync, "print", create=True) as log:
+                self.run_with([self.advert(i) for i in range(9)], save=down)
+            if any("Error fetching" in str(call) for call in log.call_args_list):
+                raise RuntimeError("noticed")
+
+
+class Alerts(unittest.TestCase):
+    def send(self, new_ids):
+        sync.supabase.reset_mock()
+        sync.resend.Emails.send.reset_mock()
+        alert = {"id": 1, "email": "sam@example.com", "keywords": "python", "unsubscribe_token": "t"}
+        job = {"id": "a", "title": "Python <b>dev</b>", "company": 'A "B"', "apply_url": 'https://x.test/"onclick="x'}
+        table = sync.supabase.table.return_value.select.return_value
+        table.eq.return_value.execute.return_value.data = [alert]
+        table.in_.return_value.order.return_value.execute.return_value.data = [job]
+        with mock.patch.multiple(sync, RESEND_API_KEY="k", ALERT_FROM_EMAIL="f"), mock.patch.object(sync, "print", create=True) as log:
+            sync.send_job_alerts(new_ids)
+        return sync.resend.Emails.send.call_args, str(log.call_args_list)
+
+    def test_only_new_jobs_and_no_code(self):
+        self.assertIsNone(self.send([])[0])
+        call, log = self.send(["a"])
+        self.assertIn("Python &lt;b&gt;dev", call.args[0]["html"])
+        self.assertNotIn('"onclick=', call.args[0]["html"])
+        self.assertNotIn("sam@example.com", log)
 
 
 class SafetyStop(unittest.TestCase):

@@ -25,6 +25,11 @@ async function open(file, data) {
     const url = new URL(route.request().url());
     if (url.hostname === 'site.test') {
       const wanted = path.join(ROOT, url.pathname);
+      // The pretend Supabase is not the real file, so its fingerprint cannot match: leave the check out.
+      if (wanted.endsWith('.html') && fs.existsSync(wanted)) {
+        const body = fs.readFileSync(wanted, 'utf8').replace(/ integrity="[^"]*" crossorigin="anonymous"/, '');
+        return route.fulfill({ contentType: TYPES['.html'], body });
+      }
       if (fs.existsSync(wanted)) return route.fulfill({ path: wanted, contentType: TYPES[path.extname(wanted)] });
       errors.push(`missing file: ${url.pathname}`);
       return route.fulfill({ status: 404, body: '' });
@@ -253,8 +258,15 @@ test('Team Portal: CSV import needs an Apply link in every row', async () => {
     await page.waitForTimeout(200);
     return page.locator('#importResult').textContent();
   };
-  assert.match(await importFile('title,company,apply_url\nA,B,https://example.com/a\nC,D,'), /^Nothing imported\. 1 row has no/);
-  assert.equal(await importFile('title,company,apply_url\nA,B,https://example.com/a'), 'Imported 1 jobs successfully.');
+  const head = 'title,company,apply_url,salary_min,salary_max\n', link = 'https://example.com/a';
+  assert.match(await importFile(`${head}A,B,${link}\nC,D,`), /^Nothing imported\. Row 3 has no Apply link/);
+  assert.match(await importFile(`${head}A,B,${link}\n,D,${link}`), /^Nothing imported\. Row 3 has no title or no company/);
+  assert.match(await importFile(`${head}A,B,${link},forty,`), /^Nothing imported\. Row 2 has pay we cannot read/);
+  assert.match(await importFile(`${head}A,B,${link},50000,40000`), /^Nothing imported\. Row 2 has a minimum pay higher/);
+  assert.match(await importFile('title,apply_url\nA,x'), /no column called company/);
+  assert.equal(await importFile(`Title,Company,Apply URL,Salary Min,salary_max\nA,B,${link},"45,000",£50k`), 'Imported 1 job successfully.');
+  const saved = await page.evaluate(() => window.__FX.tables.jobs.find((job) => job.apply_url === 'https://example.com/a'));
+  assert.deepEqual([saved.salary_min, saved.salary_max], [45000, 50000]);
   await page.close();
 });
 
@@ -436,5 +448,221 @@ test('search finds words, not letters inside other words', async () => {
   await page.click('[data-job-details]');
   assert.match(await page.innerText('#jobDetailsBody'), /A Bachelor's degree, you're keen/);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('Team Portal: two Clean-up checks at once do not mix their lists', async () => {
+  const { page } = await open('admin.html', signedIn);
+  const got = await page.evaluate(async () => {
+    const T = window.__FX.tables;
+    T.jobs = [{ id: 'a', title: 'No link', company: 'A', apply_url: '', created_at: new Date().toISOString() },
+      { id: 'b', title: 'Old', company: 'B', apply_url: 'https://x.test/b', created_at: '2026-01-01T00:00:00Z' }];
+    document.querySelector('[data-page="automation"]').click();
+    runCheck('old');
+    document.getElementById('checkLinks').click(); // locked while the first check runs
+    await new Promise((done) => setTimeout(done, 200));
+    return [cleanupRows.map((job) => job.id), cleanupKind, document.getElementById('checkLinks').disabled];
+  });
+  assert.deepEqual(got, [['b'], 'old', false]);
+  await page.close();
+});
+
+test('Team Portal: blank news, a blank employer and wrong pay are refused', async () => {
+  const { page } = await open('admin.html', signedIn);
+  const got = await page.evaluate(async () => {
+    const $ = (id) => document.getElementById(id), rows = () => ['posts', 'employers', 'jobs'].map((t) => window.__FX.tables[t].length);
+    const before = rows();
+    const press = async (form) => { document.querySelector(`#${form} button:not([type="button"])`).click(); await new Promise((done) => setTimeout(done, 50)); };
+    openPost(); $('postTitle').value = '  '; $('postContent').value = 'Text'; await press('postForm'); $('postDialog').close();
+    $('addEmployer').click(); $('employerName').value = '  '; await press('employerForm'); $('employerDialog').close();
+    openJob(); Object.entries({ jobTitle: 'T', jobCompany: 'C', jobUrl: 'https://x.test/n', salaryMin: 60000, salaryMax: 50000 }).forEach(([id, v]) => { $(id).value = v; });
+    $('jobSponsorOk').checked = true; await press('jobForm');
+    return { same: String(before) === String(rows()), words: [$('postError').textContent, $('employerError').textContent, $('formError').textContent] };
+  });
+  assert.equal(got.same, true);
+  assert.deepEqual(got.words, ['Please write the title.', 'Please write the name.', 'The minimum pay is higher than the maximum pay.']);
+  await page.close();
+});
+
+test('Team Portal: Analytics shows the range picked last, and no £0.00 when it cannot load', async () => {
+  const { page } = await open('admin.html', signedIn);
+  const got = await page.evaluate(async () => {
+    const $ = (id) => document.getElementById(id), pause = (ms) => new Promise((done) => setTimeout(done, ms));
+    page('analytics');
+    await pause(100);
+    const from = supabaseClient.from.bind(supabaseClient);
+    let slow = true; // the first range answers late
+    supabaseClient.from = (name) => {
+      const table = from(name), then = table.then.bind(table), late = slow;
+      table.then = (a, b) => (late ? pause(150).then(() => then(a, b)) : then(a, b));
+      return table;
+    };
+    document.querySelector('[data-range="30"]').click();
+    slow = false;
+    document.querySelector('[data-range="7"]').click();
+    await pause(400);
+    const bars = $('chartDaily').querySelectorAll('.group').length;
+    window.__FX.offline = true;
+    await loadAnalytics();
+    return { bars, sales: $('anSales').textContent, words: $('chartDaily').textContent };
+  });
+  assert.equal(got.bars, 7);
+  assert.equal(got.sales, '—');
+  assert.match(got.words, /check your internet connection/);
+  await page.close();
+});
+
+test('Team Portal: Load more shows no job twice when new jobs arrived meanwhile', async () => {
+  const { page } = await open('admin.html', signedIn);
+  const ids = await page.evaluate(async () => {
+    await searchJobs();
+    const table = window.__FX.tables.jobs;
+    for (let i = 0; i < 5; i++) table.unshift({ ...table[3], id: `new-${i}`, created_at: new Date().toISOString() });
+    await searchJobs(true);
+    return searchResults.map((job) => job.id);
+  });
+  assert.ok(ids.length > 50);
+  assert.equal(new Set(ids).size, ids.length);
+  await page.close();
+});
+
+test('Team Portal: a download for Excel cannot run formulas', async () => {
+  const { page } = await open('admin.html', signedIn);
+  assert.deepEqual(await page.evaluate(() => ['=1+1', '@x', '-5', 'C++ "dev"'].map(csvCell)), ['"\'=1+1"', '"\'@x"', '"\'-5"', '"C++ ""dev"""']);
+  await page.close();
+});
+
+test('no internet: people who are signed in are not sent to the sign-in page', async () => {
+  for (const file of ['index.html', 'ai-cv-studio.html', 'cv-templates.html']) {
+    const { page } = await open(file, { ...signedIn, noServer: true });
+    assert.match(await page.locator('#connectionBox').textContent(), /You are still signed in/);
+    assert.ok(page.url().endsWith(file));
+    await page.evaluate(() => { window.__FX.noServer = false; });
+    await page.click('#connectionBox button');
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('#connectionBox').count(), 0);
+    assert.ok(page.url().endsWith(file));
+    await page.close();
+  }
+  const { page } = await open('admin.html', { ...signedIn, noServer: true });
+  assert.equal(await page.locator('#deniedTitle').textContent(), 'Could not check your access');
+  await page.evaluate(() => { window.__FX.noServer = false; });
+  await page.click('#deniedRetry');
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#app').isVisible(), true);
+  await page.close();
+});
+
+test('jobs page: open boxes close when the person is signed out', async () => {
+  const { page } = await open('index.html', signedIn);
+  await page.evaluate(() => {
+    document.querySelector('[data-job-details]').click();
+    window.__listeners.forEach((listener) => listener('SIGNED_OUT', null));
+  });
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  assert.equal(await page.locator('#loginPage').isVisible(), true);
+  await page.close();
+});
+
+test('AI CV Studio: a slow old file does not replace a newer one', async () => {
+  const { page } = await open('ai-cv-studio.html', signedIn);
+  const got = await page.evaluate(async () => {
+    window.mammoth = { extractRawText: async ({ arrayBuffer }) => {
+      const value = new TextDecoder().decode(arrayBuffer);
+      await new Promise((done) => setTimeout(done, value === 'OLD' ? 200 : 10));
+      if (value === 'BAD') throw new Error('zip');
+      return { value };
+    } };
+    const box = document.getElementById('cvFile');
+    const choose = (text) => {
+      const files = new DataTransfer();
+      files.items.add(new File([text], `${text}.docx`));
+      box.files = files.files;
+      box.dispatchEvent(new Event('change'));
+    };
+    const words = () => [document.getElementById('cvText').value, document.getElementById('fileName').textContent];
+    choose('OLD'); choose('NEW');
+    await new Promise((done) => setTimeout(done, 350));
+    const first = words();
+    choose('BAD');
+    await new Promise((done) => setTimeout(done, 100));
+    return [first, words()];
+  });
+  assert.deepEqual(got, [['NEW', 'Selected: NEW.docx'], ['NEW', 'No CV selected yet.']]);
+  await page.close();
+});
+
+test('AI CV Studio: text comes back after being signed out, only for the same person', async () => {
+  for (const [who, expected] of [[signedIn.user.id, 'MY CV'], ['someone-else', '']]) {
+    const { page } = await open('ai-cv-studio.html', signedIn);
+    await page.evaluate((id) => {
+      document.getElementById('cvText').value = 'MY CV';
+      keepText();
+      document.getElementById('cvText').value = '';
+      currentUser = { id };
+      restoreText();
+    }, who);
+    assert.equal(await page.locator('#cvText').inputValue(), expected);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('ukit_cv_text')), null);
+    await page.close();
+  }
+});
+
+test('AI CV Studio: the payment window says how the plan renews and how to cancel', async () => {
+  const { page } = await open('ai-cv-studio.html', signedIn);
+  await page.evaluate(() => document.querySelector('.get-pro-btn').click());
+  const words = await page.locator('#proDialog').textContent();
+  for (const fact of [/£5\.99 today, then £5\.99 every month until you cancel/, /Manage plan/, /first 14 days/]) assert.match(words, fact);
+  await page.close();
+});
+
+test('Back from the payment page or Google: the button works again', async () => {
+  const back = () => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  let { page } = await open('cv-templates.html', signedIn);
+  await page.evaluate(() => { sb.functions.invoke = () => new Promise(() => {}); });
+  await page.locator('[data-buy]').first().click();
+  await page.check('#agreeBox');
+  await page.click('#payBtn');
+  assert.equal(await page.locator('#payBtn').textContent(), 'Opening secure page...');
+  await page.evaluate(back);
+  assert.equal(await page.locator('#payBtn').textContent(), 'Pay £4.99');
+  assert.equal(await page.locator('#payBtn').isEnabled(), true);
+  await page.close();
+
+  ({ page } = await open('index.html', signedOut));
+  await page.click('#googleLoginButton');
+  assert.equal(await page.locator('#googleLoginButton').isDisabled(), true);
+  await page.evaluate(back);
+  assert.equal(await page.locator('#googleLoginButton').isEnabled(), true);
+  await page.close();
+});
+
+test('CV Templates: the preview box keeps the keyboard inside and closes with Esc', async () => {
+  const { page } = await open('cv-templates.html', signedIn);
+  await page.locator('[data-preview]').nth(1).click();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#modal')), true);
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#modal').isVisible(), false);
+  await page.close();
+});
+
+test('no internet: contact form and template download use plain words', async () => {
+  const contact = (await open('contact.html', signedOut)).page;
+  await contact.evaluate(() => { window.fetch = async () => { throw new TypeError('Failed to fetch'); }; });
+  for (const [box, text] of [['name', 'Sam'], ['email', 'sam@example.com'], ['message', 'Hello']]) await contact.fill(`#${box}`, text);
+  await contact.click('#submitButton');
+  await contact.waitForTimeout(100);
+  assert.match(await contact.locator('#formStatus').textContent(), /check your internet connection/);
+  await contact.close();
+
+  const tables = { ...signedIn.tables, cv_template_purchases: [{ user_id: signedIn.user.id, template_id: 'it-support' }] };
+  const { page } = await open('cv-templates.html', { ...signedIn, tables });
+  await page.evaluate(() => { window.fetch = async () => { throw new TypeError('Failed to fetch'); }; });
+  await page.locator('[data-dl]').click();
+  await page.waitForTimeout(100);
+  assert.match(await page.locator('#status').textContent(), /check your internet connection/);
   await page.close();
 });

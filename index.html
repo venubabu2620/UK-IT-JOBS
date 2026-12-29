@@ -57,8 +57,9 @@
   <!-- Signed in on this browser, or just back from Google: show a short loading screen, not the sign-in page,
        until the session is checked. updateAuthUI removes it; after 8 seconds the sign-in page shows anyway. -->
   <script>try{if(localStorage.getItem('sb-mjmbpjulosdywzperdhe-auth-token')||/access_token=|[?&]code=/.test(location.href)){document.documentElement.classList.add('checking');setTimeout(()=>document.documentElement.classList.remove('checking'),8000)}}catch(e){}</script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="./offline.js?v=1"></script>
 <link rel="stylesheet" href="./home.css?v=1">
 </head>
 
@@ -601,7 +602,7 @@
 
   </div>
 
-<script src="./home.js?v=5"></script>
+<script src="./home.js?v=6"></script>
 
 </body>
 </html>

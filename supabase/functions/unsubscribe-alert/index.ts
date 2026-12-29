@@ -1,14 +1,10 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-Deno.serve(async (req) => {
-  try {
-    const url = new URL(req.url);
-    const token = url.searchParams.get("token");
-
-    const html = (title: string, message: string, status = 200) => {
-      return new Response(
-        `<!DOCTYPE html>
+// A small page with a message.
+const html = (title: string, message: string, status = 200) => {
+  return new Response(
+    `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -17,20 +13,25 @@ Deno.serve(async (req) => {
 </head>
 <body style="font-family:Arial,sans-serif;background:#f8fafc;padding:40px;text-align:center;">
   <div style="max-width:500px;margin:40px auto;background:white;padding:40px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.08);">
-    <div style="font-size:48px;">&#x2705;</div>
+    <div style="font-size:48px;">${status === 200 ? "&#x2705;" : "&#x26A0;&#xFE0F;"}</div>
     <h1 style="color:#0f172a;">${title}</h1>
     <p style="color:#64748b;">${message}</p>
   </div>
 </body>
 </html>`,
-        {
-          status,
-          headers: {
-            "Content-Type": "text/html; charset=UTF-8",
-          },
-        }
-      );
-    };
+    {
+      status,
+      headers: {
+        "Content-Type": "text/html; charset=UTF-8",
+      },
+    }
+  );
+};
+
+Deno.serve(async (req) => {
+  try {
+    const url = new URL(req.url);
+    const token = url.searchParams.get("token");
 
     if (!token) {
       return html(
@@ -68,13 +69,7 @@ Deno.serve(async (req) => {
       );
     }
 
-return new Response(null, {
-  status: 302,
-  headers: {
-    "Location": "https://venubabu2620.github.io/UK-IT-JOBS/unsubscribed.html",
-  },
-});
-
+    return Response.redirect("https://ukitjobs.co.uk/unsubscribed.html", 302);
   } catch (error) {
     console.error("Unexpected error:", error);
 

@@ -66,7 +66,7 @@ async function moveOldSavedJobs(userId) {
     old = JSON.parse(localStorage.getItem(OLD_SAVED_JOBS_KEY) || '[]');
   } catch (e) {}
   if (!Array.isArray(old)) return;
-  old = old.filter((job) => job && job.key);
+  old = old.filter((job) => job && job.key).slice(0, 500);
   if (!old.length) return;
   const now = Date.now();
   const { error } = await supabaseClient.from('saved_jobs').upsert(
@@ -155,7 +155,13 @@ function changeSavedJob(job, save) {
     if (error) {
       console.error('Unable to change saved job:', error);
       put(!save);
-      alert(save ? 'Could not save this job. Please try again.' : 'Could not remove this job. Please try again.');
+      alert(
+        /saved jobs limit/.test(error.message)
+          ? 'You have saved 500 jobs, and that is the most we can keep. Remove one first, then save this one.'
+          : save
+            ? 'Could not save this job. Please try again.'
+            : 'Could not remove this job. Please try again.',
+      );
     } else if (savedJobs.some((item) => item.key === job.key) !== save) {
       put(save); // the list was still loading when the heart was pressed
     }
@@ -1155,6 +1161,14 @@ async function signInWithGoogle() {
   }
 }
 
+// Back from the Google page: the browser can show this page as it was left, with the button still off.
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  document.getElementById('googleLoginButton').disabled = false;
+  document.getElementById('googleLoginButtonText').textContent = 'Continue with Google';
+  showAuthMessage('');
+});
+
 let shownForUser = null;
 function updateAuthUI(user) {
   const loginPage = document.getElementById('loginPage');
@@ -1187,6 +1201,7 @@ function updateAuthUI(user) {
     checkTeamMember(user);
   } else {
     showTeamLinks(null);
+    document.querySelectorAll('dialog[open]').forEach((box) => box.close());
     appContent.classList.add('hidden');
     loginPage.classList.remove('hidden');
     if (text) text.textContent = 'Account';
@@ -1315,16 +1330,16 @@ function closeSharedJob() {
 }
 
 async function refreshAuth() {
-  const { data, error } = await supabaseClient.auth.getSession();
-  if (error) console.error('Could not retrieve session:', error);
-  updateAuthUI(data?.session?.user || null);
+  const session = await findSession(supabaseClient);
+  updateAuthUI(session?.user || null);
 }
 
 // Runs once. The listeners must stay here: in refreshAuth they would be added again and again.
 async function initialiseAuth() {
   await refreshAuth();
   supabaseClient.auth.onAuthStateChange((event, session) => {
-    updateAuthUI(session?.user || null);
+    // The first event only repeats what refreshAuth() found.
+    if (session || event === 'SIGNED_OUT') updateAuthUI(session?.user || null);
   });
   // Refresh the UI when the same Supabase session changes in another tab/page.
   window.addEventListener('storage', (event) => {

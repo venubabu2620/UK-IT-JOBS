@@ -9,8 +9,9 @@
 <title>IT CV Templates | UK IT Jobs</title>
 <meta name="description" content="UK CV templates for IT jobs: Software Engineer, Cloud/DevOps, Data Analyst, Cyber Security and IT Support. Editable Word files, £4.99 each.">
 <link rel="canonical" href="https://ukitjobs.co.uk/cv-templates.html"><meta property="og:site_name" content="UK IT Jobs"><meta property="og:type" content="website"><meta property="og:url" content="https://ukitjobs.co.uk/cv-templates.html"><meta property="og:title" content="IT CV Templates | UK IT Jobs"><meta property="og:description" content="UK CV templates for IT jobs: Software Engineer, Cloud/DevOps, Data Analyst, Cyber Security and IT Support. Editable Word files, £4.99 each."><meta property="og:image" content="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&amp;w=1200&amp;auto=format&amp;fit=crop"><meta property="og:locale" content="en_GB"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="IT CV Templates | UK IT Jobs"><meta name="twitter:description" content="UK CV templates for IT jobs: Software Engineer, Cloud/DevOps, Data Analyst, Cyber Security and IT Support. Editable Word files, £4.99 each."><meta name="twitter:image" content="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&amp;w=1200&amp;auto=format&amp;fit=crop">
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="./offline.js?v=1"></script>
 <script>try{if(localStorage.getItem('ukit_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <style>
 body{background:#f8fafc}
@@ -20,7 +21,7 @@ body{background:#f8fafc}
 .paper .ln{height:5px;background:#e2e8f0;border-radius:3px;margin:4px 0}
 .paper .chip{display:inline-block;font-size:7px;font-weight:700;padding:2px 5px;border-radius:4px;margin:1px}
 .paper .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;letter-spacing:.2em;color:#0f172a12;transform:rotate(-30deg);pointer-events:none}
-.modal-bg{background:rgba(15,23,42,.6)}
+#modal::backdrop{background:rgba(15,23,42,.6)}
   /* Dark mode: same colours and saved choice (ukit_theme) as index.html. Light is the default. */
   html.dark{color-scheme:dark}
   html.dark .border,html.dark .border-b,html.dark .border-dashed{border-color:#263449}
@@ -50,7 +51,7 @@ body{background:#f8fafc}
   html.dark .to-white{--tw-gradient-to:#111c2e var(--tw-gradient-to-position)}
   /* The CV previews stay white, like the real Word file. */
   html.dark .paper{color:#1e293b;border-color:#334155}
-  html.dark .modal-bg{background:rgba(2,6,16,.75)}
+  html.dark #modal::backdrop{background:rgba(2,6,16,.75)}
   /* AI CV Studio button: same colours as on the homepage. */
   html.dark a[href="./ai-cv-studio.html"]{background-image:linear-gradient(to right,#06281f,#065f46);color:#fff;box-shadow:inset 0 0 0 1.5px #34d399,0 0 16px rgba(16,185,129,.5)}
   html.dark a[href="./ai-cv-studio.html"]:hover{box-shadow:inset 0 0 0 1.5px #6ee7b7,0 0 22px rgba(16,185,129,.75)}
@@ -65,7 +66,7 @@ body{background:#f8fafc}
   <section id="grid" class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"></section>
   <p class="mx-auto mt-10 max-w-3xl text-center text-xs leading-5 text-slate-500">Payments are handled securely by Dodo Payments; we never see your card details. Each template is a one-off £4.99 payment, with no subscription. After buying, you can download it again at any time from this page while signed in.</p>
 </main>
-<div id="modal" class="modal-bg fixed inset-0 z-50 hidden items-center justify-center p-4"><div class="max-h-[92vh] w-full max-w-3xl overflow-auto rounded-2xl bg-white shadow-2xl"><div class="flex items-center justify-between border-b px-5 py-4"><h2 id="mTitle" class="font-bold"></h2><button id="mClose" class="rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><div class="grid gap-6 p-5 sm:grid-cols-2"><div id="mPaper"></div><div><p class="text-sm text-slate-500">Sections in this template</p><ol id="mSections" class="mt-2 list-decimal space-y-1 pl-5 text-sm"></ol><p id="mDesc" class="mt-4 text-sm leading-6 text-slate-600"></p><div id="mAction" class="mt-5"></div></div></div></div></div>
+<dialog id="modal" aria-labelledby="mTitle" class="m-auto max-h-[92vh] w-[calc(100%-2rem)] max-w-3xl overflow-auto rounded-2xl bg-white p-0 text-slate-800 shadow-2xl"><div class="flex items-center justify-between border-b px-5 py-4"><h2 id="mTitle" class="font-bold"></h2><button id="mClose" class="rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><div class="grid gap-6 p-5 sm:grid-cols-2"><div id="mPaper"></div><div><p class="text-sm text-slate-500">Sections in this template</p><ol id="mSections" class="mt-2 list-decimal space-y-1 pl-5 text-sm"></ol><p id="mDesc" class="mt-4 text-sm leading-6 text-slate-600"></p><div id="mAction" class="mt-5"></div></div></div></dialog>
 <script>
 const SUPABASE_URL='https://mjmbpjulosdywzperdhe.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_voOWFppdSdr1LJPcelmGSQ_74FqLmKK';
@@ -113,25 +114,29 @@ function payBox(t){
 }
 function openModal(id,buying=false){const t=TEMPLATES.find(x=>x.id===id);$('mTitle').textContent=t.name+' CV template';$('mPaper').innerHTML=paper(t);$('mSections').innerHTML=t.sections.map(s=>`<li>${s}</li>`).join('');$('mDesc').textContent=t.desc+' Every section has example lines in [brackets] to replace with your own details.';$('mAction').innerHTML=owned.has(t.id)||ownedFailed?actionBtn(t,true):payBox(t);wire($('mAction'));
   if($('agreeBox')){$('agreeBox').onchange=()=>{$('payBtn').disabled=!$('agreeBox').checked;};$('payBtn').onclick=()=>buy(t.id);}
-  $('modal').classList.remove('hidden');$('modal').classList.add('flex');
+  if(!$('modal').open)$('modal').showModal();
   if(buying)$('mAction').scrollIntoView({block:'nearest'});}
-function closeModal(){$('modal').classList.add('hidden');$('modal').classList.remove('flex');}
-$('mClose').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+function closeModal(){$('modal').close();}
+$('mClose').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 async function fnError(error,data){let msg=data?.error;if(error){try{msg=(await error.context.json()).error;}catch(_){}}return msg;}
+let buttonBack=null; // back from the payment page: the browser can show this page as it was left, with the button still off
+addEventListener('pageshow',e=>{if(e.persisted&&buttonBack){buttonBack();buttonBack=null;loadOwned();}});
 async function buy(id){
   const btn=$('payBtn'),box=$('agreeBox'),msg=$('payMsg');
   if(!box.checked)return;
   msg.classList.add('hidden');btn.disabled=box.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
+  buttonBack=()=>{btn.disabled=box.disabled=false;btn.textContent=label;};
   try{const {data,error}=await sb.functions.invoke('dodo-checkout',{body:{product:'template',template_id:id,agreed:box.checked}});
     if(!data?.url)throw new Error(await fnError(error,data)||'Payments are not available yet. Please try again later.');
     location.href=data.url;}
-  catch(err){msg.textContent=err.message;msg.classList.remove('hidden');btn.disabled=box.disabled=false;btn.textContent=label;}
+  catch(err){msg.textContent=err.message;msg.classList.remove('hidden');buttonBack();buttonBack=null;}
 }
 async function download(id,btn){
   btn.disabled=true;const label=btn.textContent;btn.textContent='Preparing file...';
   try{
     const {data:{session}}=await sb.auth.getSession();
-    const res=await fetch(`${SUPABASE_URL}/functions/v1/download-template`,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({template_id:id})});
+    if(!session)throw new Error('Your sign-in has ended. Refresh this page and sign in again.');
+    const res=await fetch(`${SUPABASE_URL}/functions/v1/download-template`,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({template_id:id})}).catch(()=>{throw new Error('Could not download the file. Please check your internet connection and try again.');});
     if(!res.ok){let msg='Could not download the file. Please try again.';try{msg=(await res.json()).error||msg;}catch(_){}throw new Error(msg);}
     const blob=await res.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`${id}-cv-template.docx`;a.click();URL.revokeObjectURL(url);
     setStatus('Downloaded. Open it in Word or Google Docs and replace the [brackets] with your details.');
@@ -159,8 +164,8 @@ async function afterCheckout(){
 function showAccount(user){$('userLabel').textContent=user.email||'Signed in';$('userAvatar').textContent=(user.email||'A').slice(0,1).toUpperCase();}
 document.addEventListener('click',e=>{if(!$('accountMenu').contains(e.target))$('accountMenu').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('accountMenu').open=false;});
-async function requireSession(){const {data}=await sb.auth.getSession();if(!data.session){location.replace('./index.html');return false;}currentUser=data.session.user;showAccount(currentUser);return true;}
-sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)location.replace('./index.html');});
+async function requireSession(){const session=await findSession(sb);if(!session){location.replace('./index.html');return false;}currentUser=session.user;showAccount(currentUser);return true;}
+sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')location.replace('./index.html');});
 $('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.replace('./index.html');};
 render();
 requireSession().then(ok=>{if(ok)loadOwned().then(()=>{if(ownedFailed)showOwnedProblem();return afterCheckout();});});
