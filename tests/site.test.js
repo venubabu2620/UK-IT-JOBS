@@ -155,3 +155,100 @@ test('Team Portal: people outside the team are kept out', async () => {
   assert.equal(await page.locator('#denied').isVisible(), true);
   await page.close();
 });
+
+// Supabase repeats its sign-in event when a tab is shown again.
+const signInAgain = (page) => page.evaluate(async () => {
+  window.__listeners.forEach((listener) => listener('SIGNED_IN', { user: window.__FX.user }));
+  await new Promise((done) => setTimeout(done, 200));
+});
+
+test('Team Portal: stays open when the internet drops, and recovers by itself', async () => {
+  const { page } = await open('admin.html', signedIn);
+  await page.evaluate(() => { window.__FX.offline = true; });
+  await signInAgain(page);
+  assert.equal(await page.locator('#app').isVisible(), true);
+  assert.equal(await page.locator('#denied').isVisible(), false);
+  await page.close();
+
+  const second = (await open('admin.html', { ...signedIn, offline: true })).page;
+  assert.equal(await second.locator('#deniedTitle').textContent(), 'Could not check your access');
+  assert.equal(await second.locator('#app').isVisible(), false);
+  await second.evaluate(() => { window.__FX.offline = false; window.dispatchEvent(new Event('online')); });
+  await second.waitForTimeout(200);
+  assert.equal(await second.locator('#app').isVisible(), true);
+  assert.equal(await second.locator('#denied').isVisible(), false);
+  await second.close();
+});
+
+test('Team Portal: someone removed from the team loses the portal', async () => {
+  const { page } = await open('admin.html', signedIn);
+  await page.evaluate(() => { window.__FX.tables.admin_users = []; });
+  await signInAgain(page);
+  assert.equal(await page.locator('#app').isVisible(), false);
+  assert.equal(await page.locator('#deniedTitle').textContent(), 'Not on the team yet');
+  await page.close();
+});
+
+test('Team Portal: Clean-up only says "Deleted" when jobs are really gone', async () => {
+  for (const refuseDelete of [true, false]) {
+    const { page } = await open('admin.html', { ...signedIn, refuseDelete });
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.evaluate(() => document.querySelector('[data-page="automation"]').click());
+    await page.evaluate(() => { document.getElementById('oldDays').value = '14'; });
+    await page.click('#checkExpired');
+    await page.click('#cleanupDelete');
+    await page.waitForTimeout(200);
+    const notice = await page.locator('#notice').textContent();
+    const logged = await page.evaluate(() => window.__FX.tables.admin_activity.some((row) => row.action === 'jobs_cleanup'));
+    if (refuseDelete) assert.match(notice, /^No jobs were deleted/);
+    else assert.match(notice, /^Deleted \d+ jobs?\.$/);
+    assert.equal(logged, !refuseDelete);
+    await page.close();
+  }
+});
+
+test('Team Portal: Add job asks for the Apply link', async () => {
+  const { page } = await open('admin.html', signedIn);
+  await page.evaluate(() => document.querySelector('[data-page="jobs"]').click());
+  await page.click('#addJob');
+  await page.fill('#jobTitle', 'Tester');
+  await page.fill('#jobCompany', 'Example Ltd');
+  await page.check('#jobSponsorOk');
+  await page.click('#saveJob');
+  assert.equal(await page.locator('#formError').textContent(), 'Please add the Apply link. It starts with https://');
+  await page.fill('#jobUrl', 'javascript:alert(1)');
+  await page.click('#saveJob');
+  assert.equal(await page.locator('#jobDialog').isVisible(), true);
+  await page.fill('#jobUrl', 'https://example.com/new');
+  await page.click('#saveJob');
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#jobDialog').isVisible(), false);
+  const saved = await page.evaluate(() => window.__FX.tables.jobs.find((job) => job.apply_url === 'https://example.com/new'));
+  assert.equal(saved.job_description, '');
+  await page.close();
+});
+
+test('Team Portal: CSV import needs an Apply link in every row', async () => {
+  const { page } = await open('admin.html', signedIn);
+  await page.evaluate(() => document.querySelector('[data-page="settings"]').click());
+  const importFile = async (text) => {
+    await page.setInputFiles('#csvFile', { name: 'jobs.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+    await page.check('#csvSponsorOk');
+    await page.click('#importCsv');
+    await page.waitForTimeout(200);
+    return page.locator('#importResult').textContent();
+  };
+  assert.match(await importFile('title,company,apply_url\nA,B,https://example.com/a\nC,D,'), /^Nothing imported\. 1 row has no/);
+  assert.equal(await importFile('title,company,apply_url\nA,B,https://example.com/a'), 'Imported 1 jobs successfully.');
+  await page.close();
+});
+
+test('jobs page: two open tabs do not add more and more listeners', async () => {
+  const { page } = await open('index.html', signedIn);
+  for (let i = 0; i < 4; i++) {
+    await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: 'sb-x-auth-token' })));
+    await page.waitForTimeout(50);
+  }
+  assert.equal(await page.evaluate(() => window.__listeners.length), 1);
+  await page.close();
+});

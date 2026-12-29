@@ -1264,17 +1264,21 @@ function closeSharedJob() {
   sharedJobShown = null;
 }
 
-async function initialiseAuth() {
+async function refreshAuth() {
   const { data, error } = await supabaseClient.auth.getSession();
   if (error) console.error('Could not retrieve session:', error);
   updateAuthUI(data?.session?.user || null);
+}
 
+// Runs once. The listeners must stay here: in refreshAuth they would be added again and again.
+async function initialiseAuth() {
+  await refreshAuth();
   supabaseClient.auth.onAuthStateChange((event, session) => {
     updateAuthUI(session?.user || null);
   });
   // Refresh the UI when the same Supabase session changes in another tab/page.
   window.addEventListener('storage', (event) => {
-    if (event.key && event.key.includes('auth-token')) initialiseAuth();
+    if (event.key && event.key.includes('auth-token')) refreshAuth();
   });
 }
 

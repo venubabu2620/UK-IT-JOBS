@@ -155,11 +155,12 @@
     </section>
     <section id="denied" class="hidden min-h-screen place-items-center p-5">
       <div class="surface max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xl">
-        <div class="text-4xl">🔒</div>
-        <h1 class="mt-3 text-2xl font-bold">Not on the team yet</h1>
-        <p class="muted mt-2 text-sm text-slate-500">
+        <div id="deniedIcon" class="text-4xl">🔒</div>
+        <h1 id="deniedTitle" class="mt-3 text-2xl font-bold">Not on the team yet</h1>
+        <p id="deniedText" class="muted mt-2 text-sm text-slate-500">
           This Google account has no Super Admin, Admin or Editor role. Ask a Super Admin to add you in Team Management.
         </p>
+        <button id="deniedRetry" class="mt-6 mr-2 hidden rounded-xl bg-emerald-600 px-5 py-3 text-white">Try again</button>
         <button id="deniedOut" class="mt-6 rounded-xl bg-slate-900 px-5 py-3 text-white">Sign out</button>
       </div>
     </section>
@@ -1205,7 +1206,7 @@
               <h3 class="font-bold">Import / Export</h3>
               <p class="muted mt-1 text-sm">
                 Import job records from a CSV file with columns: title, company, location, apply_url, salary_min, salary_max,
-                job_description.
+                job_description. Title, company and apply_url are needed.
               </p>
               <input id="csvFile" type="file" accept=".csv,text/csv" class="mt-4 block text-sm" /><label
                 id="csvSponsorBox"
@@ -1368,7 +1369,7 @@
           ><label class="text-sm font-semibold"
             >Location<input id="jobLocation" class="mt-1 w-full rounded-xl border border-slate-300 p-3 font-normal" /></label
           ><label class="text-sm font-semibold"
-            >Apply URL<input id="jobUrl" type="url" class="mt-1 w-full rounded-xl border border-slate-300 p-3 font-normal" /></label
+            >Apply link *<input id="jobUrl" placeholder="https://" type="url" class="mt-1 w-full rounded-xl border border-slate-300 p-3 font-normal" /></label
           ><label class="text-sm font-semibold"
             >Minimum salary (£)<input
               id="salaryMin"
@@ -1471,6 +1472,6 @@
         </div>
       </form>
     </dialog>
-    <script src="./admin.js?v=1"></script>
+    <script src="./admin.js?v=2"></script>
   </body>
 </html>

@@ -1,6 +1,6 @@
 -- The whole database setup: tables, rules, functions. No data.
--- Copied from the live Supabase project on 29 December 2026, with the two fixes in
--- migrations/20261229_alerts_and_sales.sql already in it.
+-- Copied from the live Supabase project on 29 December 2026, with the fixes in
+-- migrations/20261229_alerts_and_sales.sql and 20261229_team_ticks.sql already in it.
 --
 -- To rebuild: make a new Supabase project, paste this into the SQL Editor and press Run once.
 -- It replaces everything in migrations/ up to that date, so do not run those as well.
@@ -282,6 +282,24 @@ begin
   return 'added';
 end;
 $function$;
+
+create or replace function public.admin_can(p_access text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.admin_users
+    where user_id = auth.uid()
+      and (role = 'super_admin'
+           or (permissions is null and role = 'admin')
+           or (permissions is null and role = 'editor'
+               and p_access in ('jobs', 'employers', 'posts', 'analytics', 'activity'))
+           or p_access = any(permissions))
+  );
+$$;
 
 CREATE OR REPLACE FUNCTION public.admin_refund_agreements()
  RETURNS jsonb
@@ -681,21 +699,32 @@ create policy "Users read own cv plan" on public.cv_plans for SELECT to authenti
 
 create policy "Users read own template purchases" on public.cv_template_purchases for SELECT to authenticated using ((auth.uid() = user_id));
 
-create policy "Admins can manage employers" on public.employers for ALL to authenticated using ((current_admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text, 'editor'::text]))) with check ((current_admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text, 'editor'::text])));
-
 create policy "Team: mark reports done" on public.job_reports for UPDATE to authenticated using (( SELECT can_see_job_reports() AS can_see_job_reports)) with check (( SELECT can_see_job_reports() AS can_see_job_reports));
 
 create policy "Team: read reports" on public.job_reports for SELECT to authenticated using (( SELECT can_see_job_reports() AS can_see_job_reports));
 
-create policy "Admins and editors can insert jobs" on public.jobs for INSERT to authenticated with check ((current_admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text, 'editor'::text])));
-
-create policy "Admins and editors can update jobs" on public.jobs for UPDATE to authenticated using ((current_admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text, 'editor'::text]))) with check ((current_admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text, 'editor'::text])));
-
 create policy "Allow public read access" on public.jobs for SELECT to public using (true);
 
-create policy "Only admins can delete jobs" on public.jobs for DELETE to authenticated using ((current_admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text])));
+create policy "Team: add jobs" on public.jobs for insert to authenticated
+  with check ((select public.admin_can('jobs')) or (select public.admin_can('settings')));
 
-create policy "Admins can manage posts" on public.posts for ALL to authenticated using ((current_admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text, 'editor'::text]))) with check ((current_admin_role() = ANY (ARRAY['super_admin'::text, 'admin'::text, 'editor'::text])));
+create policy "Team: edit jobs" on public.jobs for update to authenticated
+  using ((select public.admin_can('jobs'))) with check ((select public.admin_can('jobs')));
+
+create policy "Team: delete jobs" on public.jobs for delete to authenticated
+  using ((select public.admin_can('delete_jobs')) or (select public.admin_can('automation')));
+
+create policy "Team: read news" on public.posts for select to authenticated
+  using ((select public.current_admin_role()) is not null);
+
+create policy "Team: change news" on public.posts for all to authenticated
+  using ((select public.admin_can('posts'))) with check ((select public.admin_can('posts')));
+
+create policy "Team: read employers" on public.employers for select to authenticated
+  using ((select public.current_admin_role()) is not null);
+
+create policy "Team: change employers" on public.employers for all to authenticated
+  using ((select public.admin_can('employers'))) with check ((select public.admin_can('employers')));
 
 create policy "Anyone can read published posts" on public.posts for SELECT to anon, authenticated using ((status = 'published'::text));
 
@@ -708,6 +737,8 @@ create policy "Own saved jobs: read" on public.saved_jobs for SELECT to authenti
 create policy "Own saved jobs: remove" on public.saved_jobs for DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
 
 -- Who may use what
+revoke all on function public.admin_can(text) from public, anon;
+grant execute on function public.admin_can(text) to authenticated;
 revoke all on function public.use_cv_check() from public, anon;
 grant execute on function public.use_cv_check() to authenticated;
 revoke all on function public.admin_sales_overview() from public, anon;

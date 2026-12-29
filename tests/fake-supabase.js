@@ -119,6 +119,10 @@
       return this;
     }
     then(a, b) {
+      // Tests can switch these on: no internet, or a database that says no to deleting (it gives no error).
+      if (F.offline)
+        return Promise.resolve({ data: null, error: { message: "Failed to fetch" } }).then(a, b);
+      if (F.refuseDelete && this.op === "del") this.r = [];
       if (this.op) {
         const T = (F.tables[this.t] = F.tables[this.t] || []);
         if (this.op === "ins")
@@ -152,7 +156,9 @@
     createClient: () => ({
       auth: {
         getSession: async () => ({ data: { session: s }, error: null }),
-        onAuthStateChange() {},
+        onAuthStateChange(f) {
+          (window.__listeners = window.__listeners || []).push(f);
+        },
         signOut: async () => ({}),
         signInWithOAuth: async () => ({}),
       },
