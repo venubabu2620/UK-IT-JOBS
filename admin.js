@@ -123,8 +123,28 @@ async function logout() {
     .forEach((k) => localStorage.removeItem(k));
   location.replace(location.href.split('#')[0].split('?')[0]);
 }
+// The full-page message instead of the portal: not on the team, or we could not check.
+function showDenied(notOnTeam) {
+  $('deniedIcon').textContent = notOnTeam ? '🔒' : '📶';
+  $('deniedTitle').textContent = notOnTeam ? 'Not on the team yet' : 'Could not check your access';
+  $('deniedText').textContent = notOnTeam
+    ? 'This Google account has no Super Admin, Admin or Editor role. Ask a Super Admin to add you in Team Management.'
+    : 'Please check your internet connection, then try again.';
+  $('deniedRetry').classList.toggle('hidden', notOnTeam);
+  hide('loading');
+  hide('app');
+  show('denied');
+  $('denied').classList.add('grid');
+}
+async function checkAccess() {
+  const {
+    data: { session },
+  } = await supabaseClient.auth.getSession();
+  await authorise(session);
+}
 async function authorise(session) {
   if (!session) {
+    shownFor = null;
     hide('loading');
     hide('app');
     hide('denied');
@@ -138,17 +158,23 @@ async function authorise(session) {
     .select('*')
     .eq('user_id', currentUser.id)
     .maybeSingle();
-  if (error || !data || !['admin', 'super_admin', 'editor'].includes(data.role)) {
+  if (error) {
+    // The check itself failed (such as no internet), so this says nothing about the person.
+    // Someone already in the portal stays there; the database still checks every step.
     console.error('Admin check:', error);
-    hide('loading');
-    show('denied');
-    $('denied').classList.add('grid');
+    if (!shownFor?.startsWith(currentUser.id)) showDenied(false);
+    return;
+  }
+  if (!data || !['admin', 'super_admin', 'editor'].includes(data.role)) {
+    shownFor = null;
+    showDenied(true);
     return;
   }
   currentRole = data.role;
   currentPerms = effectivePerms(data);
   applyPerms();
   hide('loading');
+  hide('denied');
   show('app');
   $('sidebarEmail').textContent = currentUser.email || '';
   $('headerEmail').textContent = currentUser.email || '';
@@ -462,17 +488,29 @@ function openJob(j = null) {
   $('jobSponsorOk').checked = !!j?.added_by_team;
   $('jobDialog').showModal();
 }
+// The website needs a real web address for the Apply button.
+const isWebLink = (value) => /^https?:\/\/\S+$/i.test(value);
 async function saveJob(e) {
   e.preventDefault();
   const id = $('jobId').value;
+  // "required" lets spaces through, so check for real words here.
+  const missing = !$('jobTitle').value.trim()
+    ? ['jobTitle', 'Please add the job title.']
+    : !$('jobCompany').value.trim()
+      ? ['jobCompany', 'Please add the company.']
+      : !isWebLink($('jobUrl').value.trim())
+        ? ['jobUrl', 'Please add the Apply link. It starts with https://']
+        : null;
+  $('formError').textContent = missing ? missing[1] : '';
+  if (missing) return $(missing[0]).focus();
   const payload = {
     title: $('jobTitle').value.trim(),
     company: $('jobCompany').value.trim(),
     location: $('jobLocation').value.trim() || null,
-    apply_url: $('jobUrl').value.trim() || null,
+    apply_url: $('jobUrl').value.trim(),
     salary_min: $('salaryMin').value === '' ? null : Number($('salaryMin').value),
     salary_max: $('salaryMax').value === '' ? null : Number($('salaryMax').value),
-    job_description: $('jobDescription').value.trim() || null,
+    job_description: $('jobDescription').value.trim(),
   };
   if ($('jobSponsorOk').checked) payload.added_by_team = true;
   $('saveJob').disabled = true;
@@ -483,7 +521,8 @@ async function saveJob(e) {
   $('saveJob').disabled = false;
   $('saveJob').textContent = 'Save job';
   if (result.error) {
-    $('formError').textContent = result.error.message;
+    $('formError').textContent =
+      result.error.code === '23505' ? 'Another job already has this Apply link.' : result.error.message;
     return;
   }
   $('jobDialog').close();
@@ -1330,21 +1369,27 @@ async function importCSV() {
     return;
   }
   const headers = rows.shift().map((x) => x.trim());
-  const records = rows
+  const valid = rows
     .map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])))
-    .filter((r) => r.title && r.company)
-    .map((r) => ({
-      title: r.title,
-      company: r.company,
-      location: r.location || null,
-      apply_url: r.apply_url || null,
-      salary_min: r.salary_min ? Number(r.salary_min) : null,
-      salary_max: r.salary_max ? Number(r.salary_max) : null,
-      job_description: r.job_description || null,
-      added_by_team: true,
-    }));
+    .filter((r) => r.title && r.company);
+  const noLink = valid.filter((r) => !isWebLink((r.apply_url || '').trim())).length;
+  if (noLink) {
+    $('importResult').textContent =
+      `Nothing imported. ${noLink} row${noLink === 1 ? ' has' : 's have'} no Apply link (apply_url, starting with https://).`;
+    return;
+  }
+  const records = valid.map((r) => ({
+    title: r.title,
+    company: r.company,
+    location: r.location || null,
+    apply_url: r.apply_url.trim(),
+    salary_min: r.salary_min ? Number(r.salary_min) : null,
+    salary_max: r.salary_max ? Number(r.salary_max) : null,
+    job_description: r.job_description || '',
+    added_by_team: true,
+  }));
   if (!records.length) {
-    $('importResult').textContent = 'No valid rows. Required columns: title, company.';
+    $('importResult').textContent = 'No valid rows. Required columns: title, company, apply_url.';
     return;
   }
   const { error } = await supabaseClient.from('jobs').insert(records);
@@ -1679,20 +1724,30 @@ async function cleanupDelete() {
   if (!n || !confirm(`Delete ${n.toLocaleString()} job${n === 1 ? '' : 's'}? This cannot be undone.`)) return;
   const btn = $('cleanupDelete');
   btn.disabled = true;
-  let done = 0;
+  let done = 0,
+    failed = false;
   try {
     for (let i = 0; i < n; i += 200) {
       const ids = cleanupRows.slice(i, i + 200).map((j) => j.id);
-      const { error } = await supabaseClient.from('jobs').delete().in('id', ids);
+      // The database answers with the jobs it really deleted: it skips them without an error if it says no.
+      const { data, error } = await supabaseClient.from('jobs').delete().in('id', ids).select('id');
       if (error) throw error;
-      done += ids.length;
+      done += (data || []).length;
       btn.textContent = `Deleting… ${done.toLocaleString()} / ${n.toLocaleString()}`;
     }
   } catch (e) {
     alertBox(`Deleted ${done.toLocaleString()} of ${n.toLocaleString()}, then stopped: ${e.message}`, true);
+    failed = true;
   }
-  await logAction('jobs_cleanup', `${cleanupKind}: deleted ${done} jobs`);
-  if (done === n) alertBox(`Deleted ${done.toLocaleString()} jobs.`);
+  if (done) await logAction('jobs_cleanup', `${cleanupKind}: deleted ${done} jobs`);
+  if (done === n) alertBox(`Deleted ${done.toLocaleString()} job${done === 1 ? '' : 's'}.`);
+  else if (!failed)
+    alertBox(
+      done
+        ? `Deleted ${done.toLocaleString()} of ${n.toLocaleString()} jobs. The others were already gone or could not be deleted.`
+        : 'No jobs were deleted. They may be gone already, or your access does not allow it. Ask a Super Admin.',
+      true,
+    );
   cleanupRows = [];
   $('cleanupResult').classList.add('hidden');
   await loadJobs();
@@ -1943,9 +1998,11 @@ $('sidebar').addEventListener('click', (e) => {
   if (e.target.closest('.nav-btn')) setMenu(false);
 });
 (async () => {
-  const {
-    data: { session },
-  } = await supabaseClient.auth.getSession();
-  await authorise(session);
+  await checkAccess();
+  $('deniedRetry').addEventListener('click', checkAccess);
+  // Internet is back: check again by itself if the page is showing "Could not check".
+  addEventListener('online', () => {
+    if (!$('denied').classList.contains('hidden')) checkAccess();
+  });
   supabaseClient.auth.onAuthStateChange((_event, s) => setTimeout(() => authorise(s), 0));
 })();
