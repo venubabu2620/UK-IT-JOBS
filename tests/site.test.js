@@ -445,7 +445,9 @@ test('search finds words, not letters inside other words', async () => {
   assert.equal(await found('c#'), 'c');
   assert.equal(await found('.net'), 'c');
   assert.equal(await found('mobile leeds'), 'b');
-  assert.equal(await found('visa'), '');
+  for (const words of ['visa', 'skilled worker visa', 'uk jobs', 'jobs in the United Kingdom']) assert.equal(await found(words), 'abc', words);
+  assert.equal(await found('developers uk'), await found('developer'));
+  assert.notEqual(await found('developer'), '');
   // Everyday words are left out, and a hyphen is read as a space.
   assert.equal(await found('mobile jobs in leeds'), 'b');
   assert.equal(await found('visa sponsorship'), 'abc');

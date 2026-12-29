@@ -515,19 +515,19 @@ function cleanSearchTerm(value) {
     .trim();
 }
 
-// Words people type that adverts do not use to describe the job. Every job here is from a visa
-// sponsor, so "python jobs with visa sponsorship" is looked up as "python".
-const FILLER_WORDS = /^(jobs?|roles?|vacanc(y|ies)|in|at|for|with|and|the|near|sponsor(s|ed|ship)?)$/i;
+// Words people type that adverts do not use to describe the job. Every job here is in the UK and
+// from a visa sponsor, so "python jobs uk with visa sponsorship" is looked up as "python".
+const FILLER_WORDS = /^(jobs?|roles?|vacanc(y|ies)|in|at|for|with|and|the|near|uk|visas?|sponsor(s|ed|ship)?)$/i;
 
-// The words of a search that are looked up. "cyber-security" is read as "cyber security".
+// The words of a search that are looked up. "cyber-security" is read as "cyber security", and
+// "developers" as "developer", which still finds both.
 function searchWords(value) {
-  const words = cleanSearchTerm(value)
+  return cleanSearchTerm(value)
     .replace(/([a-z0-9])-(?=[a-z0-9])/gi, '$1 ')
+    .replace(/\b(skilled workers?|united kingdom)\b/gi, ' ')
     .split(' ')
-    .filter(Boolean);
-  // "visa" alone can mean the company Visa, so it is only left out next to "sponsorship" or "jobs".
-  const filler = words.some((word) => FILLER_WORDS.test(word));
-  return words.filter((word) => !FILLER_WORDS.test(word) && !(filler && /^visas?$/i.test(word)));
+    .filter((word) => word && !FILLER_WORDS.test(word))
+    .map((word) => (/^[a-z]{4,}[a-rt-z]s$/i.test(word) ? word.slice(0, -1) : word));
 }
 
 // How one search word is looked up. Words match from their start, so "erp" does not find
