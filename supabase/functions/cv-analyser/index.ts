@@ -21,6 +21,10 @@ const cors = {
 // which keeps the answers steady.
 const AI_MODEL = "gpt-6-luna";
 
+// How long the AI may take in total. Supabase stops a request after 150 seconds, and then
+// the free check could not be given back, so we stop waiting before that.
+const AI_TIME_MS = 120_000;
+
 // The exact shape of each answer. OpenAI makes the AI stick to it.
 const text = { type: "string" };
 const list = (items: unknown) => ({ type: "array", items });
@@ -502,6 +506,7 @@ Use placeholders for missing contact details.
     };
 
     // OpenAI API helper
+    const deadline = Date.now() + AI_TIME_MS;
     const callAI = async (
       prompt: string,
       answerShape: unknown,
@@ -511,6 +516,7 @@ Use placeholders for missing contact details.
         "https://api.openai.com/v1/responses",
         {
           method: "POST",
+          signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
           headers: {
             Authorization: `Bearer ${apiKey}`,
             "Content-Type": "application/json",
@@ -518,6 +524,7 @@ Use placeholders for missing contact details.
           body: JSON.stringify({
             model: AI_MODEL,
             input: prompt,
+            store: false, // OpenAI must not keep people's CVs
             reasoning: { effort: "none" },
             temperature: 0,
             max_output_tokens: maxOutputTokens,

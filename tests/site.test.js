@@ -267,3 +267,91 @@ test('jobs page: two open tabs do not add more and more listeners', async () => 
   assert.equal(await page.evaluate(() => window.__listeners.length), 1);
   await page.close();
 });
+
+test('jobs page: a picture link in the news cannot become code', async () => {
+  const post = { id: 1, title: 'T', content: 'C', category: 'News', status: 'published', published_at: '2026-12-01T10:00:00Z' };
+  const bad = { ...post, image_url: 'https://x.test/a"onerror="window.HACKED=1', title: '<img src=x onerror=window.HACKED=1>' };
+  const { page } = await open('index.html', { ...signedIn, tables: { ...signedIn.tables, posts: [bad] } });
+  await page.evaluate(() => { openNewsList(); openNews(0); });
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => window.HACKED ?? null), null);
+  assert.equal(await page.locator('#newsDialogBody h3').textContent(), bad.title);
+  assert.equal(await page.locator('#newsDialogBody img').getAttribute('src'), bad.image_url);
+  await page.close();
+});
+
+test('jobs page: Load more keeps the jobs when the internet drops', async () => {
+  const { page } = await open('index.html', signedIn);
+  const cards = page.locator('#jobList article');
+  const before = await cards.count();
+  await page.evaluate(() => { window.__FX.offline = true; });
+  await page.click('#loadMoreJobsButton');
+  assert.equal(await cards.count(), before);
+  assert.equal(await page.locator('#loadMoreJobsButton').textContent(), 'Could not load more. Press to try again');
+  await page.evaluate(() => { window.__FX.offline = false; });
+  await page.click('#loadMoreJobsButton');
+  await page.waitForTimeout(200);
+  assert.ok(await cards.count() > before);
+  await page.close();
+});
+
+test('jobs page: a shared job is not called closed when the internet drops', async () => {
+  const { page } = await open('index.html', signedIn);
+  const box = page.locator('#sharedJob');
+  await page.evaluate(async () => {
+    window.__FX.offline = true;
+    sessionStorage.setItem('ukit_shared_job', 'Python Developer 0');
+    await showSharedJob();
+    window.__FX.offline = false;
+  });
+  assert.match(await box.textContent(), /Could not load the shared job/);
+  await box.getByText('Try again').dispatchEvent('click'); // the welcome pop-up may be on top
+  await page.waitForTimeout(200);
+  assert.match(await box.textContent(), /A friend shared this job/);
+  await page.close();
+});
+
+test('AI CV Studio: a finished CV stays when another tool is opened', async () => {
+  const { page } = await open('ai-cv-studio.html', signedIn);
+  await page.evaluate(() => {
+    selectTab('optimise');
+    renderResults({ optimised_cv: 'MY CV\n- SQL', to_confirm: ['SQL'], original_ats_score: 40, new_ats_score: 60, exact_ats_score: 60, keyword_worth: { SQL: 5 } }, 'optimise');
+  });
+  await page.click('[data-tab="keywords"]');
+  assert.equal(await page.locator('#results').isVisible(), false);
+  assert.equal(await page.locator('#emptyState').isVisible(), true);
+  await page.click('[data-tab="optimise"]');
+  assert.equal(await page.locator('#cvPreview').textContent(), 'MY CV\n- SQL');
+  await page.uncheck('.skill-tick'); // its buttons still work
+  assert.equal(await page.locator('#cvPreview').textContent(), 'MY CV');
+  await page.click('[data-tab="optimise"]'); // pressing the same tool again changes nothing
+  assert.equal(await page.locator('#newScore').textContent(), '55');
+  await page.close();
+});
+
+test('Team Portal: a double click saves a news post or employer only once', async () => {
+  const { page } = await open('admin.html', signedIn);
+  const saved = await page.evaluate(async () => {
+    const from = supabaseClient.from.bind(supabaseClient);
+    // Saving takes a moment, as on the real site.
+    supabaseClient.from = (name) => {
+      const table = from(name), insert = table.insert.bind(table);
+      table.insert = (row) => ({ then: (done) => setTimeout(() => insert(row).then(done), 100) });
+      return table;
+    };
+    const doubleClick = (form) => { const b = document.querySelector(`#${form} button:not([type="button"])`); b.click(); b.click(); };
+    document.getElementById('newPost').click();
+    document.getElementById('postTitle').value = 'Once';
+    document.getElementById('postContent').value = 'Text';
+    doubleClick('postForm');
+    await new Promise((done) => setTimeout(done, 500));
+    document.getElementById('addEmployer').click();
+    document.getElementById('employerName').value = 'Once';
+    doubleClick('employerForm');
+    await new Promise((done) => setTimeout(done, 500));
+    const count = (name, column) => window.__FX.tables[name].filter((row) => row[column] === 'Once').length;
+    return [count('posts', 'title'), count('employers', 'name')];
+  });
+  assert.deepEqual(saved, [1, 1]);
+  await page.close();
+});
