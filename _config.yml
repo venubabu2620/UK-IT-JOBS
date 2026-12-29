@@ -7,3 +7,5 @@ exclude:
   - docs
   - supabase
   - .github
+  - tests
+  - README.md
