@@ -92,6 +92,11 @@ class RepeatJobs(unittest.TestCase):
                          "Bachelor's, we're, R&D; &amp; &pound;5")
         self.assertEqual(sync.mend_codes(None), "")
 
+    def test_job_pages_show_real_characters(self):
+        self.assertEqual(sync.readable_text("Bachelor&x27;s, &pound;50,000&nbsp;+ bonus, we&rsquo;re R&D &amp; IT &region=uk"),
+                         "Bachelor's, £50,000 + bonus, we’re R&D & IT &region=uk")
+        self.assertEqual(sync.readable_text(None), "")
+
     def test_places_are_joined(self):
         self.assertEqual(sync.merge_locations("UK", "Leeds", "leeds | York"), "Leeds | York")
         self.assertEqual(sync.merge_locations("UK"), "UK")
