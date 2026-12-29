@@ -273,6 +273,11 @@ begin
     return 'no_account';
   end if;
 
+  -- A Super Admin cannot take away their own role by mistake and lock themselves out.
+  if v_user_id = auth.uid() and p_role <> 'super_admin' then
+    return 'own_role';
+  end if;
+
   if exists (select 1 from public.admin_users where user_id = v_user_id) then
     update public.admin_users set role = p_role, email = v_email where user_id = v_user_id;
     return 'updated';

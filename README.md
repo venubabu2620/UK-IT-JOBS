@@ -17,6 +17,7 @@ The code for [ukitjobs.co.uk](https://ukitjobs.co.uk): UK tech jobs from compani
 | `ai-cv-studio.html`, `cv-templates.html` | The two CV pages |
 | `consent.js` | Cookie box; loads Google Analytics and Clarity only after Accept |
 | `info-dark.css` | Dark mode for the information and job pages |
+| `requirements.txt` | The exact versions of the Python tools `sync.py` uses. Change them in a pull request, so the tests run first |
 | `sync.py` | Hourly job update, sponsor and tech rules, job pages, alert emails |
 | `job/`, `sitemap-jobs.xml` | Written by `sync.py`. Do not edit by hand |
 | `supabase/functions/` | Server code: AI CV check, payments (Dodo), template download, Users list, email unsubscribe |

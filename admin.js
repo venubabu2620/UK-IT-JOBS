@@ -996,6 +996,11 @@ async function addAdmin() {
     say('Enter a valid email address.', true);
     return;
   }
+  const ownRole = 'This is your own account. You cannot change your own role, so you never lock yourself out.';
+  if (email === currentUser.email?.toLowerCase() && role !== 'super_admin') {
+    say(ownRole, true);
+    return;
+  }
   const btn = $('addAdminBtn');
   btn.disabled = true;
   try {
@@ -1011,6 +1016,10 @@ async function addAdmin() {
     }
     if (data === 'no_account') {
       say(`No account with ${email} yet. Ask them to sign in to the website with Google once, then try again.`, true);
+      return;
+    }
+    if (data === 'own_role') {
+      say(ownRole, true);
       return;
     }
     const label = { admin: 'Admin', editor: 'Editor', super_admin: 'Super Admin' }[role] || role;
