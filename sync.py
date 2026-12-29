@@ -719,10 +719,20 @@ NO_SPONSOR_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Jobs only the company's own staff can take, and adverts that say outside
+# applications sent through their Apply button are not accepted.
+STAFF_ONLY_TITLE = re.compile(r"\b(secondment|internal mobility|internal (only|applicants?|candidates?))\b", re.IGNORECASE)
+STAFF_ONLY_ADVERT = re.compile(
+    r"applications (submitted|made|sent) (through|via|using) this (button|page|site)[^.]{0,20}not be accepted|"
+    r"\binternal (applicants|candidates|colleagues|employees) only\b|"
+    r"\bonly open to (internal|existing|current) (applicants|candidates|colleagues|employees|staff)\b",
+    re.IGNORECASE,
+)
+
 # UK jobs only. We already ask Adzuna for UK jobs, but it sometimes puts a
 # foreign job in a UK place with the same name (New York USA -> the village of
-# New York in Lincolnshire). Skip those, and adverts that say the job is based abroad.
-LOOKALIKE_PLACES = re.compile(r"^\s*new york\b", re.IGNORECASE)
+# New York in Lincolnshire, Barcelona in Spain -> Barcelona in Cornwall). Skip those, and adverts that say the job is based abroad.
+LOOKALIKE_PLACES = re.compile(r"^\s*(new york|barcelona)\b", re.IGNORECASE)
 BASED_ABROAD_PATTERN = re.compile(
     r"\b(based|located|working|relocat\w*)\s+(in|to)\s+(the\s+)?"
     r"(usa|us|u\.s\.?|united states|america|canada|india|germany|france|netherlands|poland|"
@@ -874,7 +884,7 @@ def load_sponsor_register():
 
 
 def is_sponsor_job(company, description, sponsors, title=""):
-    """True if the job is from a licensed sponsor and doesn't rule out sponsorship."""
+    """True if the job is from a licensed sponsor, is open to everyone and doesn't rule out sponsorship."""
     if not company or is_agency(company):
         return False
     if normalise_company(company) not in sponsors:
@@ -882,6 +892,8 @@ def is_sponsor_job(company, description, sponsors, title=""):
     # Adverts often use a curly apostrophe ("can\u2019t"), so make them all straight first.
     advert = f"{title or ''} {description or ''}".replace("\u2019", "'")
     if NO_SPONSOR_PATTERN.search(advert) or AGENCY_ADVERT_PATTERN.search(advert):
+        return False
+    if STAFF_ONLY_TITLE.search(title or "") or STAFF_ONLY_ADVERT.search(advert):
         return False
     return True
 

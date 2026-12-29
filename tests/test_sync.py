@@ -37,6 +37,14 @@ class WhichJobsAreKept(unittest.TestCase):
         ):
             self.assertFalse(sync.is_sponsor_job("Acme", advert, SPONSORS), advert)
 
+    def test_jobs_for_the_companys_own_staff_are_dropped(self):
+        for title in ("Data Analyst (Secondment)", "Data Scientist | S3 | Internal Mobility"):
+            self.assertFalse(sync.is_sponsor_job("Acme", "Python role", SPONSORS, title), title)
+        for advert in ("Applications submitted through this button will not be accepted.", "Internal candidates only."):
+            self.assertFalse(sync.is_sponsor_job("Acme", advert, SPONSORS, "Network Engineer"), advert)
+        for advert in ("Applications for secondments will be considered.", "You will support our internal colleagues."):
+            self.assertTrue(sync.is_sponsor_job("Acme", advert, SPONSORS, "Network Engineer"), advert)
+
     def test_agencies_are_dropped_but_lookalikes_are_kept(self):
         for name in ("Hays", "Bright Recruitment Ltd", "SThree UK", "Annapurna HR Ltd", "Circle Group", "Fourier Ltd",
                      "Nigel Frank International", "Cast UK Limited", "Goodman Masson", "IPS Group", "Orion Group UK Limited"):
@@ -61,6 +69,7 @@ class WhichJobsAreKept(unittest.TestCase):
     def test_only_uk_jobs(self):
         self.assertTrue(sync.is_uk_job("Leeds", "Hybrid role"))
         self.assertFalse(sync.is_uk_job("New York, Lincolnshire", ""))
+        self.assertFalse(sync.is_uk_job("Barcelona, Looe", ""))
         self.assertFalse(sync.is_uk_job("London", "This role is based in Germany"))
 
     def test_blocked_jobs_and_companies(self):

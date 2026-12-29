@@ -515,6 +515,21 @@ function cleanSearchTerm(value) {
     .trim();
 }
 
+// Words people type that adverts do not use to describe the job. Every job here is from a visa
+// sponsor, so "python jobs with visa sponsorship" is looked up as "python".
+const FILLER_WORDS = /^(jobs?|roles?|vacanc(y|ies)|in|at|for|with|and|the|near|sponsor(s|ed|ship)?)$/i;
+
+// The words of a search that are looked up. "cyber-security" is read as "cyber security".
+function searchWords(value) {
+  const words = cleanSearchTerm(value)
+    .replace(/([a-z0-9])-(?=[a-z0-9])/gi, '$1 ')
+    .split(' ')
+    .filter(Boolean);
+  // "visa" alone can mean the company Visa, so it is only left out next to "sponsorship" or "jobs".
+  const filler = words.some((word) => FILLER_WORDS.test(word));
+  return words.filter((word) => !FILLER_WORDS.test(word) && !(filler && /^visas?$/i.test(word)));
+}
+
 // How one search word is looked up. Words match from their start, so "erp" does not find
 // "enterprise", and "dev" still finds "developer". One or two letters ("BI", "AI") must be
 // the whole word. Words with signs (c#, .net, node.js) are found anywhere, as typed.
@@ -531,18 +546,12 @@ function buildJobsQuery() {
     .order('created_at', { ascending: false })
     .order('id'); // jobs posted at the same moment always come in the same order
 
-  const term = cleanSearchTerm(document.getElementById('searchInput').value);
   // Every word must be found somewhere in the job, in any order.
-  term
-    .split(' ')
-    .filter(Boolean)
-    .forEach((word) => {
-      query = query.or(
-        ['title', 'company', 'location', 'job_description']
-          .map((column) => `${column}.${searchRule(word)}`)
-          .join(','),
-      );
-    });
+  searchWords(document.getElementById('searchInput').value).forEach((word) => {
+    query = query.or(
+      ['title', 'company', 'location', 'job_description'].map((column) => `${column}.${searchRule(word)}`).join(','),
+    );
+  });
   if (pickedCity) query = query.ilike('location', `%${pickedCity}%`);
 
   if (postedWithinDays) {
