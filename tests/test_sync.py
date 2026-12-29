@@ -71,6 +71,16 @@ class WhichJobsAreKept(unittest.TestCase):
         self.assertFalse(sync.is_uk_job("New York, Lincolnshire", ""))
         self.assertFalse(sync.is_uk_job("Barcelona, Looe", ""))
         self.assertFalse(sync.is_uk_job("London", "This role is based in Germany"))
+        self.assertFalse(sync.is_uk_job("UK", "Working remotely from Germany, you will run our AI tools"))
+        self.assertTrue(sync.is_uk_job("UK", "Working from home two days a week"))
+
+    def test_keywordise_jobs_need_a_town(self):
+        advert = "What you will do Build tools Full job description and one-click apply on Keyw…"
+        self.assertFalse(sync.is_uk_job("UK", advert))
+        self.assertFalse(sync.is_uk_job("", advert))
+        self.assertTrue(sync.is_uk_job("Bristol, South West England", advert))
+        self.assertTrue(sync.is_uk_job("UK | Leeds", advert))
+        self.assertTrue(sync.is_uk_job("UK", "An advert from another site"))
 
     def test_blocked_jobs_and_companies(self):
         blocked = ({sync.same_job_key("Tester", "Acme")}, {sync.company_key("Bad Co Ltd")})
@@ -85,6 +95,8 @@ class RepeatJobs(unittest.TestCase):
                          sync.same_job_key("qa tester", "Zenzero Solutions"))
         self.assertNotEqual(sync.same_job_key("QA Tester", "Acme"), sync.same_job_key("Developer", "Acme"))
         self.assertEqual(sync.same_job_key("Engineer - AI", "Acme"), sync.same_job_key("Engineer, AI", "Acme"))
+        self.assertEqual(sync.same_job_key("Safety & Security Engineer", "Acme"),
+                         sync.same_job_key("Safety and Security Engineer", "Acme"))
         self.assertNotEqual(sync.same_job_key("C++ Developer", "Acme"), sync.same_job_key("C# Developer", "Acme"))
 
     def test_broken_codes_in_adverts(self):

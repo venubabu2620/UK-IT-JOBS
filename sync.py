@@ -296,8 +296,8 @@ GENERIC_LOCATIONS = {"uk", "united kingdom", "england", "great britain", "gb"}
 def same_job_key(title, company):
     """Same job = same title + company, ignoring case, spaces, commas, dashes and words like
     Ltd or Group, so "Engineer - AI" is "Engineer, AI" and "Zenzero Solutions" is
-    "Zenzero Solutions Ltd". The signs in C++ and C# count."""
-    words = re.sub(r"[^\w+#]+", " ", str(title or "").lower()).split()
+    "Zenzero Solutions Ltd". "&" is "and". The signs in C++ and C# count."""
+    words = re.sub(r"[^\w+#]+", " ", str(title or "").lower().replace("&", " and ")).split()
     return " ".join(words) + "|" + company_key(company)
 
 
@@ -752,7 +752,7 @@ STAFF_ONLY_ADVERT = re.compile(
 # New York in Lincolnshire, Barcelona in Spain -> Barcelona in Cornwall). Skip those, and adverts that say the job is based abroad.
 LOOKALIKE_PLACES = re.compile(r"^\s*(new york|barcelona)\b", re.IGNORECASE)
 BASED_ABROAD_PATTERN = re.compile(
-    r"\b(based|located|working|relocat\w*)\s+(in|to)\s+(the\s+)?"
+    r"\b(based|located|working|relocat\w*)\s+(remotely\s+)?(in|to|from)\s+(the\s+)?"
     r"(usa|us|u\.s\.?|united states|america|canada|india|germany|france|netherlands|poland|"
     r"spain|portugal|romania|republic of ireland|singapore|australia|uae|dubai)\b|"
     r"\b(us|u\.s\.)[- ]based\b",
@@ -760,9 +760,18 @@ BASED_ABROAD_PATTERN = re.compile(
 )
 
 
+# Keywordise is an advert site that lists jobs from the USA, Canada and elsewhere as "UK".
+# Its adverts end "Full job description and one-click apply on Keywordise.", often cut off.
+KEYWORDISE_PATTERN = re.compile(r"Full job description and one-click|\bKeywordise\b", re.IGNORECASE)
+
+
 def is_uk_job(location, description=""):
     if LOOKALIKE_PLACES.search(location or ""):
         return False
+    if KEYWORDISE_PATTERN.search(description or ""):
+        places = split_locations(location)
+        if all(place.lower() in GENERIC_LOCATIONS for place in places):
+            return False  # no town given, so it is probably not in the UK
     return not BASED_ABROAD_PATTERN.search(description or "")
 
 
