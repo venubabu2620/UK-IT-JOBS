@@ -153,6 +153,8 @@ class JobPages(unittest.TestCase):
             "created_at": "2026-12-01T10:00:00+00:00",
         })
         self.assertNotIn("<script>bad()", page)
+        self.assertIn("<a data-apply ", page)  # apply.js asks for a sign-in on this button
+        self.assertIn('src="/apply.js', page)
         self.assertIn(">Apply now ", page)  # the link can open a job board, so never promise "employer's site"
         data = json.loads(re.search(r'ld\+json">(.*?)</script>', page, re.S).group(1))
         self.assertEqual([p["address"]["addressLocality"] for p in data["jobLocation"]], ["Leeds", "York"])

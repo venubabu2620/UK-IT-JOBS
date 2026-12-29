@@ -32,3 +32,15 @@ html.dark{color-scheme:dark;--bg:#0b1220;--card:#111c2e;--line:#263449;--ink:#f1
 .job-list .rest li a{color:var(--link);font-weight:600}
 .job-list footer{border-top:1px solid var(--line);margin-top:20px;padding:20px;text-align:center;color:var(--soft)}
 .job-list a:focus-visible,.job-list summary:focus-visible{outline:3px solid #10b981;outline-offset:2px}
+
+/* "Sign in to apply" box on the job pages (apply.js) */
+.sign-in-box{position:fixed;inset:0;margin:auto;width:min(92vw,380px);height:fit-content;border:1px solid var(--line);border-radius:18px;padding:28px 24px 22px;background:var(--card);color:var(--ink);text-align:center;box-shadow:0 20px 50px rgba(15,23,42,.25)}
+.sign-in-box::backdrop{background:rgba(15,23,42,.55)}
+.sign-in-box h2{margin:0 0 6px;font-size:22px;font-weight:800}
+.sign-in-box p{margin:0;text-wrap:balance;color:var(--soft);font-size:15px}
+.sign-in-box .google{width:100%;margin:18px 0 12px;padding:13px;border:0;border-radius:12px;background:#047857;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.sign-in-box .google:disabled{opacity:.6;cursor:default}
+.sign-in-box .small{font-size:12px}
+.sign-in-box a{color:var(--link);text-decoration:underline}
+.sign-in-box .close{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--soft);font-size:24px;line-height:1;cursor:pointer}
+.signed-in-note{margin-top:10px;color:var(--link);font-size:14px;font-weight:600}

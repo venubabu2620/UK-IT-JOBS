@@ -674,3 +674,31 @@ test('no internet: contact form and template download use plain words', async ()
   assert.match(await page.locator('#status').textContent(), /check your internet connection/);
   await page.close();
 });
+
+test('job page: Apply now asks for sign-in first, and comes back to the same job', async () => {
+  const applies = (page) => page.evaluate(() => {
+    window.__open = false;
+    document.addEventListener('click', (e) => { if (e.target.matches('[data-apply]')) { window.__open = !e.defaultPrevented; e.preventDefault(); } });
+    document.querySelector('[data-apply]').click();
+    return window.__open;
+  });
+  const { page, errors } = await open('tests/job-page.html', signedOut);
+  assert.equal(await applies(page), false);
+  assert.equal(await page.locator('.sign-in-box').isVisible(), true);
+  await page.route('**/supabase-js**', (route) => route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: '' }));
+  await page.evaluate((code) => { // the pretend Supabase cannot match the real file's fingerprint
+    const add = document.head.append.bind(document.head);
+    document.head.append = (el) => { if (!el.src) return add(el); (0, eval)(code); el.onload(); };
+  }, FAKE_SUPABASE);
+  await page.click('.google');
+  await page.waitForFunction(() => window.__signIn);
+  assert.deepEqual(await page.evaluate(() => window.__signIn), { provider: 'google', options: { redirectTo: 'http://site.test/tests/job-page.html' } });
+  await page.click('.sign-in-box .close');
+  assert.equal(await page.locator('.sign-in-box').isVisible(), false);
+
+  await page.evaluate(() => localStorage.setItem('sb-mjmbpjulosdywzperdhe-auth-token', '{}'));
+  await page.reload();
+  assert.equal(await applies(page), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
