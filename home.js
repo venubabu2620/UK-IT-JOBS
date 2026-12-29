@@ -1149,7 +1149,7 @@ function setupDropdownBehaviour() {
 
 setupDropdownBehaviour();
 
-// ===== Google-only authentication =====
+// ===== Sign-in: Google, or a code by email (email-code.js) =====
 function showAuthMessage(message, isError = false) {
   const element = document.getElementById('loginPageMessage');
   if (!element) return;
@@ -1178,6 +1178,8 @@ async function signInWithGoogle() {
     buttonText.textContent = 'Continue with Google';
   }
 }
+
+emailCodeSignIn(document.getElementById('emailCode'), () => supabaseClient, (session) => updateAuthUI(session.user));
 
 // Back from the Google page: the browser can show this page as it was left, with the button still off.
 window.addEventListener('pageshow', (event) => {

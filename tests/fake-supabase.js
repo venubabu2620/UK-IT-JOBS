@@ -168,6 +168,17 @@
         },
         signOut: async () => ({}),
         signInWithOAuth: async (o) => { window.__signIn = o; return {}; },
+        // The right code is 482913; blocked@example.com asks too often.
+        signInWithOtp: async (o) => {
+          (window.__codes = window.__codes || []).push(o);
+          return o.email === "blocked@example.com"
+            ? { data: null, error: { status: 429, code: "over_email_send_rate_limit" } }
+            : { data: { user: null, session: null }, error: null };
+        },
+        verifyOtp: async (o) =>
+          o.token === "482913" && o.type === "email"
+            ? { data: { session: { user: { id: "u9", email: o.email } } }, error: null }
+            : { data: { session: null }, error: { status: 403, code: "otp_expired" } },
       },
       from: (t) => new Q(t),
       rpc: async (f) => ({

@@ -73,7 +73,7 @@
     <span>Loading jobs...</span>
   </div>
 
-  <!-- Google-only login screen: login on the right, services on the left (login first on phones) -->
+  <!-- Login screen (Google, or a code by email): login on the right, services on the left (login first on phones) -->
   <section id="loginPage" class="fixed inset-0 z-[100] flex flex-col overflow-y-auto lg:grid lg:grid-cols-[7fr_minmax(24rem,5fr)]">
     <!-- Below 1024px this wrapper has no box of its own ("contents"), so the page order is: card, services, links -->
     <div class="contents text-center lg:order-2 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:items-center lg:overflow-y-auto lg:px-6 lg:py-8">
@@ -109,6 +109,7 @@
         </svg>
         <span id="googleLoginButtonText">Continue with Google</span>
       </button>
+      <div id="emailCode" data-clarity-mask="true" class="text-slate-700"></div>
       <p class="mt-3 text-xs text-slate-500">Free to join. We use your email for your account.</p>
       <p id="loginPageMessage" role="status" aria-live="polite" class="mt-3 text-center text-sm empty:mt-0"></p>
       </div>
@@ -170,7 +171,7 @@
         </ul>
         <h3 class="mt-4 text-base font-bold">How it works</h3>
         <ol class="mt-3 grid grid-cols-3 gap-2 text-sm sm:gap-5">
-          <li><b>1. Sign in</b><p class="mt-0.5 hidden leading-6 sm:block">Use your Google account.</p></li>
+          <li><b>1. Sign in</b><p class="mt-0.5 hidden leading-6 sm:block">Use Google or your email.</p></li>
           <li><b>2. Find a job</b><p class="mt-0.5 hidden leading-6 sm:block">Search, filter and save.</p></li>
           <li><b>3. Apply</b><p class="mt-0.5 hidden leading-6 sm:block">On the employer's or job board's page.</p></li>
         </ol>
@@ -634,7 +635,8 @@
 
   </div>
 
-<script src="./home.js?v=8"></script>
+<script src="./email-code.js?v=1"></script>
+<script src="./home.js?v=9"></script>
 
 </body>
 </html>

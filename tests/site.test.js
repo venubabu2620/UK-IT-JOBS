@@ -749,3 +749,49 @@ test('Team Portal: someone who cancelled Pro is not in the monthly income', asyn
   assert.equal(await page.locator('#subsBody').getByText('Cancelled, still has Pro').count(), 1);
   await page.close();
 });
+
+test('sign-in page: a code by email signs the person in', async () => {
+  const { page, errors } = await open('index.html', signedOut);
+  const say = page.locator('#emailCode .say');
+  await page.fill('#emailCode [name=email]', 'blocked@example.com');
+  await page.click('#emailCode .ask button');
+  await say.getByText('Too many tries').waitFor();
+  assert.equal(await page.locator('#emailCode .check').isVisible(), false);
+
+  await page.fill('#emailCode [name=email]', ' new@example.com ');
+  await page.press('#emailCode [name=email]', 'Enter');
+  await page.waitForSelector('#emailCode .check');
+  assert.match(await page.locator('#emailCode .sent').textContent(), /new@example\.com/);
+  await page.click('#emailCode .again');
+  await say.getByText('New code sent').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.__codes.map((c) => c.email)), ['blocked@example.com', 'new@example.com', 'new@example.com']);
+
+  await page.fill('#emailCode [name=code]', '111111');
+  await page.press('#emailCode [name=code]', 'Enter');
+  await say.getByText('wrong or too old').waitFor();
+  assert.equal(await page.locator('#loginPage').isVisible(), true);
+  await page.fill('#emailCode [name=code]', '482 913');
+  await page.press('#emailCode [name=code]', 'Enter');
+  await page.waitForSelector('#appContent');
+  assert.equal(await page.locator('#loginPage').isVisible(), false);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('job page: a code by email closes the box and stays on the job', async () => {
+  const { page, errors } = await open('tests/job-page.html', signedOut);
+  await page.evaluate((code) => { // the pretend Supabase cannot match the real file's fingerprint
+    const add = document.head.append.bind(document.head);
+    document.head.append = (el) => { if (!el.src) return add(el); (0, eval)(code); el.onload(); };
+  }, FAKE_SUPABASE);
+  await page.click('[data-apply]');
+  await page.fill('.sign-in-box [name=email]', 'new@example.com');
+  await page.press('.sign-in-box [name=email]', 'Enter');
+  await page.fill('.sign-in-box [name=code]', '482913');
+  await page.press('.sign-in-box [name=code]', 'Enter');
+  await page.getByText('You are signed in').waitFor();
+  assert.equal(await page.locator('.sign-in-box').isVisible(), false);
+  assert.equal(new URL(page.url()).pathname, '/tests/job-page.html');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
