@@ -19,8 +19,9 @@ The code for [ukitjobs.co.uk](https://ukitjobs.co.uk): UK tech jobs from compani
 | `info-dark.css` | Dark mode for the information and job pages |
 | `sync.py` | Hourly job update, sponsor and tech rules, job pages, alert emails |
 | `job/`, `sitemap-jobs.xml` | Written by `sync.py`. Do not edit by hand |
-| `supabase/functions/` | Server code: AI CV check, payments (Dodo), template download |
-| `supabase/migrations/` | Database changes, oldest first |
+| `supabase/functions/` | Server code: AI CV check, payments (Dodo), template download, Users list, email unsubscribe |
+| `supabase/schema.sql` | The whole database setup in one file, to rebuild from (no data) |
+| `supabase/migrations/` | Each database change since December 2026 |
 | `docs/dodo-setup.md` | How payments were set up |
 | `tests/` | Automatic tests with made-up data. How to run them is at the top of each file |
 | `.github/workflows/` | The hourly update, and the tests that run on every pull request |
@@ -30,7 +31,7 @@ The code for [ukitjobs.co.uk](https://ukitjobs.co.uk): UK tech jobs from compani
 1. Make a branch, change the files and open a pull request. Nothing is live until it is merged into `main`.
 2. **After changing `home.js`, `home.css`, `admin.js` or `admin.css`**, raise the number after `?v=` in the page that loads it. Otherwise returning visitors can keep the old file for a few minutes.
 3. Never put text from a job advert inside an `onclick`. Use `escapeHtml()` for text on the page, and find the job by its id.
-4. Changes in `supabase/` do **not** go live by merging. Paste the SQL into the Supabase SQL Editor, or the function code into Edge Functions.
+4. Changes in `supabase/` do **not** go live by merging. Paste the SQL into the Supabase SQL Editor, or the function code into Edge Functions. Keep `schema.sql` up to date with it.
 
 To see the pages on your computer, run `python -m http.server` in this folder and open <http://localhost:8000>. Google sign-in works only on the real address.
 
