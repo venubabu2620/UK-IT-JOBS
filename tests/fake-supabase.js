@@ -167,7 +167,7 @@
           (window.__listeners = window.__listeners || []).push(f);
         },
         signOut: async () => ({}),
-        signInWithOAuth: async () => ({}),
+        signInWithOAuth: async (o) => { window.__signIn = o; return {}; },
       },
       from: (t) => new Q(t),
       rpc: async (f) => ({

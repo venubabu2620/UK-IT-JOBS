@@ -5,7 +5,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths-ignore: ['job/**', 'sitemap-jobs.xml']
+    paths-ignore: ['job/**', 'visa-sponsorship-jobs/**', 'sitemap-jobs.xml']
 
 permissions:
   contents: read

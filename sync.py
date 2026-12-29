@@ -11,6 +11,8 @@ import requests
 import resend
 from supabase import create_client
 
+import job_lists
+
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://mjmbpjulosdywzperdhe.supabase.co")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
 ADZUNA_ID = os.environ.get("ADZUNA_APP_ID")
@@ -463,9 +465,9 @@ JOB_PAGE_HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <script src="/consent.js" defer></script>
 <meta name="referrer" content="strict-origin-when-cross-origin"><script>if(top!==self)top.location=self.location;</script><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#059669">"""
 
-JOB_PAGE_TAIL = """<script src="https://cdn.tailwindcss.com/3.4.17"></script><style>body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}</style><link rel="stylesheet" href="../info-dark.css"><script>try{if(localStorage.getItem('ukit_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script></head><body class="min-h-screen bg-slate-50 text-slate-800"><header class="border-b border-slate-200 bg-white"><div class="mx-auto flex max-w-4xl items-center justify-between px-5 py-5"><a href="/" class="text-xl font-extrabold text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a><a href="/" class="text-sm font-semibold text-emerald-700 hover:underline">&#8592; Back to all jobs</a></div></header><main class="mx-auto max-w-4xl px-5 py-10"><article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+JOB_PAGE_TAIL = """<script src="https://cdn.tailwindcss.com/3.4.17"></script><style>body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}</style><link rel="stylesheet" href="../info-dark.css"><link rel="stylesheet" href="/job-lists.css?v=1"><script>try{if(localStorage.getItem('ukit_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script></head><body class="min-h-screen bg-slate-50 text-slate-800"><header class="border-b border-slate-200 bg-white"><div class="mx-auto flex max-w-4xl items-center justify-between px-5 py-5"><a href="/" class="text-xl font-extrabold text-slate-900">UK <span class="text-emerald-600">IT</span> Jobs</a><a href="/" class="text-sm font-semibold text-emerald-700 hover:underline">&#8592; Back to all jobs</a></div></header><main class="mx-auto max-w-4xl px-5 py-10"><article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
 {body}
-</article></main><footer class="mt-8 border-t border-slate-200 bg-white px-5 py-6 text-center text-xs text-slate-500">&copy; <span id="year">2026</span> UK IT Jobs. All rights reserved. <script>document.getElementById('year').textContent=new Date().getFullYear()</script></footer></body></html>"""
+</article></main><footer class="mt-8 border-t border-slate-200 bg-white px-5 py-6 text-center text-xs text-slate-500">&copy; <span id="year">2026</span> UK IT Jobs. All rights reserved. <script>document.getElementById('year').textContent=new Date().getFullYear()</script></footer><script src="/apply.js?v=1"></script></body></html>"""
 
 
 # ---------------------------------------------------------------------------
@@ -552,6 +554,7 @@ def generate_job_pages():
     os.makedirs(job_dir, exist_ok=True)
 
     sitemap_urls = []
+    listed = []
 
     for job in jobs:
         job_id = job.get("id")
@@ -631,9 +634,11 @@ def generate_job_pages():
         body = f"""<p class="text-xs font-bold uppercase tracking-widest text-emerald-700">{html.escape(location_display)} &middot; Licensed visa sponsor</p>
 <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{html.escape(title)}</h1>
 <p class="mt-1 text-base font-semibold text-slate-600">{html.escape(company)}</p>
-<a href="{html.escape(apply_url)}" rel="nofollow sponsored noopener" target="_blank" class="mt-6 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700">Apply now &#8594;</a>
+<a data-apply href="{html.escape(apply_url)}" rel="nofollow sponsored noopener" target="_blank" class="mt-6 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700">Apply now &#8594;</a>
 <div class="mt-8 space-y-3 text-sm leading-7 text-slate-600">{description_html}</div>
-<p class="mt-8 text-xs text-slate-400">This job is listed from a company on the UK Home Office register of licensed Skilled Worker sponsors. UK IT Jobs is not the employer; you apply on the employer's or job board's own page. See <a class="font-semibold text-emerald-700 underline" href="/how-we-pick-jobs.html">how we pick jobs</a>.</p>"""
+<p class="mt-8 text-xs text-slate-400">This job is listed from a company on the UK Home Office register of licensed Skilled Worker sponsors. UK IT Jobs is not the employer; you apply on the employer's or job board's own page. See <a class="font-semibold text-emerald-700 underline" href="/how-we-pick-jobs.html">how we pick jobs</a>.</p>
+<h2 class="mb-3 mt-8 border-t border-slate-200 pt-6 text-base font-bold text-slate-900">More visa sponsor jobs</h2>
+<nav class="lists" aria-label="Jobs by role and city">{job_lists.links()}</nav>"""
 
         page_html = head + JOB_PAGE_TAIL.replace("{body}", body)
 
@@ -641,6 +646,7 @@ def generate_job_pages():
             f.write(page_html)
 
         sitemap_urls.append((page_url, posted_at.strftime("%Y-%m-%d")))
+        listed.append({"id": job_id, "title": title, "company": company, "places": locations, "posted": posted_at})
 
     sitemap_xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -655,6 +661,13 @@ def generate_job_pages():
         f.write(sitemap_xml)
 
     print(f"Generated {len(sitemap_urls)} static job pages.")
+
+    # Role and city pages. A problem here must not stop the job pages above.
+    if listed:
+        try:
+            job_lists.write_list_pages(listed)
+        except Exception as e:
+            print(f"Role and city pages skipped: {e}")
 
 
 # ---------------------------------------------------------------------------
