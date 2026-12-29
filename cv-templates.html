@@ -80,7 +80,7 @@ const TEMPLATES=[
  {id:'cyber-security',icon:'🛡️',name:'Cyber Security Analyst',colour:'#111827',chip:'#e5e7eb',chips:['SOC','Splunk','Security+','ISO 27001'],desc:'For SOC, security analyst and GRC roles. Shows security clearance and certifications near the top, as UK employers expect.',sections:['Profile','Security clearance','Certifications','Experience','Tools','Education']},
  {id:'it-support',icon:'🖥️',name:'IT Support Engineer',colour:'#047857',chip:'#d1fae5',chips:['Windows','M365','AD','ITIL'],desc:'For 1st/2nd line, service desk and desktop support roles. Highlights support skills, ticket numbers and customer service.',sections:['Profile','Support skills','Experience','Customer service','Education & certifications']},
 ];
-let owned=new Set(); let currentUser=null;
+let owned=new Set(),ownedFailed=false; /* ownedFailed: we could not check what this person bought */ let currentUser=null;
 function setStatus(msg,kind='info'){const el=$('status');el.textContent=msg||'';el.className='mx-auto mt-6 max-w-3xl rounded-xl px-4 py-3 text-center text-sm empty:hidden '+({info:'bg-emerald-50 text-emerald-800',error:'bg-red-50 text-red-700'}[kind]);}
 function paper(t){
   const lines=n=>Array.from({length:n},(_,i)=>`<div class="ln" style="width:${[100,92,70,84][i%4]}%"></div>`).join('');
@@ -88,6 +88,7 @@ function paper(t){
 }
 function actionBtn(t,big=false){
   const cls=big?'w-full px-4 py-3':'px-3 py-2';
+  if(ownedFailed)return `<button data-check class="${cls} rounded-lg bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">Try again</button>`;
   return owned.has(t.id)
     ? `<button data-dl="${t.id}" class="${cls} rounded-lg bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">⬇ Download</button>`
     : `<button data-buy="${t.id}" class="${cls} rounded-lg bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">Buy ${PRICE}</button>`;
@@ -99,6 +100,7 @@ function render(){
 function wire(root){
   root.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>openModal(b.dataset.preview));
   root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>openModal(b.dataset.buy,true));
+  root.querySelectorAll('[data-check]').forEach(b=>b.onclick=async()=>{b.disabled=true;closeModal();await loadOwned();showOwnedProblem();});
   root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>download(b.dataset.dl,b));
 }
 // Buying always goes through this window: the Pay button stays locked until the
@@ -109,8 +111,8 @@ function payBox(t){
     <p id="payMsg" class="mt-2 hidden text-center text-sm text-red-600" role="alert"></p>
     <p class="mt-2 text-center text-xs text-slate-500">One-off payment, secured by Dodo Payments.</p>`;
 }
-function openModal(id,buying=false){const t=TEMPLATES.find(x=>x.id===id);$('mTitle').textContent=t.name+' CV template';$('mPaper').innerHTML=paper(t);$('mSections').innerHTML=t.sections.map(s=>`<li>${s}</li>`).join('');$('mDesc').textContent=t.desc+' Every section has example lines in [brackets] to replace with your own details.';$('mAction').innerHTML=owned.has(t.id)?actionBtn(t,true):payBox(t);wire($('mAction'));
-  if(!owned.has(t.id)){$('agreeBox').onchange=()=>{$('payBtn').disabled=!$('agreeBox').checked;};$('payBtn').onclick=()=>buy(t.id);}
+function openModal(id,buying=false){const t=TEMPLATES.find(x=>x.id===id);$('mTitle').textContent=t.name+' CV template';$('mPaper').innerHTML=paper(t);$('mSections').innerHTML=t.sections.map(s=>`<li>${s}</li>`).join('');$('mDesc').textContent=t.desc+' Every section has example lines in [brackets] to replace with your own details.';$('mAction').innerHTML=owned.has(t.id)||ownedFailed?actionBtn(t,true):payBox(t);wire($('mAction'));
+  if($('agreeBox')){$('agreeBox').onchange=()=>{$('payBtn').disabled=!$('agreeBox').checked;};$('payBtn').onclick=()=>buy(t.id);}
   $('modal').classList.remove('hidden');$('modal').classList.add('flex');
   if(buying)$('mAction').scrollIntoView({block:'nearest'});}
 function closeModal(){$('modal').classList.add('hidden');$('modal').classList.remove('flex');}
@@ -138,9 +140,11 @@ async function download(id,btn){
 }
 async function loadOwned(){
   const {data,error}=await sb.from('cv_template_purchases').select('template_id').eq('user_id',currentUser.id);
-  if(error){console.warn('Purchases unavailable',error);return;}
-  owned=new Set((data||[]).map(r=>r.template_id));render();
+  ownedFailed=!!error;
+  if(error)console.warn('Purchases unavailable',error);else owned=new Set((data||[]).map(r=>r.template_id));
+  render();
 }
+function showOwnedProblem(){setStatus(ownedFailed?'We could not check which templates you own. Please check your internet connection and try again.':'','error');}
 async function afterCheckout(){
   const q=new URLSearchParams(location.search);const bought=q.get('bought');
   if(q.get('cancelled')){setStatus('Payment cancelled. You have not been charged.','error');history.replaceState(null,'',location.pathname);return;}
@@ -159,6 +163,6 @@ async function requireSession(){const {data}=await sb.auth.getSession();if(!data
 sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)location.replace('./index.html');});
 $('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.replace('./index.html');};
 render();
-requireSession().then(ok=>{if(ok)loadOwned().then(afterCheckout);});
+requireSession().then(ok=>{if(ok)loadOwned().then(()=>{if(ownedFailed)showOwnedProblem();return afterCheckout();});});
 </script>
 </body></html>

@@ -355,3 +355,61 @@ test('Team Portal: a double click saves a news post or employer only once', asyn
   assert.deepEqual(saved, [1, 1]);
   await page.close();
 });
+
+test('jobs page: Load more shows no job twice when new jobs arrived meanwhile', async () => {
+  const { page } = await open('index.html', signedIn);
+  const got = await page.evaluate(async () => {
+    const table = window.__FX.tables.jobs;
+    for (let i = 0; i < 5; i++) table.unshift({ ...table[3], id: `new-${i}`, apply_url: `https://x.test/new-${i}`, created_at: new Date().toISOString() });
+    await fetchJobs(true);
+    return { ids: [...document.querySelectorAll('#jobList article')].map((card) => card.dataset.jobId), more: !!document.getElementById('loadMoreJobsButton') };
+  });
+  assert.equal(new Set(got.ids).size, got.ids.length);
+  assert.ok(got.ids.length > 50);
+  assert.equal(got.more, false); // everything was read, so the button goes away
+  await page.close();
+});
+
+test('jobs page: with no internet it says so, and Try again loads the jobs', async () => {
+  const { page } = await open('index.html', { ...signedIn, offline: true });
+  assert.match(await page.locator('#jobList').textContent(), /check your internet connection/);
+  assert.equal(await page.locator('#resultsCount').textContent(), '');
+  await page.evaluate(() => { window.__FX.offline = false; });
+  await page.locator('#jobList').getByText('Try again').dispatchEvent('click');
+  await page.waitForTimeout(200);
+  assert.ok(await page.locator('#jobList article').count() > 0);
+  await page.close();
+});
+
+test('Team Portal: with no internet, Activity Logs keeps its list and nothing asks for SQL', async () => {
+  const log = Array.from({ length: 70 }, (_, i) => ({ id: i, action: 'job_created', details: `Job ${i}`, admin_email: 'a@x.test', created_at: new Date(Date.now() - i * 60000).toISOString() }));
+  const { page } = await open('admin.html', { ...signedIn, tables: { ...signedIn.tables, admin_activity: log } });
+  const got = await page.evaluate(async () => {
+    window.__FX.offline = true;
+    await loadActivity(true);
+    await loadPosts();
+    await loadEmployers();
+    const text = (id) => document.getElementById(id).textContent;
+    return { rows: document.getElementById('activityBody').rows.length, words: [text('actInfo'), text('postsBody'), text('employersBody')] };
+  });
+  assert.equal(got.rows, 50);
+  for (const words of got.words) {
+    assert.match(words, /check your internet connection/);
+    assert.doesNotMatch(words, /SQL/);
+  }
+  await page.close();
+});
+
+test('CV Templates: no Buy button when we cannot check what the person owns', async () => {
+  const tables = { ...signedIn.tables, cv_template_purchases: [{ user_id: signedIn.user.id, template_id: 'it-support' }] };
+  const { page } = await open('cv-templates.html', { ...signedIn, tables, offline: true });
+  assert.equal(await page.locator('[data-buy]').count(), 0);
+  assert.match(await page.locator('#status').textContent(), /check your internet connection/);
+  await page.evaluate(() => { window.__FX.offline = false; });
+  await page.locator('[data-check]').first().click();
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('[data-dl]').count(), 1);
+  assert.equal(await page.locator('[data-buy]').count(), 4);
+  assert.equal(await page.locator('#status').textContent(), '');
+  await page.close();
+});

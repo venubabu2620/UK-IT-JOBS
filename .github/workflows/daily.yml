@@ -56,4 +56,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add job/ sitemap-jobs.xml
           git diff --cached --quiet || git commit -m "Update static job pages"
-          git push
+          # If something was merged while this ran, put these pages on top of it and try again.
+          git push || (git pull --rebase origin main && git push)
