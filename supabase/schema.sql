@@ -1,6 +1,6 @@
 -- The whole database setup: tables, rules, functions. No data.
 -- Copied from the live Supabase project on 29 December 2026, with the fixes in
--- migrations/20261229_alerts_and_sales.sql and 20261229_team_ticks.sql already in it.
+-- migrations/20261229_*.sql already in it.
 --
 -- To rebuild: make a new Supabase project, paste this into the SQL Editor and press Run once.
 -- It replaces everything in migrations/ up to that date, so do not run those as well.
@@ -125,7 +125,9 @@ create table if not exists public.jobs (
   created_at timestamp with time zone default now(),
   salary_min integer,
   salary_max integer,
-  added_by_team boolean default false not null
+  added_by_team boolean default false not null,
+  first_title text,
+  first_company text
 );
 alter table public.jobs enable row level security;
 
@@ -246,12 +248,12 @@ CREATE INDEX posts_status_created_idx ON public.posts USING btree (status, creat
 
 CREATE INDEX refund_agreements_agreed_at_idx ON public.refund_agreements USING btree (agreed_at DESC);
 
-CREATE OR REPLACE FUNCTION public.admin_add_by_email(p_email text, p_role text)
- RETURNS text
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'auth'
-AS $function$
+create or replace function public.admin_add_by_email(p_email text, p_role text)
+returns text
+language plpgsql
+security definer
+set search_path to 'public', 'auth'
+as $function$
 declare
   v_user_id uuid;
   v_email text := lower(trim(p_email));
@@ -279,7 +281,11 @@ begin
   end if;
 
   if exists (select 1 from public.admin_users where user_id = v_user_id) then
-    update public.admin_users set role = p_role, email = v_email where user_id = v_user_id;
+    update public.admin_users
+       set permissions = case when role = p_role then permissions end,
+           role = p_role,
+           email = v_email
+     where user_id = v_user_id;
     return 'updated';
   end if;
 
@@ -534,12 +540,12 @@ CREATE OR REPLACE FUNCTION public.cv_free_check_limit()
  IMMUTABLE
 AS $function$ select 3 $function$;
 
-CREATE OR REPLACE FUNCTION public.delete_and_block_job(p_job_id text, p_whole_company boolean DEFAULT false)
- RETURNS integer
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+create or replace function public.delete_and_block_job(p_job_id text, p_whole_company boolean default false)
+returns integer
+language plpgsql
+security definer
+set search_path to ''
+as $function$
 declare
   v_title text;
   v_company text;
@@ -549,7 +555,7 @@ begin
     raise exception 'You are not allowed to delete jobs';
   end if;
 
-  select coalesce(title, ''), coalesce(company, '') into v_title, v_company
+  select coalesce(first_title, title, ''), coalesce(first_company, company, '') into v_title, v_company
   from public.jobs where id::text = p_job_id;
   if not found then
     raise exception 'This job is already deleted';
@@ -571,7 +577,7 @@ begin
     delete from public.jobs j
     where j.id::text = p_job_id
        or (p_whole_company and not coalesce(j.added_by_team, false)
-           and public.company_key(j.company) = public.company_key(v_company))
+           and public.company_key(coalesce(j.first_company, j.company)) = public.company_key(v_company))
     returning j.id::text as id
   )
   select array_agg(id) into v_ids from gone;
@@ -581,6 +587,24 @@ begin
 
   return cardinality(v_ids);
 end $function$;
+
+create or replace function public.keep_first_title()
+returns trigger
+language plpgsql
+set search_path to ''
+as $function$
+begin
+  if not old.added_by_team and old.first_title is null
+     and (new.title, new.company) is distinct from (old.title, old.company) then
+    new.first_title := old.title;
+    new.first_company := old.company;
+  end if;
+  return new;
+end;
+$function$;
+
+create trigger keep_first_title before update on public.jobs
+  for each row execute function public.keep_first_title();
 
 CREATE OR REPLACE FUNCTION public.report_job(p_job_id text, p_reason text, p_note text DEFAULT NULL::text)
  RETURNS void

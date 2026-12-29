@@ -40,7 +40,10 @@
     }
     order(k, o) {
       const a = o && o.ascending === false ? -1 : 1;
-      this.r.sort((x, y) => (x[k] > y[k] ? 1 : x[k] < y[k] ? -1 : 0) * a);
+      // As in the real database, a second order() only decides between equal ones.
+      const by = (x, y) => (x[k] > y[k] ? 1 : x[k] < y[k] ? -1 : 0) * a, first = this.by;
+      this.by = first ? (x, y) => first(x, y) || by(x, y) : by;
+      this.r.sort(this.by);
       return this;
     }
     eq(k, v) {

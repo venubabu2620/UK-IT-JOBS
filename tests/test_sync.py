@@ -141,5 +141,17 @@ class SafetyStop(unittest.TestCase):
         sync.supabase.table.assert_not_called()
 
 
+class CorrectedJobs(unittest.TestCase):
+    def test_a_job_with_a_corrected_title_is_still_found_by_its_first_title(self):
+        row = {"id": "1", "title": "Python Developer", "company": "Acme",
+               "first_title": "Python Devloper", "first_company": "Acme Ltd"}
+        database = mock.MagicMock()
+        database.table.return_value.select.return_value.order.return_value.range.return_value.execute.return_value.data = [row]
+        with mock.patch.object(sync, "supabase", database):
+            jobs = sync.load_existing_jobs()
+        for title in ("Python Devloper", "Python Developer"):
+            self.assertEqual(jobs[sync.same_job_key(title, "Acme")]["id"], "1")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -15,6 +15,12 @@ function escapeHtml(v) {
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 }
+// Plain words when something could not be loaded.
+function loadProblem(error) {
+  return /fetch|network|load failed/i.test(error.message)
+    ? 'Could not load this. Please check your internet connection and try again.'
+    : 'Could not load this: ' + error.message;
+}
 function alertBox(msg, error = false) {
   const n = $('notice');
   n.textContent = msg;
@@ -315,8 +321,7 @@ async function loadJobs() {
     $('kpiStatus').textContent = 'Issue';
     $('kpiJobs').textContent = '—';
     $('jobsBody').innerHTML =
-      `<tr><td colspan="5" class="px-5 py-7 text-center text-red-600">${escapeHtml(error.message)}</td></tr>`;
-    alertBox('Unable to read jobs. Check the jobs SELECT policy: ' + error.message, true);
+      `<tr><td colspan="5" class="px-5 py-7 text-center text-red-600">${escapeHtml(loadProblem(error))}</td></tr>`;
     return false;
   }
   jobs = data || [];
@@ -416,7 +421,7 @@ async function searchJobs(append = false) {
   if (seq !== searchSeq) return false;
   if (error) {
     info.className = 'px-5 py-3 text-sm bg-red-50 text-red-700';
-    info.textContent = 'Could not load jobs: ' + error.message;
+    info.textContent = loadProblem(error);
     return false;
   }
   searchResults = append ? searchResults.concat(data || []) : data || [];
@@ -551,7 +556,7 @@ async function loadReports() {
   if (rows.error) {
     reports = [];
     $('reportsList').innerHTML =
-      `<p class="p-6 text-center text-red-600">${/job_reports/.test(rows.error.message) && !/permission/i.test(rows.error.message) ? 'Run the reported jobs SQL in Supabase first.' : escapeHtml(rows.error.message)}</p>`;
+      `<p class="p-6 text-center text-red-600">${/job_reports/.test(rows.error.message) && !/permission/i.test(rows.error.message) ? 'Run the reported jobs SQL in Supabase first.' : escapeHtml(loadProblem(rows.error))}</p>`;
     return;
   }
   // Which of these jobs are still on the website?
@@ -688,7 +693,7 @@ async function loadBlocked() {
     .order('created_at', { ascending: false })
     .limit(BLOCKED_MAX);
   if (error) {
-    box.innerHTML = `<p class="py-4 text-red-600">${/schema cache/i.test(error.message) ? 'Run the blocked jobs SQL in Supabase first.' : escapeHtml(error.message)}</p>`;
+    box.innerHTML = `<p class="py-4 text-red-600">${/schema cache/i.test(error.message) ? 'Run the blocked jobs SQL in Supabase first.' : escapeHtml(loadProblem(error))}</p>`;
     return;
   }
   blockedRows = data || [];
@@ -825,7 +830,7 @@ async function loadPosts() {
   const { data, error } = await supabaseClient.from('posts').select('*').order('created_at', { ascending: false });
   if (error) {
     $('postsBody').innerHTML =
-      `<tr><td colspan="5" class="p-5 text-red-600">${escapeHtml(error.message)} — run the supplied setup SQL.</td></tr>`;
+      `<tr><td colspan="5" class="p-5 text-red-600">${escapeHtml(loadProblem(error))}</td></tr>`;
     return;
   }
   posts = data || [];
@@ -1053,7 +1058,7 @@ async function loadEmployers() {
   const { data, error } = await supabaseClient.from('employers').select('*').order('created_at', { ascending: false });
   if (error) {
     $('employersBody').innerHTML =
-      `<tr><td colspan="4" class="p-5 text-red-600">${escapeHtml(error.message)} — run setup SQL.</td></tr>`;
+      `<tr><td colspan="4" class="p-5 text-red-600">${escapeHtml(loadProblem(error))}</td></tr>`;
     return;
   }
   employers = data || [];
@@ -1159,10 +1164,12 @@ async function loadActivity(append = false) {
   const { data, count, error } = await req.order('created_at', { ascending: false }).range(from, from + 49);
   if (seq !== actSeq) return;
   if (error) {
-    $('activityBody').innerHTML =
-      '<tr><td colspan="4" class="p-5 text-slate-500">Activity log table not ready. Run setup SQL.</td></tr>';
-    $('actInfo').textContent = '';
-    hide('actMoreWrap');
+    // After "Load more" the list stays, and the same button tries again.
+    $('actInfo').textContent = loadProblem(error);
+    if (!append) {
+      $('activityBody').innerHTML = '<tr><td colspan="4" class="p-5 text-slate-500">Nothing to show yet.</td></tr>';
+      hide('actMoreWrap');
+    }
     return false;
   }
   actRows = append ? actRows.concat(data || []) : data || [];
@@ -1918,10 +1925,7 @@ async function loadSales() {
   $('salesMessage').classList.add('hidden');
   const { data, error } = await supabaseClient.rpc('admin_sales_overview');
   if (error) {
-    $('salesMessage').textContent =
-      'Could not load sales: ' +
-      error.message +
-      ' — run supabase/migrations/20261216_admin_sales_overview.sql in the Supabase SQL Editor.';
+    $('salesMessage').textContent = loadProblem(error);
     $('salesMessage').classList.remove('hidden');
     $('subsBody').innerHTML = $('templateSalesBody').innerHTML =
       '<tr><td colspan="4" class="p-6 text-center text-slate-400">No data</td></tr>';

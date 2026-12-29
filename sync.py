@@ -363,13 +363,17 @@ def merge_locations(*locations):
 
 
 def load_existing_jobs():
-    """title + company -> {id, location, created_at} for every saved job, 1,000 rows at a time."""
+    """title + company -> the saved job, for every job, 1,000 rows at a time.
+
+    A job whose title or company the team corrected is also found by its first ones
+    (first_title, first_company), so it is not added again.
+    """
     jobs = {}
     start = 0
     while True:
         rows = (
             supabase.table("jobs")
-            .select("id,title,company,location,created_at")
+            .select("*")
             .order("id")
             .range(start, start + 999)
             .execute()
@@ -378,6 +382,8 @@ def load_existing_jobs():
         )
         for row in rows:
             jobs.setdefault(same_job_key(row.get("title"), row.get("company")), row)
+            if row.get("first_title"):
+                jobs.setdefault(same_job_key(row["first_title"], row.get("first_company")), row)
         if len(rows) < 1000:
             break
         start += 1000

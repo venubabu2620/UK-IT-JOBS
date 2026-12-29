@@ -7,6 +7,7 @@ let allJobs = []; // jobs loaded so far for the current search
 let activeFilter = 'all';
 let pickedCity = ''; // a city under Popular Locations
 let otherLocationsOnly = false; // "Others" under Popular Locations
+let loadedRows = 0; // how many rows of the current search were read, so Load more knows where to go on
 let totalMatches = 0; // how many jobs in the database match the current search
 let searchRequestId = 0; // ignores slow responses from older searches
 let isLoadingJobs = false;
@@ -507,7 +508,11 @@ function cleanSearchTerm(value) {
 
 // Builds the database query for the current search box and chip.
 function buildJobsQuery() {
-  let query = supabaseClient.from('jobs').select('*', { count: 'exact' }).order('created_at', { ascending: false });
+  let query = supabaseClient
+    .from('jobs')
+    .select('*', { count: 'exact' })
+    .order('created_at', { ascending: false })
+    .order('id'); // jobs posted at the same moment always come in the same order
 
   const term = cleanSearchTerm(document.getElementById('searchInput').value);
   // Every word must be found somewhere in the job, in any order.
@@ -554,7 +559,7 @@ function buildJobsQuery() {
 // Loads the first page of results (append = false) or the next page (append = true).
 async function fetchJobs(append = false) {
   const requestId = ++searchRequestId;
-  const from = append ? allJobs.length : 0;
+  const from = append ? loadedRows : 0;
   isLoadingJobs = true;
 
   if (!append) {
@@ -585,15 +590,22 @@ async function fetchJobs(append = false) {
       return;
     }
 
-    document.getElementById('jobList').innerHTML =
-      '<p class="col-span-full text-center text-red-500 py-10">Error loading jobs: ' +
-      escapeHtml(error.message) +
-      '</p>';
-
+    allJobs = [];
+    document.getElementById('resultsCount').innerText = '';
+    document.getElementById('jobList').innerHTML = `
+          <div class="no-results col-span-full mx-auto my-6 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center">
+            <p class="text-base font-semibold text-slate-900">Could not load the jobs</p>
+            <p class="mt-1 text-sm text-slate-500">Please check your internet connection.</p>
+            <button type="button" onclick="fetchJobs()" class="mt-4 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white">Try again</button>
+          </div>`;
     return;
   }
 
-  allJobs = append ? allJobs.concat(data || []) : data || [];
+  const rows = data || [];
+  loadedRows = from + rows.length;
+  // New jobs push the older ones down, so the next page can start with jobs that are already shown.
+  const shown = new Set(append ? allJobs.map((job) => job.id) : []);
+  allJobs = append ? allJobs.concat(rows.filter((job) => !shown.has(job.id))) : rows;
   totalMatches = count ?? allJobs.length;
   renderJobs(allJobs);
 }
@@ -632,11 +644,11 @@ function renderJobs(jobs) {
 
   container.innerHTML =
     jobs.map(jobCardHtml).join('') +
-    (jobs.length < totalMatches
+    (loadedRows < totalMatches
       ? `
         <div class="col-span-full flex justify-center pt-2">
           <button id="loadMoreJobsButton" type="button" onclick="loadMoreJobs()" class="rounded-xl border border-emerald-200 bg-white px-6 py-3 text-sm font-bold text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60">
-            Load more jobs (${(totalMatches - jobs.length).toLocaleString('en-GB')} more)
+            Load more jobs (${(totalMatches - loadedRows).toLocaleString('en-GB')} more)
           </button>
         </div>`
       : '');
