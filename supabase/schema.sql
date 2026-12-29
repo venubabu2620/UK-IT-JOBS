@@ -760,7 +760,7 @@ drop trigger if exists saved_jobs_limit on public.saved_jobs;
 create trigger saved_jobs_limit before insert on public.saved_jobs
   for each row execute function public.saved_jobs_limit();
 
--- The payment page someone opened last, so pressing Pay again gives the same page.
+-- The payment page someone opened last, so pressing Pay again can close it before a new one opens.
 -- Only the dodo-checkout and dodo-webhook functions use it. item: cv_pro or a template id.
 create table if not exists public.open_checkouts (
   user_id uuid not null references auth.users(id) on delete cascade,

@@ -45,9 +45,17 @@ function start() {
   };
   const createClient = () => ({ from, auth: { getUser: async () => ({ data: { user: { id: 'u1', email: 'sam@example.com', user_metadata: {} } } }) } });
   const fetch = async (url, { method, body }) => {
-    const [kind, id] = new URL(url).pathname.slice(1).split('/');
+    const [kind, id, action] = new URL(url).pathname.slice(1).split('/');
     if (kind === 'subscriptions') return Response.json({ items: [] });
     if (method === 'GET') return dodo[kind][id] ? Response.json(dodo[kind][id]) : Response.json({}, { status: 404 });
+    if (action === 'expire') {
+      // Dodo closes a page only when it has no payment and is still open
+      const page = dodo.checkouts[id];
+      if (!page) return Response.json({}, { status: 404 });
+      if (page.payment_status || page.closed) return Response.json({ code: 'CHECKOUT_SESSION_NOT_OPEN' }, { status: 409 });
+      page.closed = true;
+      return Response.json({ id });
+    }
     assert.equal(JSON.parse(body).customer.customer_id, 'c1');
     const session = `s${++dodo.made}`;
     dodo.checkouts[session] = { payment_status: null };
@@ -130,20 +138,37 @@ test('Pro payments follow refunds too', async () => {
   assert.deepEqual(s.tables.cv_pro_payments, []);
 });
 
-test('pressing Pay again opens the same page, also in two tabs at once', async () => {
+test('pressing Pay again closes the old page and opens a new one', async () => {
   for (const product of ['template', 'cv_pro']) {
     const s = start();
-    const [a, b] = await Promise.all([s.pay(product), s.pay(product)]);
-    const c = await s.pay(product);
-    assert.ok(a.url);
-    assert.deepEqual([b.url, c.url], [a.url, a.url]);
+    const urls = [];
+    for (let i = 0; i < 3; i++) urls.push((await s.pay(product)).url);
+    assert.deepEqual(urls, ['s1', 's2', 's3'].map((id) => `https://pay.example/${id}`));
+    // Only the newest page can still be paid
+    assert.deepEqual(Object.keys(s.dodo.checkouts).filter((id) => !s.dodo.checkouts[id].closed), ['s3']);
   }
+});
+
+test('pressing Pay in two tabs at the same moment gives one page', async () => {
+  const s = start();
+  const [a, b] = await Promise.all([s.pay(), s.pay()]);
+  assert.ok(a.url);
+  assert.equal(b.url, a.url);
+});
+
+test('a card form left halfway does not stop a new try', async () => {
+  const s = start();
+  await s.pay();
+  s.dodo.checkouts.s1.payment_status = 'requires_payment_method';
+  assert.equal((await s.pay()).url, 'https://pay.example/s2');
 });
 
 test('a paid page is not opened again; a failed or old one gives a new page', async () => {
   const s = start();
   const first = await s.pay();
   s.dodo.checkouts.s1.payment_status = 'succeeded';
+  assert.equal((await s.pay()).status, 409);
+  s.dodo.checkouts.s1.payment_status = 'processing';
   assert.equal((await s.pay()).status, 409);
   s.dodo.checkouts.s1.payment_status = 'failed';
   const second = await s.pay();
