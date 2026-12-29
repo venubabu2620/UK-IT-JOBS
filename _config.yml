@@ -4,6 +4,7 @@
 # easier for a stranger to map out how the site and its database work.
 exclude:
   - sync.py
+  - job_lists.py
   - requirements.txt
   - docs
   - supabase

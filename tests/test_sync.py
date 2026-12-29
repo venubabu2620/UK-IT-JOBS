@@ -161,6 +161,60 @@ class JobPages(unittest.TestCase):
         self.assertIn("/job/abc.html</loc>", sitemap)
 
 
+class RoleAndCityPages(unittest.TestCase):
+    ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+
+    def read(self, name):
+        with open(os.path.join(self.ROOT, name), encoding="utf-8") as f:
+            return f.read()
+
+    def build(self, jobs):
+        day = sync.datetime(2026, 12, 29, tzinfo=sync.timezone.utc)
+        jobs = [{"id": i, "company": "Acme", "places": ["Leeds"], "posted": day, **job} for i, job in enumerate(jobs)]
+        home = os.getcwd()
+        with tempfile.TemporaryDirectory() as folder:
+            os.chdir(folder)
+            try:
+                sync.job_lists.write_list_pages(jobs)
+                pages = {}
+                for name in os.listdir(sync.job_lists.FOLDER):
+                    with open(os.path.join(sync.job_lists.FOLDER, name), encoding="utf-8") as f:
+                        pages[name[:-5]] = f.read()
+                return pages
+            finally:
+                os.chdir(home)
+
+    def test_jobs_are_on_the_right_pages(self):
+        pages = self.build([{"title": "Cyber Analyst"}, {"title": "Maintenance Lead", "places": ["Londonderry"]},
+                            {"title": "Internal Tools Lead", "places": ["York", "City of London"]}])
+        on = lambda number: {name for name, page in pages.items() if f"/job/{number}.html" in page}
+        self.assertEqual(on(0), {"cyber-security", "it-jobs-leeds"})
+        self.assertEqual(on(1), set())  # "ai" is a whole word, and Londonderry is not London
+        self.assertEqual(on(2), {"it-jobs-london"})
+        self.assertIn("noindex", pages["cyber-security"])
+
+    def test_every_job_is_linked_and_text_cannot_become_code(self):
+        pages = self.build([{"title": "Java <script>bad()</script>"}] * 70)
+        page = pages["software-developer"]
+        self.assertNotIn("<script>bad()", page)
+        self.assertEqual(len(set(re.findall(r'href="/job/(\d+)\.html"', page))), 70)
+        self.assertIn("Show 10 more jobs", page)
+        self.assertNotIn("noindex", page)
+
+    def test_same_words_as_the_role_buttons(self):
+        block = re.search(r"const CHIP_KEYWORDS = \{(.*?)\n\};", self.read("home.js"), re.S).group(1)
+        buttons = {name: re.findall(r"'([^']+)'", words) for name, words in re.findall(r"(\w+): \[(.*?)\]", block, re.S)}
+        for name, words in sync.job_lists.KEYWORDS.items():
+            self.assertEqual(words, buttons[name], name)
+
+    def test_every_page_is_linked_from_home_and_in_the_sitemap(self):
+        home, sitemap = self.read("index.html"), self.read("sitemap.xml")
+        for slug in [*sync.job_lists.ROLES, *sync.job_lists.CITIES]:
+            path = f"{sync.job_lists.FOLDER}/{slug}.html"
+            self.assertEqual(home.count(f'href="./{path}"'), 2, slug)
+            self.assertIn(f"/{path}</loc>", sitemap)
+
+
 class Pay(unittest.TestCase):
     def test_pay_is_read(self):
         for text, pay in {
