@@ -15,12 +15,18 @@ function escapeHtml(v) {
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 }
-// Plain words when something could not be loaded.
+// Browsers say "Failed to fetch" (or similar) when there is no internet.
+const noInternet = (error) => /fetch|network|load failed/i.test(error.message);
+// Plain words when something could not be loaded, or could not be saved or deleted.
 function loadProblem(error) {
-  return /fetch|network|load failed/i.test(error.message)
+  return noInternet(error)
     ? 'Could not load this. Please check your internet connection and try again.'
     : 'Could not load this: ' + error.message;
 }
+function why(error) {
+  return noInternet(error) ? 'please check your internet connection and try again.' : error.message;
+}
+const saveProblem = (error) => 'Could not save: ' + why(error);
 function alertBox(msg, error = false) {
   const n = $('notice');
   n.textContent = msg;
@@ -139,21 +145,28 @@ function showDenied(notOnTeam) {
   $('deniedRetry').classList.toggle('hidden', notOnTeam);
   hide('loading');
   hide('app');
+  hide('login');
+  $('login').classList.remove('grid');
   show('denied');
   $('denied').classList.add('grid');
 }
 async function checkAccess() {
-  const {
-    data: { session },
-  } = await supabaseClient.auth.getSession();
-  await authorise(session);
+  const { data, error } = await supabaseClient.auth.getSession();
+  // The person is signed in, but we could not reach the server to renew it.
+  if (!data.session && error?.name === 'AuthRetryableFetchError') showDenied(false);
+  else await authorise(data.session);
 }
+// A slow connection: say so instead of only "Checking your admin access…".
+setTimeout(() => {
+  $('loading').textContent = 'This is taking longer than usual. Please check your internet connection.';
+}, 5000);
 async function authorise(session) {
   if (!session) {
     shownFor = null;
     hide('loading');
     hide('app');
     hide('denied');
+    document.querySelectorAll('dialog[open]').forEach((box) => box.close());
     show('login');
     $('login').classList.add('grid');
     return;
@@ -181,6 +194,8 @@ async function authorise(session) {
   applyPerms();
   hide('loading');
   hide('denied');
+  hide('login');
+  $('login').classList.remove('grid');
   show('app');
   $('sidebarEmail').textContent = currentUser.email || '';
   $('headerEmail').textContent = currentUser.email || '';
@@ -345,6 +360,7 @@ async function loadJobCounts() {
   $('kpiToday').textContent = today.error ? '—' : (today.count ?? 0).toLocaleString();
 }
 let searchResults = [],
+  searchRead = 0, // how many rows were read, so Load more knows where to go on
   searchTotal = 0,
   searchTimer = null,
   searchSeq = 0,
@@ -396,6 +412,11 @@ async function loadLocationOptions() {
     console.warn('Locations', e);
   }
 }
+// Rows move down when new ones arrive, so the next page can start with some we already have.
+function addNew(list, rows) {
+  const have = new Set(list.map((x) => x.id));
+  return list.concat(rows.filter((x) => !have.has(x.id)));
+}
 async function searchJobs(append = false) {
   clearTimeout(searchTimer);
   setPostedButtons();
@@ -410,13 +431,14 @@ async function searchJobs(append = false) {
   const info = $('jobSearchInfo');
   info.className = 'px-5 py-3 text-sm bg-slate-50 text-slate-600';
   info.textContent = 'Loading jobs…';
-  const from = append ? searchResults.length : 0;
+  const from = append ? searchRead : 0;
   let req = supabaseClient.from('jobs').select('*', { count: 'exact' });
   if (q) req = req.or(`title.ilike.%${q}%,company.ilike.%${q}%`);
   if (loc) req = req.ilike('location', `%${loc}%`);
   if (jobHours) req = req.gte('created_at', new Date(Date.now() - jobHours * 3600000).toISOString());
   const { data, count, error } = await req
     .order('created_at', { ascending: false })
+    .order('id')
     .range(from, from + SEARCH_PAGE - 1);
   if (seq !== searchSeq) return false;
   if (error) {
@@ -424,7 +446,8 @@ async function searchJobs(append = false) {
     info.textContent = loadProblem(error);
     return false;
   }
-  searchResults = append ? searchResults.concat(data || []) : data || [];
+  searchResults = append ? addNew(searchResults, data || []) : data || [];
+  searchRead = from + (data || []).length;
   searchTotal = count ?? searchResults.length;
   jobsListLoaded = true;
   renderJobs();
@@ -458,7 +481,7 @@ function renderJobs() {
   } else {
     info.className = 'hidden';
   }
-  const more = jobsListLoaded && searchResults.length < searchTotal;
+  const more = jobsListLoaded && searchRead < searchTotal;
   $('jobsMoreWrap').classList.toggle('hidden', !more);
   if (more)
     $('jobsMore').textContent =
@@ -493,6 +516,7 @@ function openJob(j = null) {
   $('jobSponsorOk').checked = !!j?.added_by_team;
   $('jobDialog').showModal();
 }
+const payWrongWay = (min, max) => min !== '' && max !== '' && min != null && max != null && Number(min) > Number(max);
 // The website needs a real web address for the Apply button.
 const isWebLink = (value) => /^https?:\/\/\S+$/i.test(value);
 async function saveJob(e) {
@@ -505,7 +529,9 @@ async function saveJob(e) {
       ? ['jobCompany', 'Please add the company.']
       : !isWebLink($('jobUrl').value.trim())
         ? ['jobUrl', 'Please add the Apply link. It starts with https://']
-        : null;
+        : payWrongWay($('salaryMin').value, $('salaryMax').value)
+          ? ['salaryMin', 'The minimum pay is higher than the maximum pay.']
+          : null;
   $('formError').textContent = missing ? missing[1] : '';
   if (missing) return $(missing[0]).focus();
   const payload = {
@@ -527,7 +553,7 @@ async function saveJob(e) {
   $('saveJob').textContent = 'Save job';
   if (result.error) {
     $('formError').textContent =
-      result.error.code === '23505' ? 'Another job already has this Apply link.' : result.error.message;
+      result.error.code === '23505' ? 'Another job already has this Apply link.' : saveProblem(result.error);
     return;
   }
   $('jobDialog').close();
@@ -617,7 +643,7 @@ async function setReportDone(id, done) {
     .update({ done_at: done ? new Date().toISOString() : null })
     .eq('id', r.id);
   if (error) {
-    alertBox('Could not update the report: ' + error.message, true);
+    alertBox('Could not update the report: ' + why(error), true);
     return;
   }
   await logAction(done ? 'report_done' : 'report_reopened', reportLabel(r));
@@ -662,7 +688,7 @@ async function deleteJobs(id, title, company) {
     alertBox(
       /schema cache/i.test(error.message)
         ? 'Not deleted. Run the blocked jobs SQL in Supabase first.'
-        : 'Delete failed: ' + error.message,
+        : 'Delete failed: ' + why(error),
       true,
     );
     return;
@@ -871,6 +897,10 @@ async function savePost(e) {
   const id = $('postId').value,
     status = $('postStatus').value,
     before = publishedPost();
+  // "required" lets spaces through, so check for real words here.
+  const empty = ['postTitle', 'postContent'].find((x) => !$(x).value.trim());
+  $('postError').textContent = empty ? `Please write the ${empty === 'postTitle' ? 'title' : 'text'}.` : '';
+  if (empty) return $(empty).focus();
   const payload = {
     title: $('postTitle').value.trim(),
     category: $('postCategory').value,
@@ -894,7 +924,7 @@ async function savePost(e) {
   const { error } = await q;
   if (button) button.disabled = false;
   if (error) {
-    $('postError').textContent = error.message;
+    $('postError').textContent = saveProblem(error);
     return;
   }
   $('postDialog').close();
@@ -953,7 +983,7 @@ async function savePerms(reset) {
     m.className = 'mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700';
     m.textContent = /admin_set_permissions|function/i.test(error.message)
       ? 'Run the team-access SQL in Supabase first (see the pull request).'
-      : 'Could not save: ' + error.message;
+      : saveProblem(error);
     return;
   }
   await logAction(
@@ -968,7 +998,7 @@ async function savePerms(reset) {
 async function loadAdmins() {
   const { data, error } = await supabaseClient.from('admin_users').select('*').order('created_at');
   if (error) {
-    $('adminsBody').innerHTML = `<tr><td colspan="4" class="p-5 text-red-600">${escapeHtml(error.message)}</td></tr>`;
+    $('adminsBody').innerHTML = `<tr><td colspan="4" class="p-5 text-red-600">${escapeHtml(loadProblem(error))}</td></tr>`;
     return;
   }
   adminsList = data || [];
@@ -1018,7 +1048,7 @@ async function addAdmin() {
       say(
         /function|schema cache/i.test(error.message)
           ? 'Run the add-admin SQL in Supabase first (see the setup note).'
-          : 'Could not add admin: ' + error.message,
+          : 'Could not add admin: ' + why(error),
         true,
       );
       return;
@@ -1046,7 +1076,7 @@ async function removeAdmin(uid) {
   if (!confirm('Remove this administrator?')) return;
   const { error } = await supabaseClient.from('admin_users').delete().eq('user_id', uid);
   if (error) {
-    alertBox(error.message, true);
+    alertBox('Not removed: ' + why(error), true);
     return;
   }
   await logAction('admin_removed', adminsList.find((a) => a.user_id === uid)?.email || uid);
@@ -1078,12 +1108,14 @@ async function saveEmployer(e) {
     website: $('employerWebsite').value.trim() || null,
     status: $('employerStatus').value,
   };
+  $('employerError').textContent = payload.name ? '' : 'Please write the name.';
+  if (!payload.name) return $('employerName').focus();
   const button = e.submitter;
   if (button) button.disabled = true;
   const { error } = await supabaseClient.from('employers').insert(payload);
   if (button) button.disabled = false;
   if (error) {
-    $('employerError').textContent = error.message;
+    $('employerError').textContent = saveProblem(error);
     return;
   }
   $('employerDialog').close();
@@ -1137,6 +1169,7 @@ const ACT_COLOURS = {
   b: 'bg-emerald-100 text-emerald-800',
 };
 let actRows = [],
+  actRead = 0,
   actTotal = 0,
   actSeq = 0,
   actTimer;
@@ -1155,13 +1188,16 @@ async function loadActivity(append = false) {
     type = $('actType').value,
     days = Number($('actDays').value),
     seq = ++actSeq;
-  const from = append ? actRows.length : 0;
+  const from = append ? actRead : 0;
   let req = supabaseClient.from('admin_activity').select('*', { count: 'exact' });
   if (q) req = req.or(`details.ilike.%${q}%,admin_email.ilike.%${q}%,action.ilike.%${q}%`);
   if (type && ACT_GROUPS[type]) req = req.in('action', ACT_GROUPS[type]);
   if (days) req = req.gte('created_at', new Date(Date.now() - days * 864e5).toISOString());
   if (!append) $('actInfo').textContent = 'Loading…';
-  const { data, count, error } = await req.order('created_at', { ascending: false }).range(from, from + 49);
+  const { data, count, error } = await req
+    .order('created_at', { ascending: false })
+    .order('id')
+    .range(from, from + 49);
   if (seq !== actSeq) return;
   if (error) {
     // After "Load more" the list stays, and the same button tries again.
@@ -1172,7 +1208,8 @@ async function loadActivity(append = false) {
     }
     return false;
   }
-  actRows = append ? actRows.concat(data || []) : data || [];
+  actRows = append ? addNew(actRows, data || []) : data || [];
+  actRead = from + (data || []).length;
   actTotal = count ?? actRows.length;
   const filtered = q || type || days;
   $('activityBody').innerHTML =
@@ -1187,7 +1224,7 @@ async function loadActivity(append = false) {
     `Showing <b>${actRows.length.toLocaleString()} of ${actTotal.toLocaleString()}</b> action${actTotal === 1 ? '' : 's'}` +
     (q ? ` matching “${escapeHtml(q)}”` : '') +
     (filtered ? ' · <button id="actClear" class="underline">Clear filters</button>' : '');
-  if (actRows.length < actTotal) show('actMoreWrap');
+  if (actRead < actTotal) show('actMoreWrap');
   else hide('actMoreWrap');
 }
 function clearActFilters() {
@@ -1285,9 +1322,10 @@ async function loadUsers(fresh = true) {
   } catch (e) {
     if (seq !== usersSeq) return;
     $('usersBody').innerHTML =
-      `<tr><td colspan="6" class="p-6 text-center text-red-600">${escapeHtml(e.message)}</td></tr>`;
-    $('usersMessage').textContent =
-      'Could not load users. Check that the admin-users Edge Function is deployed and its secrets are configured.';
+      `<tr><td colspan="6" class="p-6 text-center text-red-600">${escapeHtml(loadProblem(e))}</td></tr>`;
+    $('usersMessage').textContent = noInternet(e)
+      ? ''
+      : 'Could not load users. Check that the admin-users Edge Function is deployed and its secrets are configured.';
   }
 }
 async function changeUserStatus(id, action) {
@@ -1302,11 +1340,13 @@ async function changeUserStatus(id, action) {
     await loadUsers();
     await loadActivity();
   } catch (e) {
-    alertBox('Could not update account: ' + e.message, true);
+    alertBox('Could not update account: ' + why(e), true);
   }
 }
 function csvCell(v) {
-  return '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  // Excel runs a cell that starts with one of these as a formula. The ' in front makes it plain text.
+  const text = String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'");
+  return '"' + text.replace(/"/g, '""') + '"';
 }
 async function exportJobs() {
   const btn = $('exportJobs'),
@@ -1343,7 +1383,7 @@ async function exportJobs() {
     txt.textContent = `✓ Downloaded ${rows.length.toLocaleString()} jobs`;
     await logAction('jobs_exported', rows.length + ' jobs');
   } catch (e) {
-    txt.textContent = '⚠ Download failed: ' + e.message;
+    txt.textContent = '⚠ Download failed: ' + why(e);
   } finally {
     btn.disabled = false;
   }
@@ -1376,57 +1416,77 @@ function parseCSV(text) {
   if (row.some((x) => x.trim())) rows.push(row);
   return rows;
 }
+// "45000", "45,000", "£45,000" and "45k" all mean 45000. Empty is null, anything unclear is NaN.
+function readPay(text) {
+  const value = String(text ?? '').replace(/[£,\s]/g, '');
+  if (!value) return null;
+  const m = value.match(/^(\d+(?:\.\d+)?)(k?)$/i);
+  const pay = m ? Math.round(Number(m[1]) * (m[2] ? 1000 : 1)) : NaN;
+  return pay < 1e7 ? pay : NaN;
+}
+// "3 rows have" or "Row 4 has": the first line of the file is the headings, so rows start at 2.
+function rowsWith(list) {
+  return list.length === 1
+    ? `Row ${list[0]} has`
+    : `${list.length} rows have (${list.slice(0, 5).join(', ')}${list.length > 5 ? '…' : ''})`;
+}
 async function importCSV() {
+  const say = (text) => ($('importResult').textContent = text);
   const file = $('csvFile').files[0];
-  if (!file) {
-    $('importResult').textContent = 'Choose a CSV file first.';
-    return;
+  if (!file) return say('Choose a CSV file first.');
+  if (!$('csvSponsorOk').checked) return say('Please tick the box to say you checked the companies.');
+  const button = $('importCsv');
+  button.disabled = true; // so a double click cannot import it twice
+  say('Importing…');
+  try {
+    const rows = parseCSV(await file.text());
+    if (rows.length < 2) return say('CSV has no data rows.');
+    const headers = rows.shift().map((x) => x.trim().toLowerCase().replace(/\s+/g, '_'));
+    const missing = ['title', 'company', 'apply_url'].filter((name) => !headers.includes(name));
+    if (missing.length) return say(`Nothing imported. The file has no column called ${missing.join(' or ')}.`);
+    const records = rows.map((r) => {
+      const cell = (name) => (r[headers.indexOf(name)] ?? '').trim();
+      return {
+        title: cell('title'),
+        company: cell('company'),
+        location: cell('location') || null,
+        apply_url: cell('apply_url'),
+        salary_min: readPay(cell('salary_min')),
+        salary_max: readPay(cell('salary_max')),
+        job_description: cell('job_description'),
+        added_by_team: true,
+      };
+    });
+    // Everything must be right before anything is saved, so nothing is left out without a word.
+    const checks = [
+      ['no title or no company', (j) => !j.title || !j.company],
+      ['no Apply link (apply_url, starting with https://)', (j) => !isWebLink(j.apply_url)],
+      ['pay we cannot read. Write it like 45000', (j) => Number.isNaN(j.salary_min) || Number.isNaN(j.salary_max)],
+      ['a minimum pay higher than the maximum', (j) => payWrongWay(j.salary_min, j.salary_max)],
+    ];
+    for (const [problem, wrong] of checks) {
+      const bad = records.flatMap((j, i) => (wrong(j) ? [i + 2] : []));
+      if (bad.length) return say(`Nothing imported. ${rowsWith(bad)} ${problem}.`);
+    }
+    const { error } = await supabaseClient.from('jobs').insert(records);
+    if (error)
+      return say(
+        error.code === '23505'
+          ? 'Nothing imported. A job in this file has an Apply link that is already on the website, or twice in the file.'
+          : 'Import failed: ' + why(error),
+      );
+    $('csvSponsorOk').checked = false;
+    $('csvFile').value = '';
+    await logAction('jobs_csv_imported', records.length + ' rows');
+    say(`Imported ${records.length} job${records.length === 1 ? '' : 's'} successfully.`);
+    await loadJobs();
+    await loadActivity();
+  } finally {
+    button.disabled = false;
   }
-  if (!$('csvSponsorOk').checked) {
-    $('importResult').textContent = 'Please tick the box to say you checked the companies.';
-    return;
-  }
-  const rows = parseCSV(await file.text());
-  if (rows.length < 2) {
-    $('importResult').textContent = 'CSV has no data rows.';
-    return;
-  }
-  const headers = rows.shift().map((x) => x.trim());
-  const valid = rows
-    .map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])))
-    .filter((r) => r.title && r.company);
-  const noLink = valid.filter((r) => !isWebLink((r.apply_url || '').trim())).length;
-  if (noLink) {
-    $('importResult').textContent =
-      `Nothing imported. ${noLink} row${noLink === 1 ? ' has' : 's have'} no Apply link (apply_url, starting with https://).`;
-    return;
-  }
-  const records = valid.map((r) => ({
-    title: r.title,
-    company: r.company,
-    location: r.location || null,
-    apply_url: r.apply_url.trim(),
-    salary_min: r.salary_min ? Number(r.salary_min) : null,
-    salary_max: r.salary_max ? Number(r.salary_max) : null,
-    job_description: r.job_description || '',
-    added_by_team: true,
-  }));
-  if (!records.length) {
-    $('importResult').textContent = 'No valid rows. Required columns: title, company, apply_url.';
-    return;
-  }
-  const { error } = await supabaseClient.from('jobs').insert(records);
-  if (error) {
-    $('importResult').textContent = 'Import failed: ' + error.message;
-    return;
-  }
-  $('csvSponsorOk').checked = false;
-  await logAction('jobs_csv_imported', records.length + ' rows');
-  $('importResult').textContent = `Imported ${records.length} jobs successfully.`;
-  await loadJobs();
-  await loadActivity();
 }
 let analyticsLoaded = false,
+  analyticsSeq = 0, // ignores slow answers after another range was picked
   analyticsRange = 14,
   analyticsJobs = null;
 const ROLE_TYPES = [
@@ -1515,6 +1575,7 @@ function setRangeButtons() {
 }
 async function loadAnalytics(force = false) {
   setRangeButtons();
+  const seq = ++analyticsSeq;
   try {
     const R = analyticsRange;
     const today = new Date();
@@ -1545,6 +1606,9 @@ async function loadAnalytics(force = false) {
         .gte('created_at', prevStart.toISOString())
         .lt('created_at', days[0].from.toISOString()),
     ]);
+    if (seq !== analyticsSeq) return;
+    const failed = [...counts, prev].find((c) => c.error);
+    if (failed) throw failed.error;
     const vals = counts.map((c) => c.count || 0);
     const total = vals.reduce((a, b) => a + b, 0);
     const prevTotal = prev.count || 0;
@@ -1574,7 +1638,8 @@ async function loadAnalytics(force = false) {
       undefined,
       R <= 14,
     );
-    const { data: sales } = await supabaseClient.rpc('admin_sales_overview');
+    const { data: sales, error: salesError } = await supabaseClient.rpc('admin_sales_overview');
+    if (seq !== analyticsSeq) return;
     const ts = sales?.template_sales || [];
     const pp = sales?.pro_payments || [];
     const start0 = days[0].from;
@@ -1613,7 +1678,15 @@ async function loadAnalytics(force = false) {
       }
     });
     sbars($('chartSales'), months);
+    if (salesError) {
+      // "£0.00" would look like no sales.
+      $('anSales').textContent = '—';
+      $('anSalesSub').textContent = '';
+      $('chartSales').className = 'mt-4 text-sm text-slate-600';
+      $('chartSales').textContent = can('sales') ? loadProblem(salesError) : 'You need access to Subscriptions & Sales to see this.';
+    }
     if (force || !analyticsJobs) analyticsJobs = await fetchAllJobs((q) => q, 'id,title,company,location');
+    if (seq !== analyticsSeq) return;
     const all = analyticsJobs;
     const roles = new Map();
     all.forEach((j) => {
@@ -1651,9 +1724,13 @@ async function loadAnalytics(force = false) {
     );
     analyticsLoaded = true;
   } catch (e) {
+    if (seq !== analyticsSeq) return;
+    analyticsLoaded = false;
+    ['anNew', 'anAvg', 'anSales', 'anTopRole'].forEach((id) => ($(id).textContent = '—'));
+    ['anNewDiff', 'anBusiest', 'anSalesSub', 'anTopRoleSub'].forEach((id) => ($(id).textContent = ''));
     ['chartDaily', 'chartSales', 'chartCompanies', 'chartCities', 'chartRoles'].forEach((id) => {
       $(id).className = 'mt-4 text-sm text-red-600';
-      $(id).textContent = 'Could not load: ' + e.message;
+      $(id).textContent = loadProblem(e);
     });
     return false;
   }
@@ -1673,12 +1750,17 @@ async function fetchAllJobs(build, cols = 'id,title,company,location,apply_url,c
   }
   return out;
 }
+function setCleanupButtons(on) {
+  ['checkDuplicates', 'checkLinks', 'checkExpired'].forEach((id) => ($(id).disabled = !on));
+}
 async function runCheck(kind) {
   const box = $('cleanupResult');
   box.classList.remove('hidden');
   box.innerHTML = '<span class="spin">↻</span> Checking all jobs…';
   cleanupRows = [];
-  cleanupKind = kind;
+  // One check at a time: two together would mix their lists, and Delete would remove jobs that are not shown.
+  setCleanupButtons(false);
+  const found = [];
   let title = '',
     groups = [];
   try {
@@ -1699,25 +1781,29 @@ async function runCheck(kind) {
       map.forEach((list) => {
         if (list.length > 1) {
           list.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-          cleanupRows.push(...list.slice(1));
+          found.push(...list.slice(1));
           groups.push({ j: list[0], n: list.length });
         }
       });
       groups.sort((a, b) => b.n - a.n);
-      title = `Found ${cleanupRows.length.toLocaleString()} duplicate${cleanupRows.length === 1 ? '' : 's'} in ${all.length.toLocaleString()} jobs`;
+      title = `Found ${found.length.toLocaleString()} duplicate${found.length === 1 ? '' : 's'} in ${all.length.toLocaleString()} jobs`;
     } else if (kind === 'links') {
-      cleanupRows = await fetchAllJobs((q) => q.or('apply_url.is.null,apply_url.eq.'));
-      title = `Found ${cleanupRows.length.toLocaleString()} job${cleanupRows.length === 1 ? '' : 's'} with no apply link`;
+      found.push(...(await fetchAllJobs((q) => q.or('apply_url.is.null,apply_url.eq.'))));
+      title = `Found ${found.length.toLocaleString()} job${found.length === 1 ? '' : 's'} with no apply link`;
     } else {
       const days = Number($('oldDays').value);
       const cutoff = new Date(Date.now() - days * 86400000).toISOString();
-      cleanupRows = await fetchAllJobs((q) => q.lt('created_at', cutoff));
-      title = `Found ${cleanupRows.length.toLocaleString()} job${cleanupRows.length === 1 ? '' : 's'} older than ${days} days`;
+      found.push(...(await fetchAllJobs((q) => q.lt('created_at', cutoff))));
+      title = `Found ${found.length.toLocaleString()} job${found.length === 1 ? '' : 's'} older than ${days} days`;
     }
   } catch (e) {
-    box.innerHTML = `<span class="text-red-600">Check failed: ${escapeHtml(e.message)}</span>`;
+    box.innerHTML = `<span class="text-red-600">Check failed: ${escapeHtml(why(e))}</span>`;
     return;
+  } finally {
+    setCleanupButtons(true);
   }
+  cleanupRows = found;
+  cleanupKind = kind;
   const line = (j, extra) =>
     `<div class="flex justify-between gap-3 border-t border-slate-100 py-2"><span>${escapeHtml(j.title || 'Untitled')} — ${escapeHtml(j.company || '—')} — ${escapeHtml(j.location || '—')}</span><span class="whitespace-nowrap text-slate-500">${extra}</span></div>`;
   const preview =
@@ -1726,11 +1812,11 @@ async function runCheck(kind) {
           .slice(0, 10)
           .map((g) => line(g.j, g.n + ' copies'))
           .join('')
-      : cleanupRows
+      : found
           .slice(0, 10)
           .map((j) => line(j, ukDate(j.created_at)))
           .join('');
-  box.innerHTML = `<b>${title}</b>${kind === 'duplicates' && cleanupRows.length ? ' <span class="text-slate-500">(keeps the newest copy of each)</span>' : ''}<div class="mt-2">${preview || '<p class="py-2 text-slate-500">Nothing to clean up. 🎉</p>'}</div>${(kind === 'duplicates' ? groups.length : cleanupRows.length) > 10 ? '<p class="mt-1 text-xs text-slate-500">Showing the first 10. Download the list to see all.</p>' : ''}${cleanupRows.length ? `<div class="mt-3 flex flex-wrap gap-2"><button id="cleanupDelete" class="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white">Delete ${cleanupRows.length.toLocaleString()} job${cleanupRows.length === 1 ? '' : 's'}</button><button id="cleanupCsv" class="rounded-xl border px-4 py-2 text-sm font-semibold">Download list (CSV)</button></div>` : ''}`;
+  box.innerHTML = `<b>${title}</b>${kind === 'duplicates' && found.length ? ' <span class="text-slate-500">(keeps the newest copy of each)</span>' : ''}<div class="mt-2">${preview || '<p class="py-2 text-slate-500">Nothing to clean up. 🎉</p>'}</div>${(kind === 'duplicates' ? groups.length : found.length) > 10 ? '<p class="mt-1 text-xs text-slate-500">Showing the first 10. Download the list to see all.</p>' : ''}${found.length ? `<div class="mt-3 flex flex-wrap gap-2"><button id="cleanupDelete" class="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white">Delete ${found.length.toLocaleString()} job${found.length === 1 ? '' : 's'}</button><button id="cleanupCsv" class="rounded-xl border px-4 py-2 text-sm font-semibold">Download list (CSV)</button></div>` : ''}`;
 }
 function cleanupCsv() {
   const cols = ['id', 'title', 'company', 'location', 'apply_url', 'created_at'];
@@ -1747,6 +1833,7 @@ async function cleanupDelete() {
   if (!n || !confirm(`Delete ${n.toLocaleString()} job${n === 1 ? '' : 's'}? This cannot be undone.`)) return;
   const btn = $('cleanupDelete');
   btn.disabled = true;
+  setCleanupButtons(false);
   let done = 0,
     failed = false;
   try {
@@ -1759,7 +1846,7 @@ async function cleanupDelete() {
       btn.textContent = `Deleting… ${done.toLocaleString()} / ${n.toLocaleString()}`;
     }
   } catch (e) {
-    alertBox(`Deleted ${done.toLocaleString()} of ${n.toLocaleString()}, then stopped: ${e.message}`, true);
+    alertBox(`Deleted ${done.toLocaleString()} of ${n.toLocaleString()}, then stopped: ${why(e)}`, true);
     failed = true;
   }
   if (done) await logAction('jobs_cleanup', `${cleanupKind}: deleted ${done} jobs`);
@@ -1772,6 +1859,7 @@ async function cleanupDelete() {
       true,
     );
   cleanupRows = [];
+  setCleanupButtons(true);
   $('cleanupResult').classList.add('hidden');
   await loadJobs();
   await loadActivity();
@@ -1785,7 +1873,7 @@ $('postsBody').addEventListener('click', async (e) => {
   if (ed) openPost(posts.find((p) => String(p.id) === ed.dataset.postEdit));
   if (del && confirm('Delete this post?')) {
     const { error } = await supabaseClient.from('posts').delete().eq('id', del.dataset.postDelete);
-    if (error) alertBox(error.message, true);
+    if (error) alertBox('Not deleted: ' + why(error), true);
     else {
       await logAction(
         'post_deleted',
@@ -1811,14 +1899,18 @@ $('permClose').addEventListener('click', () => $('permDialog').close());
 document
   .querySelectorAll('[data-perm-preset]')
   .forEach((b) => b.addEventListener('click', () => permPreset(b.dataset.permPreset)));
-$('addEmployer').addEventListener('click', () => $('employerDialog').showModal());
+$('addEmployer').addEventListener('click', () => {
+  $('employerForm').reset();
+  $('employerError').textContent = '';
+  $('employerDialog').showModal();
+});
 $('employerForm').addEventListener('submit', saveEmployer);
 $('employerCancel').addEventListener('click', () => $('employerDialog').close());
 $('employersBody').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-employer-delete]');
   if (b && confirm('Delete employer?')) {
     const { error } = await supabaseClient.from('employers').delete().eq('id', b.dataset.employerDelete);
-    if (error) alertBox(error.message, true);
+    if (error) alertBox('Not deleted: ' + why(error), true);
     else {
       await logAction(
         'employer_deleted',
@@ -2019,10 +2111,26 @@ $('sidebar').addEventListener('click', (e) => {
 });
 (async () => {
   await checkAccess();
-  $('deniedRetry').addEventListener('click', checkAccess);
+  $('deniedRetry').addEventListener('click', async () => {
+    const button = $('deniedRetry');
+    button.disabled = true;
+    button.textContent = 'Checking…';
+    await checkAccess();
+    button.disabled = false;
+    button.textContent = 'Try again';
+  });
   // Internet is back: check again by itself if the page is showing "Could not check".
   addEventListener('online', () => {
     if (!$('denied').classList.contains('hidden')) checkAccess();
   });
-  supabaseClient.auth.onAuthStateChange((_event, s) => setTimeout(() => authorise(s), 0));
+  supabaseClient.auth.onAuthStateChange((event, s) => {
+    // The first event only repeats what checkAccess() found.
+    if (s || event === 'SIGNED_OUT') setTimeout(() => authorise(s), 0);
+  });
 })();
+// Back from the Google page: the browser can show this page as it was left, with the button still off.
+addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  $('googleLogin').disabled = false;
+  $('loginError').textContent = '';
+});

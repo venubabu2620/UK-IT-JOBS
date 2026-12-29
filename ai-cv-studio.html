@@ -9,8 +9,9 @@
   <title>AI CV Studio | UK IT Jobs</title>
   <meta name="description" content="Analyse and improve your CV for UK job applications with AI CV Studio.">
 <link rel="canonical" href="https://ukitjobs.co.uk/ai-cv-studio.html"><meta property="og:site_name" content="UK IT Jobs"><meta property="og:type" content="website"><meta property="og:url" content="https://ukitjobs.co.uk/ai-cv-studio.html"><meta property="og:title" content="AI CV Studio | UK IT Jobs"><meta property="og:description" content="Analyse and improve your CV for UK job applications with AI CV Studio."><meta property="og:image" content="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&amp;w=1200&amp;auto=format&amp;fit=crop"><meta property="og:locale" content="en_GB"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="AI CV Studio | UK IT Jobs"><meta name="twitter:description" content="Analyse and improve your CV for UK job applications with AI CV Studio."><meta name="twitter:image" content="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&amp;w=1200&amp;auto=format&amp;fit=crop">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="./offline.js?v=1"></script>
   <script type="module">
     // pdf.js moved to an ES module build from v4 on; the old plain <script> file no longer exists.
     import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.5.438/pdf.min.mjs";
@@ -93,7 +94,7 @@
   </section>
   <p class="mx-auto mt-7 max-w-4xl text-center text-xs leading-5 text-slate-500">AI suggestions are guidance, not a hiring guarantee. Always check your CV before you send it. The CV optimiser and CV generator add missing job keywords to your Key Skills: untick any you do not have. Do not upload sensitive information you do not want processed.</p>
 </main>
-<dialog id="proDialog" aria-labelledby="proTitle" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border bg-white p-0 text-slate-800 shadow-2xl"><div class="p-5"><div class="flex items-start justify-between gap-3"><h2 id="proTitle" class="text-lg font-bold">AI CV Studio Pro</h2><button type="button" id="proClose" class="-mt-1 rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><p class="mt-1 text-3xl font-extrabold text-emerald-800">£5.99 <span class="text-base font-normal text-slate-500">per month</span></p><p class="mb-4 mt-2 text-sm text-slate-600">Unlimited AI CV checks. Renews every month until you cancel. Cancel any time.</p><label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-left text-xs leading-4 text-slate-700"><input type="checkbox" id="agreeBox" class="h-4 w-4 shrink-0 accent-emerald-700"><span>Start Pro now. I agree: <b>no refunds</b>, except by UK law. <a href="./terms-and-conditions.html" target="_blank" rel="noopener" class="font-semibold text-emerald-700 underline">Terms</a></span></label><button type="button" id="payBtn" disabled class="mt-3 w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">Pay £5.99 a month</button><p id="payMsg" class="mt-2 hidden text-center text-sm text-red-600" role="alert"></p><p class="mt-2 text-center text-xs text-slate-500">Secured by Dodo Payments.</p></div></dialog>
+<dialog id="proDialog" aria-labelledby="proTitle" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border bg-white p-0 text-slate-800 shadow-2xl"><div class="p-5"><div class="flex items-start justify-between gap-3"><h2 id="proTitle" class="text-lg font-bold">AI CV Studio Pro</h2><button type="button" id="proClose" class="-mt-1 rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Close">×</button></div><p class="mt-1 text-3xl font-extrabold text-emerald-800">£5.99 <span class="text-base font-normal text-slate-500">per month</span></p><ul class="mb-4 mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600"><li>Unlimited AI CV checks.</li><li>You pay £5.99 today, then £5.99 every month until you cancel.</li><li>Cancel any time with <b>Manage plan</b> on this page. You keep Pro until the end of the month you paid for.</li><li>Cancel in the first 14 days and you only pay for the days you had.</li></ul><label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-left text-xs leading-4 text-slate-700"><input type="checkbox" id="agreeBox" class="h-4 w-4 shrink-0 accent-emerald-700"><span>Start Pro now. I agree: <b>no refunds</b>, except by UK law. <a href="./terms-and-conditions.html" target="_blank" rel="noopener" class="font-semibold text-emerald-700 underline">Terms</a></span></label><button type="button" id="payBtn" disabled class="mt-3 w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">Pay £5.99 a month</button><p id="payMsg" class="mt-2 hidden text-center text-sm text-red-600" role="alert"></p><p class="mt-2 text-center text-xs text-slate-500">Secured by Dodo Payments.</p></div></dialog>
 <script>
 const SUPABASE_URL='https://mjmbpjulosdywzperdhe.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_voOWFppdSdr1LJPcelmGSQ_74FqLmKK';
@@ -108,13 +109,18 @@ function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':
 function showAccount(user){$('userLabel').textContent=user.email||'Signed in';$('userAvatar').textContent=(user.email||'A').slice(0,1).toUpperCase();}
 document.addEventListener('click',e=>{if(!$('accountMenu').contains(e.target))$('accountMenu').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('accountMenu').open=false;});
-async function requireSession(){const {data,error}=await supabaseClient.auth.getSession();if(error)console.error(error);if(!data.session){location.replace('./index.html');return false;}currentUser=data.session.user;showAccount(currentUser);return true;}
-supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session){location.replace('./index.html');}else{currentUser=session.user;showAccount(currentUser);}});
-$('signOutBtn').addEventListener('click',async()=>{ $('signOutBtn').disabled=true;const {error}=await supabaseClient.auth.signOut();if(error){setStatus(error.message,true);$('signOutBtn').disabled=false;}else location.replace('./index.html');});
+async function requireSession(){const session=await findSession(supabaseClient);if(!session){location.replace('./index.html');return false;}currentUser=session.user;showAccount(currentUser);restoreText();return true;}
+// Signed out while writing (such as in another tab): keep the text in this tab, only for the same person.
+const KEPT_TEXT='ukit_cv_text';let leaving=false;
+function keepText(){try{const cv=$('cvText').value,job=$('jobDescription').value;if(currentUser&&(cv||job))sessionStorage.setItem(KEPT_TEXT,JSON.stringify({user:currentUser.id,cv,job}));}catch(e){}}
+function restoreText(){try{const kept=JSON.parse(sessionStorage.getItem(KEPT_TEXT));sessionStorage.removeItem(KEPT_TEXT);if(kept?.user!==currentUser.id||$('cvText').value||$('jobDescription').value)return;$('cvText').value=kept.cv;$('jobDescription').value=kept.job;setStatus('We put back the text you were working on.');}catch(e){}}
+supabaseClient.auth.onAuthStateChange((event,session)=>{if(session){currentUser=session.user;showAccount(currentUser);}else if(event==='SIGNED_OUT'){if(!leaving)keepText();location.replace('./index.html');}});
+$('signOutBtn').addEventListener('click',async()=>{ $('signOutBtn').disabled=leaving=true;const {error}=await supabaseClient.auth.signOut();if(error){setStatus(error.message,true);$('signOutBtn').disabled=leaving=false;}else location.replace('./index.html');});
 // Plain words for a file the PDF or Word reader cannot open.
 function fileProblem(err){console.error(err);return new Error(err?.name==='PasswordException'?'This PDF is locked with a password. Save a copy without the password and try again.':'We could not open this file. Try another PDF or Word file, or paste your CV text.');}
 async function extractFile(file){if(file.size>8*1024*1024)throw new Error('Please upload a file smaller than 8 MB.');const ext=file.name.toLowerCase().split('.').pop();if(ext==='pdf')try{const data=new Uint8Array(await file.arrayBuffer());const pdf=await pdfjsLib.getDocument({data}).promise;let text='';for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);const content=await page.getTextContent();text+=content.items.map(x=>x.str).join(' ')+'\n';}return text.trim();}catch(err){throw fileProblem(err);}if(ext==='docx')try{const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return result.value.trim();}catch(err){throw fileProblem(err);}throw new Error('Only PDF and DOCX files are supported.');}
-$('cvFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{setStatus('Reading your CV...');const text=await extractFile(file);if(!text)throw new Error('No readable text was found. Try a text-based PDF or DOCX.');$('cvText').value=text;$('fileName').textContent='Selected: '+file.name;setStatus('CV text extracted. Add a job description and analyse.');}catch(err){setStatus(err.message,true);}});
+let fileNumber=0; // a big file can finish after a newer, smaller one: only the newest may fill the box
+$('cvFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const number=++fileNumber;try{setStatus('Reading your CV...');const text=await extractFile(file);if(number!==fileNumber)return;if(!text)throw new Error('No readable text was found. Try a text-based PDF or DOCX.');$('cvText').value=text;$('fileName').textContent='Selected: '+file.name;setStatus('CV text extracted. Add a job description and analyse.');}catch(err){if(number!==fileNumber)return;$('fileName').textContent='No CV selected yet.';setStatus(err.message,true);}});
 const dz=$('dropzone');['dragenter','dragover'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add('drag');}));['dragleave','drop'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.remove('drag');}));dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f){const transfer=new DataTransfer();transfer.items.add(f);$('cvFile').files=transfer.files;$('cvFile').dispatchEvent(new Event('change'));}});
 // Each tool keeps its own result, so looking at another tool does not lose a CV that was just made.
 const keptResults={};
@@ -301,14 +307,17 @@ function outOfChecks(){return !plan.isPro&&plan.used>=FREE_LIMIT;}
 function showPaywall(){$('emptyState').classList.add('hidden');$('results').classList.add('hidden');$('paywall').classList.remove('hidden');setStatus("You've used your 3 free checks. Go Pro for unlimited checks.",true);}
 // Show payment errors right under the button that was pressed.
 function setPayError(btn,message){const el=$(btn.id==='payBtn'?'payMsg':'planMsg');el.textContent=message;el.classList.toggle('hidden',!message);}
+let buttonBack=null; // back from the payment page: the browser can show this page as it was left, with the button still off
+addEventListener('pageshow',e=>{if(e.persisted&&buttonBack){buttonBack();buttonBack=null;loadPlan();}});
 async function openCheckout(fn,btn,body={}){
   setPayError(btn,'');
   btn.disabled=true;const label=btn.textContent;btn.textContent='Opening secure page...';
+  buttonBack=()=>{btn.disabled=false;btn.textContent=label;};
   try{const {data,error}=await supabaseClient.functions.invoke(fn,{body});let msg=data?.error;
     if(error){try{msg=(await error.context.json()).error;}catch(_){}}
     if(!data?.url)throw new Error(msg||'Payments are not available yet. Please try again later.');
     location.href=data.url;}
-  catch(err){setPayError(btn,err.message);btn.disabled=false;btn.textContent=label;}
+  catch(err){setPayError(btn,err.message);buttonBack();buttonBack=null;}
 }
 // Go Pro opens a window; Pay stays locked until the "no refunds" box is ticked.
 const agreeBox=$('agreeBox'),payBtn=$('payBtn');

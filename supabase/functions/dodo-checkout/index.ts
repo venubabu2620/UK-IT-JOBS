@@ -4,6 +4,8 @@
 //   cv-templates.html  { product: "template", template_id, agreed: true }  £4.99 once
 // Payment is refused unless the "no refunds" box was ticked, and each tick is saved in
 // the refund_agreements table before the checkout page opens.
+// Someone who presses Pay again gets the same checkout page back (open_checkouts table), so they
+// cannot pay twice for one thing in two tabs.
 // Leave "Enforce JWT verification" ON.
 // Secrets needed: DODO_API_KEY, DODO_PRODUCT_CV_PRO, DODO_PRODUCT_TEMPLATE, SITE_URL
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -123,6 +125,25 @@ Deno.serve(async (req) => {
     });
     if (tickError) throw tickError;
 
+    // Is there already an open checkout page for this? A Dodo page works for 24 hours.
+    const item = product === "cv_pro" ? "cv_pro" : template_id;
+    const savedPage = async () => {
+      const { data, error } = await admin.from("open_checkouts")
+        .select("session_id, url, created_at").eq("user_id", user.id).eq("item", item).maybeSingle();
+      if (error) throw error;
+      return data;
+    };
+    const open = await savedPage();
+    if (open && Date.now() - new Date(open.created_at).getTime() < 23 * 3600_000) {
+      // If Dodo does not know this page (any more), make a new one below.
+      const { payment_status: status } = await dodo("GET", `checkouts/${open.session_id}`)
+        .catch((err) => { console.warn(err); return { payment_status: "failed" }; });
+      if (status === "succeeded" || status === "processing") {
+        return json({ success: false, error: "Your payment is being processed. Please refresh in a few minutes." }, 409);
+      }
+      if (status !== "failed" && status !== "cancelled") return json({ success: true, url: open.url });
+    }
+
     const page = product === "cv_pro" ? "ai-cv-studio.html" : "cv-templates.html";
     const session = await dodo("POST", "checkouts", {
       product_cart: [{ product_id: productId, quantity: 1 }],
@@ -134,7 +155,16 @@ Deno.serve(async (req) => {
       return_url: `${siteUrl}/${page}?${product === "cv_pro" ? "pro=success" : `bought=${template_id}`}`,
       cancel_url: `${siteUrl}/${page}?${product === "cv_pro" ? "pro=cancelled" : "cancelled=1"}`,
     });
-    return json({ success: true, url: session.checkout_url });
+
+    // Pressed in two tabs at the same moment: only the first one is saved, and both get that page.
+    const row = {
+      user_id: user.id, item, session_id: session.session_id, url: session.checkout_url, created_at: new Date().toISOString(),
+    };
+    const { error: pageError } = open
+      ? await admin.from("open_checkouts").update(row).eq("user_id", user.id).eq("item", item).eq("session_id", open.session_id)
+      : await admin.from("open_checkouts").upsert(row, { onConflict: "user_id,item", ignoreDuplicates: true });
+    if (pageError) throw pageError;
+    return json({ success: true, url: (await savedPage())?.url ?? session.checkout_url });
   } catch (err) {
     console.error(err);
     return json({ success: false, error: "Could not start payment. Please try again." }, 500);

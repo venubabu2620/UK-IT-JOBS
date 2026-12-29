@@ -1,7 +1,9 @@
 // dodo-webhook: Dodo calls this after a payment, renewal or cancel.
 // Plan 1: saves Pro status in cv_plans, and each £5.99 payment in cv_pro_payments.
 // Plan 2: saves bought templates in cv_template_purchases.
-// Events to tick in Dodo: payment.succeeded, and every "subscription." event.
+// Refunds and lost card disputes: takes the sale (and the template) away again.
+// Events to tick in Dodo: payment.succeeded, refund.succeeded, dispute.accepted, dispute.lost,
+// and every "subscription." event.
 // IMPORTANT: turn OFF "Enforce JWT verification" for this function (Dodo has no Supabase login).
 // Secrets needed: DODO_API_KEY, DODO_WEBHOOK_SECRET
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -74,18 +76,48 @@ async function saveSubscription(id: string) {
   if (saveError) throw saveError;
 }
 
-// deno-lint-ignore no-explicit-any
-async function savePayment(payment: any) {
+type Payment = {
+  payment_id: string;
+  subscription_id?: string | null;
+  total_amount: number;
+  created_at: string;
+  customer: { customer_id: string };
+  metadata?: { user_id?: string; plan?: string; template_id?: string };
+  refund_status?: "partial" | "full" | null;
+  refunds: { status: string; amount: number | null }[];
+  disputes: { dispute_status: string }[];
+};
+
+// After a refund they may buy it again, so forget the paid checkout page.
+async function forgetCheckout(userId: string | undefined, item: string) {
+  if (!userId) return;
+  const { error } = await admin.from("open_checkouts").delete().eq("user_id", userId).eq("item", item);
+  if (error) throw error;
+}
+
+// Messages can arrive late or in the wrong order, so ask Dodo how the payment is now:
+// how much of it is left after refunds?
+async function savePayment(id: string) {
+  const payment: Payment = await dodo("GET", `payments/${id}`);
+  const lost = payment.refund_status === "full" ||
+    payment.disputes.some((d) => ["dispute_accepted", "dispute_lost"].includes(d.dispute_status));
+  const refunded = payment.refunds.filter((r) => r.status === "succeeded").reduce((sum, r) => sum + (r.amount ?? 0), 0);
+  const amount = lost ? 0 : payment.total_amount - refunded;
   if (payment.subscription_id) {
     // CV Pro: first payment and every monthly renewal (for the admin sales chart)
-    if (!payment.total_amount) return; // skip £0, such as a card change
+    if (amount <= 0) { // refunded, or £0 such as a card change
+      const { error } = await admin.from("cv_pro_payments").delete().eq("payment_ref", id);
+      if (error) throw error;
+      if (payment.total_amount) await forgetCheckout(payment.metadata?.user_id, "cv_pro");
+      return;
+    }
     const { data: row, error } = await admin.from("cv_plans")
       .select("*").eq("dodo_customer_id", payment.customer.customer_id).maybeSingle();
     if (error) throw error;
     const { error: saveError } = await admin.from("cv_pro_payments").upsert({
-      payment_ref: payment.payment_id,
+      payment_ref: id,
       user_id: row?.user_id ?? null,
-      amount_pence: payment.total_amount,
+      amount_pence: amount,
       paid_at: payment.created_at,
     }, { onConflict: "payment_ref" });
     if (saveError) throw saveError;
@@ -94,11 +126,23 @@ async function savePayment(payment: any) {
   // One CV template bought for £4.99
   const { user_id, plan, template_id } = payment.metadata ?? {};
   if (plan !== "template" || !user_id || !template_id) return;
+  if (amount <= 0) {
+    const { error } = await admin.from("cv_template_purchases").delete().eq("dodo_payment_id", id);
+    if (error) throw error;
+    return await forgetCheckout(user_id, template_id);
+  }
+  // The first payment stays the one that counts. If someone managed to pay twice, refunding the
+  // second payment then leaves the template unlocked.
   const { error } = await admin.from("cv_template_purchases").upsert({
-    user_id, template_id, dodo_payment_id: payment.payment_id, amount_pence: payment.total_amount,
-  }, { onConflict: "user_id,template_id" });
+    user_id, template_id, dodo_payment_id: id, amount_pence: amount,
+  }, { onConflict: "user_id,template_id", ignoreDuplicates: true });
   // 23503: the person deleted their account, so there is nobody to unlock it for.
-  if (error && error.code !== "23503") throw error;
+  if (error) {
+    if (error.code !== "23503") throw error;
+    return;
+  }
+  const { error: amountError } = await admin.from("cv_template_purchases").update({ amount_pence: amount }).eq("dodo_payment_id", id);
+  if (amountError) throw amountError;
 }
 
 Deno.serve(async (req) => {
@@ -106,8 +150,9 @@ Deno.serve(async (req) => {
   if (!(await isFromDodo(req, body))) return new Response("Bad signature", { status: 400 });
   try {
     const { type, data } = JSON.parse(body);
-    if (type === "payment.succeeded") await savePayment(data);
-    else if (type?.startsWith("subscription.")) await saveSubscription(data.subscription_id);
+    if (["payment.succeeded", "refund.succeeded", "dispute.accepted", "dispute.lost"].includes(type)) {
+      await savePayment(data.payment_id);
+    } else if (type?.startsWith("subscription.")) await saveSubscription(data.subscription_id);
     return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
   } catch (err) {
     console.error(err);

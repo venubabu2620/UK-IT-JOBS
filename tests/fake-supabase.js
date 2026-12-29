@@ -158,7 +158,11 @@
   window.supabase = {
     createClient: () => ({
       auth: {
-        getSession: async () => ({ data: { session: s }, error: null }),
+        // F.noServer: signed in, but the server that renews the sign-in cannot be reached.
+        getSession: async () =>
+          F.noServer
+            ? { data: { session: null }, error: { name: "AuthRetryableFetchError", message: "Failed to fetch" } }
+            : { data: { session: s }, error: null },
         onAuthStateChange(f) {
           (window.__listeners = window.__listeners || []).push(f);
         },

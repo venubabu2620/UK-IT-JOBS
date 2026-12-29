@@ -10,10 +10,10 @@ The pull request can be merged at any point. Until steps 1 to 6 are done and Dod
 1. **Products.** In Dodo, make two products in GBP, both with **Tax inclusive pricing** ticked:
    - `AI CV Studio Pro`: subscription, £5.99 every month
    - `IT CV template`: one-time payment, £4.99 (one product covers all 5 templates)
-2. **Database.** Supabase → **SQL Editor** → **New query**. Paste all of `supabase/migrations/20261228_dodo.sql` → **Run**.
+2. **Database.** Supabase → **SQL Editor** → **New query**. Paste all of `supabase/migrations/20261228_dodo.sql` → **Run**. Then the same with `20261229_limits_and_checkouts.sql`.
 3. **Webhook.** Dodo → **Developer → Webhooks → Add endpoint**:
    - URL: `https://mjmbpjulosdywzperdhe.supabase.co/functions/v1/dodo-webhook`
-   - Events: `payment.succeeded` and every `subscription.` event
+   - Events: `payment.succeeded`, `refund.succeeded`, `dispute.accepted`, `dispute.lost` and every `subscription.` event
    - Copy the signing secret (`whsec_...`)
 4. **Secrets.** Supabase → **Edge Functions → Secrets**. Never put the API key or webhook secret in GitHub or in a chat.
 
@@ -43,5 +43,13 @@ The pull request can be merged at any point. Until steps 1 to 6 are done and Dod
    update public.cv_plans set pro_status = null, pro_until = null, pro_cancelling = false;
    ```
 
-9. Buy one template and one Pro plan, and cancel the plan with **Manage plan**.
+9. Buy one template and one Pro plan, and cancel the plan with **Manage plan**. Before you pay, go back once and press Pay again: the same payment page must open. Then refund the template in Dodo: it must be locked again on the website.
 10. Delete the old functions in Supabase: `create-checkout`, `buy-template`, `billing-portal`, `stripe-webhook`.
+
+## Refunds
+
+Give refunds in Dodo. The website follows by itself: a full refund locks the template again and takes the sale out of the Team Portal; a part refund only lowers the amount. A refund does not stop a Pro plan, so cancel the plan in Dodo too.
+
+## UK rules for monthly plans, from 1 January 2027
+
+These apply to people who start Pro from that day. The key facts are already beside the Pay button. Ask Dodo who sends the reminder about every 6 months and the message when a plan ends. If Dodo does not, we must send them.
