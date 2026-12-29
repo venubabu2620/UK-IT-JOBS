@@ -459,13 +459,61 @@ JOB_PAGE_TAIL = """<script src="https://cdn.tailwindcss.com"></script><style>bod
 </article></main><footer class="mt-8 border-t border-slate-200 bg-white px-5 py-6 text-center text-xs text-slate-500">&copy; <span id="year">2026</span> UK IT Jobs. All rights reserved. <script>document.getElementById('year').textContent=new Date().getFullYear()</script></footer></body></html>"""
 
 
+# ---------------------------------------------------------------------------
+# Job type for Google ("employmentType" on the job pages)
+# Only said when the advert itself says it. A wrong type is worse than none, and
+# Google does not need one, so anything unclear is left out.
+# ---------------------------------------------------------------------------
+
+INTERN_TITLE = re.compile(r"\bintern(ship)?\b|\bplacement\b(?! (operations|manager|officer|coordinator|team))", re.IGNORECASE)
+FIXED_TERM_TITLE = re.compile(
+    r"\bfix(ed)?[- ]term\b|\bftc\b|\bsecondment\b|\bmaternity cover\b|\btemporary\b|"
+    r"\b\d+[- ]months? contract\b",
+    re.IGNORECASE,
+)
+# "Contract" as the kind of job, not as the work ("Contract Manager", "Contracts Analyst").
+CONTRACT_TITLE = re.compile(
+    r"\bcontractor\b|\b(inside|outside) ir35\b|[-\u2013(,|]\s*contract\s*(\)|$)|"
+    r"^contract\b(?! (manage|admin|analyst|lead|officer|specialist|engineer|support))",
+    re.IGNORECASE,
+)
+PART_TIME_TITLE = re.compile(r"\bpart[- ]time\b", re.IGNORECASE)
+
+FULL_TIME_ADVERT = re.compile(r"\bfull[- ]time\b", re.IGNORECASE)
+PART_TIME_ADVERT = re.compile(r"\bpart[- ]time\b", re.IGNORECASE)
+FIXED_TERM_ADVERT = re.compile(r"\bfixed[- ]term\b(?! funding)|\bftc\b", re.IGNORECASE)
+CONTRACT_ADVERT = re.compile(r"\b(inside|outside) ir35\b", re.IGNORECASE)
+PERMANENT_ADVERT = re.compile(r"\bpermanent\b", re.IGNORECASE)
+
+
+def employment_types(title, description=""):
+    """Google's words for the job type, such as ["FULL_TIME"]. Empty when the advert does not say."""
+    title, advert = str(title or ""), str(description or "")
+    types = []
+
+    if PART_TIME_TITLE.search(title):
+        types.append("PART_TIME")
+    elif FULL_TIME_ADVERT.search(f"{title} {advert}") and not PART_TIME_ADVERT.search(advert):
+        types.append("FULL_TIME")
+
+    if INTERN_TITLE.search(title):
+        types.append("INTERN")
+    elif FIXED_TERM_TITLE.search(title):
+        types.append("TEMPORARY")
+    elif CONTRACT_TITLE.search(title) or CONTRACT_ADVERT.search(advert):
+        types.append("CONTRACTOR")
+    elif FIXED_TERM_ADVERT.search(advert) and not PERMANENT_ADVERT.search(advert):
+        types.append("TEMPORARY")
+    return types
+
+
 def _job_page_filename(job_id):
     return f"{job_id}.html"
 
 
 def _schema_safe_json(data):
-    """JSON for a <script> tag: never let a '</' in the data close the tag early."""
-    return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    """JSON for a <script> tag: no "<" at all, so the data can never start or close a tag."""
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 
 
 def generate_job_pages():
@@ -533,7 +581,6 @@ def generate_job_pages():
             },
             "datePosted": posted_iso,
             "validThrough": f"{valid_through_iso}T00:00:00Z",
-            "employmentType": "FULL_TIME",
             "hiringOrganization": {
                 "@type": "Organization",
                 "name": company,
@@ -551,6 +598,9 @@ def generate_job_pages():
             ],
             "directApply": False,
         }
+        job_types = employment_types(title, description_text)
+        if job_types:
+            schema["employmentType"] = job_types
 
         head = (
             JOB_PAGE_HEAD
