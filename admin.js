@@ -883,7 +883,11 @@ async function savePost(e) {
   const q = id
     ? supabaseClient.from('posts').update(payload).eq('id', id)
     : supabaseClient.from('posts').insert(payload);
+  // Locked while saving, so a double click cannot save it twice.
+  const button = e.submitter;
+  if (button) button.disabled = true;
   const { error } = await q;
+  if (button) button.disabled = false;
   if (error) {
     $('postError').textContent = error.message;
     return;
@@ -1069,7 +1073,10 @@ async function saveEmployer(e) {
     website: $('employerWebsite').value.trim() || null,
     status: $('employerStatus').value,
   };
+  const button = e.submitter;
+  if (button) button.disabled = true;
   const { error } = await supabaseClient.from('employers').insert(payload);
+  if (button) button.disabled = false;
   if (error) {
     $('employerError').textContent = error.message;
     return;

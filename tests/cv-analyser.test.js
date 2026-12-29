@@ -43,7 +43,7 @@ function fits(value, shape) {
   Object.entries(value).forEach(([key, item]) => fits(item, shape.properties[key]));
 }
 
-async function run(action, { ai = (answer) => ({ status: 200, body: { output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(answer) }] }] } }) } = {}) {
+async function run(action, { hangs = false, ai = (answer) => ({ status: 200, body: { output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(answer) }] }] } }) } = {}) {
   const plan = { free_checks_used: 1 };
   const sent = [];
   let handler;
@@ -60,18 +60,23 @@ async function run(action, { ai = (answer) => ({ status: 200, body: { output: [{
   const fetch = async (url, options) => {
     const request = JSON.parse(options.body);
     sent.push(request);
+    assert.equal(request.store, false); // OpenAI must not keep the CV
+    if (hangs) return new Promise((_, stop) => options.signal.addEventListener('abort', () => stop(options.signal.reason)));
     const answer = request.input.includes('List what this job description asks for') ? NEEDS : ANSWERS[action];
     const { status, body } = ai(answer);
     return new Response(JSON.stringify(body), { status });
   };
   const quiet = { ...console, error() {} };
-  new Function('serve', 'createClient', 'fetch', 'Deno', 'console', CODE)(
-    (f) => { handler = f; }, createClient, fetch, { env: { get: () => 'x' } }, quiet,
+  const limits = [];
+  // The real time limit is noted, but the test waits only a moment.
+  const quickLimit = { timeout: (ms) => { limits.push(ms); const stop = new AbortController(); if (hangs) setTimeout(() => stop.abort(), 20); return stop.signal; } };
+  new Function('serve', 'createClient', 'fetch', 'Deno', 'console', 'AbortSignal', CODE)(
+    (f) => { handler = f; }, createClient, fetch, { env: { get: () => 'x' } }, quiet, quickLimit,
   );
   const response = await handler(new Request('https://example.com', {
     method: 'POST', headers: { Authorization: 'Bearer x' }, body: JSON.stringify({ cvText: CV, jobDescription: JOB, action }),
   }));
-  return { status: response.status, body: await response.json(), sent, plan, answer: ANSWERS[action] };
+  return { status: response.status, body: await response.json(), sent, plan, limits, answer: ANSWERS[action] };
 }
 
 for (const action of Object.keys(ANSWERS)) {
@@ -117,3 +122,11 @@ for (const [name, ai] of Object.entries(FAILURES)) {
     assert.match(body.error, /did not use one of your free checks/);
   });
 }
+
+test('AI CV Studio: an AI that never answers gives the free check back', { timeout: 5000 }, async () => {
+  const { body, plan, limits } = await run('optimise', { hangs: true });
+  assert.equal(body.success, false);
+  assert.match(body.error, /did not use one of your free checks/);
+  assert.equal(plan.free_checks_used, 0);
+  assert.ok(limits[0] > 60_000 && limits[0] < 150_000); // Supabase stops the function at 150 seconds
+});

@@ -575,6 +575,15 @@ async function fetchJobs(append = false) {
 
   if (error) {
     console.error('Error fetching jobs:', error);
+    if (append) {
+      // Keep the jobs already on the page; the same button tries again.
+      const button = document.getElementById('loadMoreJobsButton');
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'Could not load more. Press to try again';
+      }
+      return;
+    }
 
     document.getElementById('jobList').innerHTML =
       '<p class="col-span-full text-center text-red-500 py-10">Error loading jobs: ' +
@@ -1228,23 +1237,36 @@ async function showSharedJob() {
   let query = supabaseClient.from('jobs').select('*').limit(1);
   // Older links used the job title instead of the id.
   query = /^[0-9a-f-]{36}$/i.test(ref) ? query.eq('id', ref) : query.ilike('title', `%${cleanSearchTerm(ref)}%`);
-  const { data } = await query;
+  const { data, error } = await query;
   const job = data && data[0];
+  if (error) {
+    // Not sure if the job is still open, so do not call it closed. "Try again" looks for it once more.
+    console.error('Shared job:', error);
+    try {
+      sessionStorage.setItem(SHARED_JOB_KEY, ref);
+    } catch (e) {}
+  }
   sharedJobShown = job || null;
-  drawSharedJob(box, job);
+  drawSharedJob(box, job, !!error);
   box.classList.remove('hidden');
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 let sharedJobShown = null;
-function drawSharedJob(box, job) {
+function drawSharedJob(box, job, failed = false) {
+  const message = job
+    ? 'A friend shared this job with you'
+    : failed
+      ? 'Could not load the shared job. Please check your internet connection.'
+      : 'Sorry, the job you were sent has closed. Here are other visa sponsor jobs.';
   box.innerHTML = `
         <div class="shared-job-box mb-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-3 sm:p-4">
           <div class="mb-3 flex items-center justify-between gap-3">
-            <p class="text-sm font-semibold text-emerald-800">${job ? 'A friend shared this job with you' : 'Sorry, the job you were sent has closed. Here are other visa sponsor jobs.'}</p>
+            <p class="text-sm font-semibold text-emerald-800">${message}</p>
             <button type="button" onclick="closeSharedJob()" aria-label="Close" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-emerald-800"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
           </div>
           ${job ? `<div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${jobCardHtml(job)}</div>` : ''}
+          ${failed ? '<button type="button" onclick="showSharedJob()" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700">Try again</button>' : ''}
         </div>`;
 }
 
@@ -1262,6 +1284,9 @@ function closeSharedJob() {
   box.classList.add('hidden');
   box.innerHTML = '';
   sharedJobShown = null;
+  try {
+    sessionStorage.removeItem(SHARED_JOB_KEY);
+  } catch (e) {}
 }
 
 async function refreshAuth() {
@@ -1341,15 +1366,10 @@ function newsStyle(category) {
 function newsDate(value) {
   return value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 }
-function newsText(value) {
-  const div = document.createElement('div');
-  div.textContent = value || '';
-  return div.innerHTML;
-}
 function newsVisual(post, size) {
   const style = newsStyle(post.category);
   if (/^https:\/\//i.test(post.image_url || ''))
-    return `<img src="${newsText(post.image_url)}" alt="" loading="lazy" class="h-full w-full object-cover">`;
+    return `<img src="${escapeHtml(post.image_url)}" alt="" loading="lazy" class="h-full w-full object-cover">`;
   return `<div class="flex h-full w-full items-center justify-center bg-gradient-to-br ${style.bg} ${size}">${style.icon}</div>`;
 }
 function newsUnread() {
@@ -1375,9 +1395,9 @@ function renderNewsList() {
           return `<li><button type="button" data-news="${i}" class="flex w-full gap-3 rounded-2xl border ${isNew ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'} p-3 text-left transition hover:shadow-md">
           <span class="h-16 w-16 shrink-0 overflow-hidden rounded-xl">${newsVisual(post, 'text-3xl')}</span>
           <span class="min-w-0 flex-1">
-            <span class="flex items-center gap-2 text-[11px]"><span class="rounded-full px-2 py-0.5 font-bold ${st.pill}">${newsText(post.category || 'News')}</span><span class="text-slate-500">${newsDate(post.published_at)}</span>${isNew ? '<span class="font-bold text-red-600">● New</span>' : ''}</span>
-            <span class="mt-1 block font-bold leading-snug text-slate-900">${newsText(post.title)}</span>
-            <span class="mt-0.5 line-clamp-2 block text-xs text-slate-600">${newsText(post.content)}</span>
+            <span class="flex items-center gap-2 text-[11px]"><span class="rounded-full px-2 py-0.5 font-bold ${st.pill}">${escapeHtml(post.category || 'News')}</span><span class="text-slate-500">${newsDate(post.published_at)}</span>${isNew ? '<span class="font-bold text-red-600">● New</span>' : ''}</span>
+            <span class="mt-1 block font-bold leading-snug text-slate-900">${escapeHtml(post.title)}</span>
+            <span class="mt-0.5 line-clamp-2 block text-xs text-slate-600">${escapeHtml(post.content)}</span>
           </span>
         </button></li>`;
         })
@@ -1398,11 +1418,11 @@ function openNews(index) {
         <div class="h-44">${newsVisual(post, 'text-7xl')}</div>
         <div class="p-6">
           <div class="flex items-center gap-2 text-xs">
-            <span class="rounded-full px-2.5 py-0.5 font-bold ${style.pill}">${newsText(post.category || 'News')}</span>
+            <span class="rounded-full px-2.5 py-0.5 font-bold ${style.pill}">${escapeHtml(post.category || 'News')}</span>
             <span class="text-slate-500">${newsDate(post.published_at)}</span>
           </div>
-          <h3 class="mt-3 text-2xl font-extrabold text-slate-900">${newsText(post.title)}</h3>
-          <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">${newsText(post.content)}</p>
+          <h3 class="mt-3 text-2xl font-extrabold text-slate-900">${escapeHtml(post.title)}</h3>
+          <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">${escapeHtml(post.content)}</p>
           <div class="mt-6 text-right"><button type="button" data-news-close class="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white">Close</button></div>
         </div>`;
   document.getElementById('newsDialog').showModal();
