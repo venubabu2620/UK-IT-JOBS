@@ -37,7 +37,8 @@ class WhichJobsAreKept(unittest.TestCase):
             self.assertFalse(sync.is_sponsor_job("Acme", advert, SPONSORS), advert)
 
     def test_agencies_are_dropped_but_lookalikes_are_kept(self):
-        for name in ("Hays", "Bright Recruitment Ltd", "SThree UK"):
+        for name in ("Hays", "Bright Recruitment Ltd", "SThree UK", "Annapurna HR Ltd", "Circle Group", "Fourier Ltd",
+                     "Nigel Frank International", "Cast UK Limited", "Goodman Masson", "IPS Group", "Orion Group UK Limited"):
             self.assertTrue(sync.is_agency(name), name)
         for name in ("Tata Consultancy Services", "Frontier Developments", "Capital One"):
             self.assertFalse(sync.is_agency(name), name)
@@ -48,6 +49,13 @@ class WhichJobsAreKept(unittest.TestCase):
             self.assertTrue(sync.is_tech_job(title), title)
         for title in ("Mechanical Engineer", "Marketing Manager", "Nurse", "", None):
             self.assertFalse(sync.is_tech_job(title), title)
+
+        for title in ("Category Project Manager", "Production Security Manager, EMEA", "Development Manager (Projects)",
+                      "VodafoneThree - Retail Tech Expert - 40 hours per week", "Commercial Project Manager"):
+            self.assertFalse(sync.is_tech_job(title), title)
+        self.assertFalse(sync.is_tech_job("Project Manager", "Walker Sime"))
+        self.assertTrue(sync.is_tech_job("IT Project Manager", "Walker Sime"))
+        self.assertTrue(sync.is_tech_job("Project Manager", "Howden"))
 
     def test_only_uk_jobs(self):
         self.assertTrue(sync.is_uk_job("Leeds", "Hybrid role"))
@@ -66,6 +74,13 @@ class RepeatJobs(unittest.TestCase):
         self.assertEqual(sync.same_job_key("QA  Tester", "Zenzero Solutions Ltd"),
                          sync.same_job_key("qa tester", "Zenzero Solutions"))
         self.assertNotEqual(sync.same_job_key("QA Tester", "Acme"), sync.same_job_key("Developer", "Acme"))
+        self.assertEqual(sync.same_job_key("Engineer - AI", "Acme"), sync.same_job_key("Engineer, AI", "Acme"))
+        self.assertNotEqual(sync.same_job_key("C++ Developer", "Acme"), sync.same_job_key("C# Developer", "Acme"))
+
+    def test_broken_codes_in_adverts(self):
+        self.assertEqual(sync.mend_codes("Bachelor&x27;s, we&39;re, R&D; &amp; &pound;5"),
+                         "Bachelor's, we're, R&D; &amp; &pound;5")
+        self.assertEqual(sync.mend_codes(None), "")
 
     def test_places_are_joined(self):
         self.assertEqual(sync.merge_locations("UK", "Leeds", "leeds | York"), "Leeds | York")

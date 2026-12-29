@@ -302,9 +302,11 @@ GENERIC_LOCATIONS = {"uk", "united kingdom", "england", "great britain", "gb"}
 
 
 def same_job_key(title, company):
-    """Same job = same title + company, ignoring case, spaces and words like Ltd or Group,
-    so "Zenzero Solutions" and "Zenzero Solutions Ltd" count as one company."""
-    return " ".join(str(title or "").split()).lower() + "|" + company_key(company)
+    """Same job = same title + company, ignoring case, spaces, commas, dashes and words like
+    Ltd or Group, so "Engineer - AI" is "Engineer, AI" and "Zenzero Solutions" is
+    "Zenzero Solutions Ltd". The signs in C++ and C# count."""
+    words = re.sub(r"[^\w+#]+", " ", str(title or "").lower()).split()
+    return " ".join(words) + "|" + company_key(company)
 
 
 def company_key(company):
@@ -395,6 +397,12 @@ def parse_time(value):
         return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except (TypeError, ValueError):
         return None
+
+
+def mend_codes(text):
+    """Some adverts have broken codes such as &x27; (it should be &#x27;). Gives the real character."""
+    return re.sub(r"&(x[0-9a-f]{2,4}|\d{2,4});", lambda m: html.unescape(f"&#{m.group(1)};"),
+                  str(text or ""), flags=re.IGNORECASE)
 
 
 def posted_date(item):
@@ -558,7 +566,7 @@ def generate_job_pages():
         title = job["title"]
         company = job.get("company") or "Confidential"
         locations = split_locations(job.get("location") or "United Kingdom")
-        description_text = job.get("job_description") or ""
+        description_text = mend_codes(job.get("job_description"))
         apply_url = job["apply_url"]
         page_url = f"https://ukitjobs.co.uk/job/{_job_page_filename(job_id)}"
 
@@ -681,7 +689,8 @@ AGENCY_PATTERN = re.compile(
     r"digital waffle|mthree|fdm group|sparta global|office angels|blue arrow|^qa$|"
     r"^oliver james|^the huntsmith|^focus cloud|^sthree|^vallum assoc|^gazelle global|"
     r"^henderson scott|^damia group|^keystream group|^networking people|^synergize consulting|"
-    r"^dcv technologies|^ecs$",
+    r"^dcv technologies|^ecs$|^annapurna hr|^circle group|^fourier (ltd|limited)|^nigel frank|"
+    r"^cast uk|^goodman masson|^ips group|^orion group uk",
     re.IGNORECASE,
 )
 
@@ -780,7 +789,8 @@ NOT_TECH_TITLE = re.compile(
     r"manufacturing plant|patient support|supplier support|practice support|vehicle expert|"
     r"carbon|talent management|emerging talent|claims evaluation|legal operations|"
     r"lead security officer|security guard|(?<!technical excellence, )physical security|"
-    r"data centre construction)\b",
+    r"data centre construction|category project manager|retail tech expert|"
+    r"production security manager|commercial project manager)\b|\bdevelopment manager \(projects\)",
     re.IGNORECASE,
 )
 # ...unless it is clearly a hands-on tech job ("Web Developer, Marketing").
@@ -799,9 +809,18 @@ NEVER_TECH_TITLE = re.compile(
 )
 
 
-def is_tech_job(title):
+# Building, property and product-making companies: "Project Manager" there is not a tech job.
+NOT_TECH_COMPANY = re.compile(r"^(walker sime|consertus|thornton tomasetti|3keel|mane$)", re.IGNORECASE)
+SURE_TECH_TITLE = re.compile(
+    r"\b(software|developer|data|cloud|devops|cyber|it|ict|network|database|digital|systems)\b", re.IGNORECASE
+)
+
+
+def is_tech_job(title, company=""):
     """True if the job title is a tech job."""
     title = str(title or "")
+    if NOT_TECH_COMPANY.search(str(company or "").strip()) and not SURE_TECH_TITLE.search(title):
+        return False
     if NEVER_TECH_TITLE.search(title):
         return False
     if NOT_TECH_TITLE.search(title) and not HANDS_ON_TITLE.search(title):
@@ -899,7 +918,7 @@ def remove_non_sponsor_jobs(sponsors, blocked=(frozenset(), frozenset())):
             if row.get("added_by_team"):
                 continue
             if (is_blocked(row.get("title"), row.get("company"), blocked)
-                    or not is_tech_job(row.get("title"))
+                    or not is_tech_job(row.get("title"), row.get("company"))
                     or not is_sponsor_job(row.get("company"), row.get("job_description"), sponsors, row.get("title"))
                     or not is_uk_job(row.get("location"), row.get("job_description"))):
                 to_delete.append(row["id"])
@@ -1043,7 +1062,7 @@ def sync_high_volume_it_jobs():
                         "display_name",
                         "United Kingdom"
                     ),
-                    "job_description": item.get("description", ""),
+                    "job_description": mend_codes(item.get("description")),
                     "apply_url": item.get("redirect_url"),
                     "salary_min": salary_min,
                     "salary_max": salary_max
@@ -1058,7 +1077,7 @@ def sync_high_volume_it_jobs():
                     total_blocked += 1
                     continue
 
-                if not is_tech_job(record["title"]):
+                if not is_tech_job(record["title"], record["company"]):
                     total_not_tech += 1
                     continue
 
