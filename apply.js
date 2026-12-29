@@ -59,8 +59,20 @@
     }
   };
 
+  // Counts one Apply press for the team's dashboard, with no name or email, as the jobs page does.
+  // The advert opens as normal even if counting fails.
+  let counted = false;
+  function count() {
+    if (counted) return;
+    counted = true;
+    supabase()
+      .then((c) => c.rpc('count_apply_click', { p_job_id: location.pathname.split('/').pop().replace('.html', '') }))
+      .then(({ error }) => { if (error) console.warn('Apply press not counted:', error.message); })
+      .catch(() => {});
+  }
+
   function ask(event) {
-    if (signedIn()) return;
+    if (signedIn()) return count();
     event.preventDefault();
     if (!box.open) box.showModal();
   }

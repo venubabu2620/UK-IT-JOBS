@@ -2025,19 +2025,23 @@ async function loadSales() {
   }
   const subs = data.subscribers || [],
     sales = data.template_sales || [],
-    active = subs.filter((s) => s.active).length;
+    active = subs.filter((s) => s.active).length,
+    // Someone who cancelled keeps Pro until the paid month ends, but will not pay again.
+    paying = subs.filter((s) => s.active && !s.cancelling).length;
   $('salesActive').textContent = active.toLocaleString();
   $('kpiPro').textContent = active.toLocaleString();
-  $('kpiProMonthly').textContent = money(active * CV_PRO_PRICE_PENCE) + ' / month';
+  $('kpiProMonthly').textContent = money(paying * CV_PRO_PRICE_PENCE) + ' / month';
   $('kpiTemplates').textContent = Number(data.template_sales_count || 0).toLocaleString();
   $('kpiTemplatesTotal').textContent = money(data.template_sales_pence) + ' total';
-  $('salesMonthly').textContent = money(active * CV_PRO_PRICE_PENCE) + ' / month';
+  $('salesMonthly').textContent = money(paying * CV_PRO_PRICE_PENCE) + ' / month';
   $('salesTemplates').textContent = Number(data.template_sales_count || 0).toLocaleString();
   $('salesTemplatesTotal').textContent = money(data.template_sales_pence) + ' total';
   $('salesFree').textContent = Number(data.free_checks_used || 0).toLocaleString();
   $('salesFreeUsers').textContent = 'by ' + Number(data.free_check_users || 0).toLocaleString() + ' users';
   const pill = (s) =>
-    s.active
+    s.active && s.cancelling
+      ? '<span class="pill bg-amber-100 text-amber-800">Cancelled, still has Pro</span>'
+      : s.active
       ? '<span class="pill bg-emerald-100 text-emerald-800">Active</span>'
       : `<span class="pill bg-red-100 text-red-700">${escapeHtml(['canceled', 'cancelled'].includes(s.status) ? 'Cancelled' : (s.status || 'Ended').replace('_', ' '))}</span>`;
   $('subsBody').innerHTML = subs.length

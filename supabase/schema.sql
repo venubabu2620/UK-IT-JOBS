@@ -365,6 +365,7 @@ begin
                'email', u.email,
                'status', p.pro_status,
                'pro_until', p.pro_until,
+               'cancelling', p.pro_cancelling,
                'active', p.pro_status in ('active', 'trialing') and p.pro_until > now()
              ) order by p.pro_until desc nulls last)
       from public.cv_plans p

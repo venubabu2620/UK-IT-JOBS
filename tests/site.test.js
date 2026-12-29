@@ -713,3 +713,39 @@ test('job page: Apply now asks for sign-in first, and comes back to the same job
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test('job page: a signed-in Apply press is counted once, for the right job', async () => {
+  const { page, errors } = await open('tests/job-page.html', signedOut);
+  await page.evaluate((code) => {
+    localStorage.setItem('sb-mjmbpjulosdywzperdhe-auth-token', '{}');
+    window.__calls = [];
+    const add = document.head.append.bind(document.head);
+    document.head.append = (el) => { // the pretend Supabase cannot match the real file's fingerprint
+      if (!el.src) return add(el);
+      (0, eval)(code);
+      const real = window.supabase.createClient;
+      window.supabase.createClient = (...args) => Object.assign(real(...args), { rpc: async (...call) => { window.__calls.push(call); return { error: null }; } });
+      el.onload();
+    };
+    document.addEventListener('click', (e) => { if (e.target.matches('[data-apply]')) e.preventDefault(); });
+  }, FAKE_SUPABASE);
+  await page.click('[data-apply]');
+  await page.click('[data-apply]');
+  await page.waitForFunction(() => window.__calls.length);
+  await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(() => window.__calls), [['count_apply_click', { p_job_id: 'job-page' }]]);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('Team Portal: someone who cancelled Pro is not in the monthly income', async () => {
+  const [member] = signedIn.sales.subscribers;
+  const subscribers = [member, { ...member, cancelling: false }, { ...member, cancelling: true }]; // the first has no "cancelling": the SQL is not run yet
+  const { page } = await open('admin.html', { ...signedIn, sales: { ...signedIn.sales, subscribers } });
+  await page.evaluate(() => loadSales());
+  assert.equal(await page.locator('#salesActive').textContent(), '3');
+  assert.equal(await page.locator('#salesMonthly').textContent(), '£11.98 / month');
+  assert.equal(await page.locator('#kpiProMonthly').textContent(), '£11.98 / month');
+  assert.equal(await page.locator('#subsBody').getByText('Cancelled, still has Pro').count(), 1);
+  await page.close();
+});
