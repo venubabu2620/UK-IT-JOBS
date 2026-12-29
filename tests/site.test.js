@@ -413,3 +413,28 @@ test('CV Templates: no Buy button when we cannot check what the person owns', as
   assert.equal(await page.locator('#status').textContent(), '');
   await page.close();
 });
+
+test('search finds words, not letters inside other words', async () => {
+  const job = (id, title, job_description) => ({ id, title, company: 'Example', location: 'Leeds', job_description, apply_url: `https://example.com/${id}`, created_at: new Date().toISOString() });
+  const jobs = [
+    job('a', 'Power BI Developer', 'Reports.'),
+    job('b', 'Mobile Engineer', 'Enterprise apps, great ability. A Bachelor&x27;s degree, you&39;re keen.'),
+    job('c', 'C# Tester', 'ERP and .NET.'),
+  ];
+  const { page, errors } = await open('index.html', { ...signedIn, tables: { ...signedIn.tables, jobs } });
+  const found = (words) => page.evaluate(async (value) => {
+    document.getElementById('searchInput').value = value;
+    await fetchJobs();
+    return allJobs.map((item) => item.id).sort().join('');
+  }, words);
+  assert.equal(await found('bi'), 'a');
+  assert.equal(await found('erp'), 'c');
+  assert.equal(await found('dev'), 'a');
+  assert.equal(await found('c#'), 'c');
+  assert.equal(await found('.net'), 'c');
+  assert.equal(await found('mobile leeds'), 'b');
+  await page.click('[data-job-details]');
+  assert.match(await page.innerText('#jobDetailsBody'), /A Bachelor's degree, you're keen/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});

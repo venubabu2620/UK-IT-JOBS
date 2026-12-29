@@ -309,9 +309,12 @@ function renderSavedJobs() {
 }
 
 // Some adverts arrive with codes such as &amp; or &pound; in them. Shows the real characters.
+// In some the # is missing (&x27; instead of &#x27;), so it is put back first.
 function advertText(job) {
   const box = document.createElement('textarea');
-  box.innerHTML = String(job.job_description || '').replace(/</g, '&lt;');
+  box.innerHTML = String(job.job_description || '')
+    .replace(/&(x[0-9a-f]{2,4}|\d{2,4});/gi, '&#$1;')
+    .replace(/</g, '&lt;');
   return box.value;
 }
 
@@ -506,6 +509,14 @@ function cleanSearchTerm(value) {
     .trim();
 }
 
+// How one search word is looked up. Words match from their start, so "erp" does not find
+// "enterprise", and "dev" still finds "developer". One or two letters ("BI", "AI") must be
+// the whole word. Words with signs (c#, .net, node.js) are found anywhere, as typed.
+function searchRule(word) {
+  if (!/^[a-z0-9]+$/i.test(word)) return `ilike.%${word}%`;
+  return `imatch.\\m${word}${word.length <= 2 ? '\\M' : ''}`;
+}
+
 // Builds the database query for the current search box and chip.
 function buildJobsQuery() {
   let query = supabaseClient
@@ -521,7 +532,9 @@ function buildJobsQuery() {
     .filter(Boolean)
     .forEach((word) => {
       query = query.or(
-        ['title', 'company', 'location', 'job_description'].map((column) => `${column}.ilike.%${word}%`).join(','),
+        ['title', 'company', 'location', 'job_description']
+          .map((column) => `${column}.${searchRule(word)}`)
+          .join(','),
       );
     });
   if (pickedCity) query = query.ilike('location', `%${pickedCity}%`);
