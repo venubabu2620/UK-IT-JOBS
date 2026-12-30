@@ -678,8 +678,49 @@ test('CV Templates: the preview box keeps the keyboard inside and closes with Es
   await page.close();
 });
 
+test('contact form: anyone can read the page, sending asks for sign-in and keeps the message', async () => {
+  const send = async (page) => {
+    await page.evaluate(() => {
+      window.__sent = 0;
+      window.fetch = async () => { window.__sent++; return new Response(JSON.stringify({ success: true })); };
+    });
+    for (const [box, text] of [['name', 'Sam'], ['email', 'sam@example.com'], ['message', 'Hello']]) await page.fill(`#${box}`, text);
+    await page.selectOption('#topic', 'Technical issue');
+    await page.click('#submitButton');
+    await page.waitForTimeout(100);
+    return page.evaluate(() => window.__sent);
+  };
+  const { page: out, errors } = await open('contact.html', signedOut);
+  assert.equal(await out.locator('#contactForm').isVisible(), true);
+  assert.equal(await out.locator('#signInBox').isVisible(), false);
+  assert.equal(await send(out), 0);
+  assert.equal(await out.locator('#signInBox').isVisible(), true);
+  assert.equal(await out.locator('#submitButton').isEnabled(), true);
+  await out.click('#signInGoogle');
+  assert.equal(await out.evaluate(() => window.__signIn.options.redirectTo), 'http://site.test/contact.html');
+  await out.reload(); // back from Google
+  assert.deepEqual(await out.evaluate(() => ['name', 'email', 'topic', 'message'].map((id) => document.getElementById(id).value)),
+    ['Sam', 'sam@example.com', 'Technical issue', 'Hello']);
+  assert.deepEqual(errors, []);
+  await out.close();
+
+  const { page: back } = await open('contact.html#access_token=x', signedIn);
+  assert.match(await back.locator('#formStatus').textContent(), /You are signed in/);
+  assert.equal(new URL(back.url()).hash, '');
+  assert.equal(await send(back), 1);
+  assert.match(await back.locator('#formStatus').textContent(), /sent successfully/);
+  await back.close();
+
+  // The sign-in cannot be checked: nothing is sent, and the words say why.
+  const { page: offline } = await open('contact.html', { ...signedIn, noServer: true });
+  assert.equal(await send(offline), 0);
+  assert.equal(await offline.locator('#signInBox').isVisible(), false);
+  assert.match(await offline.locator('#formStatus').textContent(), /check your internet connection/);
+  await offline.close();
+});
+
 test('no internet: contact form and template download use plain words', async () => {
-  const contact = (await open('contact.html', signedOut)).page;
+  const contact = (await open('contact.html', signedIn)).page;
   await contact.evaluate(() => { window.fetch = async () => { throw new TypeError('Failed to fetch'); }; });
   for (const [box, text] of [['name', 'Sam'], ['email', 'sam@example.com'], ['message', 'Hello']]) await contact.fill(`#${box}`, text);
   await contact.click('#submitButton');
