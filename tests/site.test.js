@@ -24,7 +24,7 @@ async function open(file, data) {
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === 'site.test') {
-      const wanted = path.join(ROOT, url.pathname);
+      const wanted = path.join(ROOT, url.pathname === '/' ? 'index.html' : url.pathname);
       // The pretend Supabase is not the real file, so its fingerprint cannot match: leave the check out.
       if (wanted.endsWith('.html') && fs.existsSync(wanted)) {
         const body = fs.readFileSync(wanted, 'utf8').replace(/ integrity="[^"]*" crossorigin="anonymous"/, '');
@@ -55,6 +55,16 @@ async function open(file, data) {
   await page.waitForTimeout(300);
   return { page, errors };
 }
+
+test('the home page is always linked as / and never as /index.html', async () => {
+  for (const file of PAGES) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'utf8'), /["'][^"' ]*index\.html["']/, file);
+  for (const file of ['ai-cv-studio.html', 'cv-templates.html']) {
+    const { page, errors } = await open(file, signedOut);
+    await page.waitForURL('http://site.test/');
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
 
 for (const file of PAGES) {
   test(`${file} opens without errors, signed in and signed out`, async () => {
