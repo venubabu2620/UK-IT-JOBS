@@ -1506,7 +1506,7 @@ document.getElementById('newsList').addEventListener('click', (event) => {
 // Keep the page behind still while a news or job details box is open (iPad and iPhone scroll it otherwise).
 let newsLockedAt = null;
 function syncNewsScrollLock() {
-  const open = ['newsListDialog', 'newsDialog', 'jobDetailsDialog'].some((id) => document.getElementById(id).open);
+  const open = ['newsListDialog', 'newsDialog', 'jobDetailsDialog', 'supportDialog'].some((id) => document.getElementById(id).open);
   if (open === (newsLockedAt !== null)) return;
   const style = document.body.style;
   if (open) {
@@ -1528,14 +1528,14 @@ document.addEventListener(
   },
   true,
 );
-['newsListDialog', 'newsDialog', 'jobDetailsDialog'].forEach((id) => {
+['newsListDialog', 'newsDialog', 'jobDetailsDialog', 'supportDialog'].forEach((id) => {
   const dialog = document.getElementById(id);
   dialog.addEventListener('close', () => {
     if (openedByPointer && !document.querySelector('dialog[open]')) document.activeElement?.blur();
   });
   new MutationObserver(syncNewsScrollLock).observe(dialog, { attributes: true, attributeFilter: ['open'] });
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog || event.target.closest('[data-news-close]')) dialog.close();
+    if (event.target === dialog || event.target.closest('[data-news-close], #supportLink')) dialog.close();
   });
 });
 
@@ -1561,3 +1561,14 @@ showLoginJobCount();
 initialiseAuth();
 
 updateSavedCount();
+
+// Support us: an optional gift of any amount on Buy Me a Coffee. Dodo Payments does not allow donations.
+// The buttons stay hidden while this is empty.
+const SUPPORT_URL = ''; // like 'https://buymeacoffee.com/your-name'
+function openSupport() {
+  document.getElementById('supportDialog').showModal();
+}
+if (SUPPORT_URL) {
+  document.getElementById('supportLink').href = SUPPORT_URL;
+  document.querySelectorAll('[data-support]').forEach((button) => button.classList.replace('hidden', 'flex'));
+}

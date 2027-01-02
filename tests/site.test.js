@@ -800,3 +800,16 @@ test('Team Portal: someone who cancelled Pro is not in the monthly income', asyn
   assert.equal(await page.locator('#subsBody').getByText('Cancelled, still has Pro').count(), 1);
   await page.close();
 });
+
+test('Support us: hidden until the link is set, then the box opens the right page', async () => {
+  const { page, errors } = await open('index.html', signedIn);
+  const link = fs.readFileSync(path.join(ROOT, 'home.js'), 'utf8').match(/const SUPPORT_URL = '([^']*)'/)[1];
+  assert.equal(await page.locator('header nav [data-support]').isVisible(), link !== '');
+  await page.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((box) => box.close()); openSupport(); });
+  assert.equal(await page.locator('#supportDialog').isVisible(), true);
+  if (link) assert.equal(await page.locator('#supportLink').getAttribute('href'), link);
+  await page.click('#supportDialog [data-news-close]');
+  assert.equal(await page.locator('#supportDialog').isVisible(), false);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
